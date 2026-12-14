@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="324" viewBox="0 0 720 324">
+  <defs>
+    <filter id="noise"><feTurbulence baseFrequency=".52" type="fractalNoise" numOctaves="3"/></filter>
+    <g id="leaf"><path d="M0 0Q-56-4-47-73-40-76-6-56 13-35 0 0Z" fill="currentColor"/><path d="M0 0  -43-65M-11-18l-17-6m6-9-1-22m-9 7-10-4" fill="none" stroke="#d9dc88" stroke-width="2"/></g>
+    <g id="fruit"><circle r="33" fill="#d2452b"/><path d="M-29-1q10-38 43-24Q-13-22-21 1Z" fill="#f48e4e"/><path d="m0-22-16-7 9-3-3-10 11 8 15-4-9 8 11 5-17 1-8 8Z" fill="#2d563e"/></g>
+    <g id="pot"><path fill="#af4526" d="M-65 0H65L47 92h-94Z"/><path fill="#d97342" d="M-59 0h100L27 92h-74Z"/><path fill="#9b4227" d="M-77-7H77V9H-77Z"/><path fill="#f39762" d="M-77-7H47V9H-77Z"/><path d="M-56 23h94m-87 51h79" stroke="#f3b36e" stroke-width="4"/></g>
+  </defs>
+  <path fill="#dbe6d4" d="M0 0h720v324H0z"/><circle cx="520" cy="81" r="62" fill="#f9c658"/>
+  <path fill="#b5c9b0" d="M0 121h179v42h44v-39h68v36h60v-50h105v53h76v-31h52V87h120v35h16v202H0Z"/>
+  <path d="M0 165h720M56 165v133m109 0V165m113 0v133m97 0V165m99 0v133m102 0V165m99 0v133" stroke="#466d58" stroke-width="10"/>
+  <path fill="#f3bc6a" d="M0 273h720v51H0z"/><path fill="#ae6035" d="M0 302h720v22H0z"/>
+  <g color="#1a6545"><use href="#leaf" transform="translate(119 220) scale(2.2)"/><use href="#leaf" transform="translate(131 206) rotate(71) scale(2.1)"/><use href="#leaf" transform="translate(127 203) rotate(-31) scale(1.6)"/></g>
+  <g color="#7b9939"><use href="#leaf" transform="translate(130 208) rotate(29) scale(2.2)"/><use href="#leaf" transform="translate(113 216) rotate(-20) scale(1.3)"/><use href="#leaf" transform="translate(139 216) rotate(104) scale(1.3)"/></g>
+  <use href="#pot" x="130" y="199"/>
+  <path d="M368 233V0" stroke="#8b7940" stroke-width="6"/><path stroke="#2b673e" stroke-width="7" fill="none" d="M363 207q-40-145 20-179m-28 87-53-58m55 85 67-57m-64 69-81-52"/>
+  <g color="#31754b"><use href="#leaf" transform="translate(313 79) rotate(-14)"/><use href="#leaf" transform="translate(365 74) rotate(27) scale(.9)"/><use href="#leaf" transform="translate(414 96) rotate(59)"/><use href="#leaf" transform="translate(341 140) rotate(-44)"/><use href="#leaf" transform="translate(364 173) rotate(109)"/></g>
+  <use href="#fruit" transform="translate(301 142)"/><use href="#fruit" transform="translate(381 130) scale(.82)"/><use href="#fruit" transform="translate(414 157) scale(.96)"/><use href="#fruit" transform="translate(330 84) scale(.72)"/>
+  <use href="#pot" transform="translate(357 186) scale(1.2 1.15)"/>
+  <g color="#39724c"><use href="#leaf" transform="translate(583 230) rotate(67) scale(2.3)"/><use href="#leaf" transform="translate(572 225) rotate(11) scale(1.5)"/><use href="#leaf" transform="translate(593 232) rotate(91) scale(1.7)"/></g>
+  <g color="#86a83d"><use href="#leaf" transform="translate(575 229) rotate(-19) scale(1.1)"/><use href="#leaf" transform="translate(603 231) rotate(47) scale(1.5)"/></g>
+  <use href="#pot" transform="translate(577 216) scale(1 .74)"/>
+  <rect width="720" height="324" filter="url(#noise)" opacity=".24" style="mix-blend-mode:multiply"/>
+</svg>

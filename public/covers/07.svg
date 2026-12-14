@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="324" viewBox="0 0 720 324">
+  <defs>
+    <filter id="grain"><feTurbulence baseFrequency=".62" type="fractalNoise" numOctaves="3"/></filter>
+    <pattern id="film" width="33" height="18" patternUnits="userSpaceOnUse"><rect width="22" height="13" x="5" y="3" rx="2" fill="#eed9a0"/></pattern>
+    <pattern id="leather" width="5" height="5" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.3" fill="#9daa96" opacity=".7"/></pattern>
+    <clipPath id="lens"><circle r="71"/></clipPath>
+  </defs>
+  <path fill="#93bbbf" d="M0 0h720v324H0z"/><circle cx="563" cy="82" r="57" fill="#ffca74"/>
+  <path fill="#ffecd0" d="m28 79 102-8q16-31 38-21 57-45 77 4l56 5-104 5 10 7Zm422 18 110-9q25-23 53-10 29-14 45-7l62 7v13Z"/>
+  <path fill="#5b8489" d="m0 147 105-77 117 85 94-59 128 56 35-32 51 28 94-43 96 44v175H0Z"/>
+  <path fill="#e6e1c7" d="m38 119 67-49 91 66-76-34-16 8-10-14-18 13-4-5Z"/>
+  <path fill="#3d6369" d="m0 173 111-39 98 58 168-14 128-29 43 10 82-28 90 33v99H0Z"/>
+  <path fill="#eac17c" d="M0 195h720v44H0z"/><path fill="#34716e" d="m0 209 212-6-93 11h259l344-18-2 32-130-9-137 9H0Z"/>
+  <path fill="#203d43" d="M0 182q127 67 336 57l310-19 74-36v140H0Z"/>
+  <path fill="url(#film)" d="M0 286h720v23H0z"/>
+  <g transform="translate(355 179) rotate(-9)">
+    <path d="M-155-25q-128-10-92 83 28 76 118 34M149-11q101 39 131-68" stroke="#85452d" fill="none" stroke-width="17"/>
+    <path d="M-155-25q-128-10-92 83 28 76 118 34M149-11q101 39 131-68" stroke="#f9cb79" stroke-dasharray="4 6" fill="none" stroke-width="2"/>
+    <path fill="#1b3438" d="M-121-98h55v18h-55zm192 0h38v19H71Z"/>
+    <rect x="-161" y="-84" width="322" height="179" rx="20" fill="#e9dfbd" stroke="#173438" stroke-width="7"/>
+    <path fill="#263e3b" d="M-159-34h318V76h-318Z"/><path fill="url(#leather)" d="M-157-34h314V76h-314Z"/>
+    <path fill="#222d32" d="m-67-81 18-30h93l20 30ZM-139-70h39v22h-39Z"/><circle cx="118" cy="-60" r="12" fill="#cd5933"/>
+    <circle r="94" fill="#1b3033" stroke="#ebce8e" stroke-width="4"/><circle r="81" fill="none" stroke="#8c9f8f" stroke-dasharray="2 4" stroke-width="7"/>
+    <g clip-path="url(#lens)"><circle r="71" fill="#65989e"/><circle r="30" cx="22" cy="-32" fill="#f5c76b"/><path d="m-78 25 41-50 24 17 29-13 54 42 17 66H-80Z" fill="#264c4c"/><path d="m-79 20 140 1-67 8 61 2-43 4 20 5-90 5Z" fill="#f9c97c"/></g>
+    <path d="M-56-24q13-33 52-36" stroke="#f6edc3" stroke-width="6" fill="none" stroke-linecap="round"/>
+  </g>
+  <rect width="720" height="324" filter="url(#grain)" opacity=".22" style="mix-blend-mode:multiply"/>
+</svg>

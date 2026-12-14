@@ -1,15 +1,23 @@
 import fs from 'fs'
 import path from 'path'
 import { sqliteD1Adapter } from '@payloadcms/db-d1-sqlite'
-import { lexicalEditor } from '@payloadcms/richtext-lexical'
-import { buildConfig } from 'payload'
+import { buildConfig, type Config } from 'payload'
 import { fileURLToPath } from 'url'
-import { CloudflareContext, getCloudflareContext } from '@opennextjs/cloudflare'
-import { GetPlatformProxyOptions } from 'wrangler'
+import { type CloudflareContext, getCloudflareContext } from '@opennextjs/cloudflare'
+import type { GetPlatformProxyOptions } from 'wrangler'
 import { r2Storage } from '@payloadcms/storage-r2'
 
 import { Users } from './collections/Users'
 import { Media } from './collections/Media'
+import {
+  AuditEvents,
+  Grants,
+  KnowledgeBases,
+  Notes,
+  Orders,
+  ProductVersions,
+  ReadingHistory,
+} from './collections/Domain'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -21,40 +29,29 @@ const realpath = (value: string) => {
   }
 }
 
-const isCLI = process.argv.some((value) => {
-  const resolved = realpath(value)
-  if (!resolved) return false
-  return (
-    resolved.endsWith(path.join('payload', 'bin.js')) ||
-    resolved.endsWith(path.join('next', 'dist', 'bin', 'next'))
-  )
-})
 const isProduction = process.env.NODE_ENV === 'production'
+const isLocal = process.env.OKB_LOCAL === '1'
+const remoteMigration =
+  !isLocal &&
+  isProduction &&
+  process.env.OKB_REMOTE_MIGRATE === '1' &&
+  realpath(process.argv[1])?.endsWith(path.join('payload', 'bin.js')) &&
+  process.argv[2] === 'migrate'
 
-const createLog =
-  (level: string, fn: typeof console.log) => (objOrMsg: object | string, msg?: string) => {
-    if (typeof objOrMsg === 'string') {
-      fn(JSON.stringify({ level, msg: objOrMsg }))
-    } else {
-      fn(JSON.stringify({ level, ...objOrMsg, msg: msg ?? (objOrMsg as { msg?: string }).msg }))
-    }
-  }
+const cloudflareLogger: Config['logger'] = {
+  options: { level: process.env.PAYLOAD_LOG_LEVEL || 'info', base: null },
+  destination: { write: (line: string) => console.log(line.trimEnd()) },
+}
 
-const cloudflareLogger = {
-  level: process.env.PAYLOAD_LOG_LEVEL || 'info',
-  trace: createLog('trace', console.debug),
-  debug: createLog('debug', console.debug),
-  info: createLog('info', console.log),
-  warn: createLog('warn', console.warn),
-  error: createLog('error', console.error),
-  fatal: createLog('fatal', console.error),
-  silent: () => {},
-} as any // Use PayloadLogger type when it's exported
-
+// Only the deployed Worker uses its native bindings. Node builds, preview servers,
+// generators and ordinary migrations share the local Wrangler database.
 const cloudflare =
-  isCLI || !isProduction
-    ? await getCloudflareContextFromWrangler()
-    : await getCloudflareContext({ async: true })
+  !isLocal && globalThis.navigator?.userAgent === 'Cloudflare-Workers'
+    ? getCloudflareContext()
+    : await getCloudflareContextFromWrangler()
+
+export const d1 = cloudflare.env.D1
+export const r2 = cloudflare.env.R2
 
 export default buildConfig({
   admin: {
@@ -62,20 +59,50 @@ export default buildConfig({
     importMap: {
       baseDir: path.resolve(dirname),
     },
+    // Pin the admin to the light theme so the indigo/slate palette in
+    // src/app/(payload)/custom.scss renders as designed. The dark theme is
+    // still retinted by the same base palette, but the light surface system
+    // is the supported visual target (matches the operations workspace).
+    theme: 'light',
+    meta: {
+      // Appended to every admin page <title> (e.g. "Login · OpenKnowbase 后台").
+      // appendTitleSuffix joins with a single space, hence the leading bullet.
+      titleSuffix: '· OpenKnowbase 后台',
+    },
   },
-  collections: [Users, Media],
-  editor: lexicalEditor(),
+  collections: [
+    Users,
+    Media,
+    KnowledgeBases,
+    ProductVersions,
+    Notes,
+    Orders,
+    Grants,
+    ReadingHistory,
+    AuditEvents,
+  ],
+  defaultDepth: 0,
+  graphQL: { disable: true },
   secret: process.env.PAYLOAD_SECRET || '',
+  // Cloudflare Workers caps PBKDF2 iterations well below Payload's 600k default
+  // (verification throws NotSupportedError and every login returns HTTP 500).
+  // 100k is Payload's supported Workers-compatible value; see
+  // payload/dist/auth/strategies/local/generatePasswordSaltHash.js.
+  // Verified in production: a 600k-hashed admin fails with 500 while an
+  // identical 100k-hashed admin logs in with HTTP 200.
+  auth: { passwordHashIterations: 100000 },
   typescript: {
     outputFile: path.resolve(dirname, 'payload-types.ts'),
   },
   db: sqliteD1Adapter({
-    binding: cloudflare.env.D1,
+    binding: d1,
+    // Local D1 also relies on migrations for partial indexes and subsite tables.
+    push: false,
   }),
   logger: isProduction ? cloudflareLogger : undefined,
   plugins: [
     r2Storage({
-      bucket: cloudflare.env.R2,
+      bucket: r2,
       collections: { media: true },
     }),
   ],
@@ -86,8 +113,8 @@ function getCloudflareContextFromWrangler(): Promise<CloudflareContext> {
   return import(/* webpackIgnore: true */ `${'__wrangler'.replaceAll('_', '')}`).then(
     ({ getPlatformProxy }) =>
       getPlatformProxy({
-        environment: process.env.CLOUDFLARE_ENV,
-        remoteBindings: isProduction,
+        environment: remoteMigration ? 'migrations' : undefined,
+        remoteBindings: remoteMigration === true,
       } satisfies GetPlatformProxyOptions),
   )
 }

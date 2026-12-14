@@ -1,0 +1,56 @@
+import Link from 'next/link'
+import { viewer } from '@/lib/auth'
+import { CreatorForm } from '../CreatorForm'
+import styles from '../creator.module.css'
+
+export const metadata = { title: '申请成为创作者' }
+
+export default async function Onboarding() {
+  const user = await viewer()
+  return <div className={styles.columns}>
+    <header className="stack">
+      <span className="eyebrow">创作中心</span>
+      <h1>申请成为创作者</h1>
+      <p>整理你的专业笔记，向读者开放一个持续更新的知识库。</p>
+      <ol className={styles.steps}>
+        <li><strong>提交申请</strong><p>管理员会根据你的公开资料审核申请。</p></li>
+        <li><strong>创建知识库</strong><p>每篇笔记可选择免费公开，或仅供订阅读者阅读。</p></li>
+        <li><strong>定价与开售</strong><p>为 30 天或 365 天订阅定价，商品审核通过后自行开售。</p></li>
+      </ol>
+    </header>
+    <section className="panel stack">
+      {!user ? <>
+        <h2>登录后申请</h2><p>请使用常用手机号登录，方便随时查看申请进度。</p>
+        <Link className="btn" href="/login?returnTo=/creator-onboarding">登录后申请</Link>
+      </> : user.role === 'creator' ? <>
+        <h2>你已是创作者</h2><Link className="btn" href="/creator-dashboard">进入工作台</Link>
+      </> : user.role === 'admin' ? <>
+        <h2>管理员账户</h2><Link className="btn" href="/admin/users">查看创作者申请</Link>
+      </> : user.creatorRequested ? <>
+        <h2>申请已提交</h2><p role="status">正在等待管理员审核。审核通过后，即可从创作中心进入工作台。</p>
+        <Link href="/account/profile">查看账户资料</Link>
+      </> : <>
+        <h2>填写创作者申请</h2>
+        <p className="muted">以下资料均为必填项，通过审核后将展示在创作者主页。</p>
+        <CreatorForm command={{ type: 'apply' }} label="创作者申请" primary="提交申请">
+          <label className="field" htmlFor="displayName">展示名称
+            <input name="displayName" id="displayName" defaultValue={user.displayName || ''} maxLength={40} required />
+          </label>
+          <label className="field" htmlFor="username">用户名
+            <span className="muted" id="handle-hint">主页地址使用 2 至 30 位字母、数字或下划线，可在账户资料中修改。</span>
+            <input name="username" id="username" defaultValue={user.username || ''} readOnly={!!user.username}
+              aria-describedby="handle-hint" pattern="[A-Za-z0-9_]{2,30}" required autoCapitalize="none" spellCheck={false} />
+          </label>
+          <label className="field" htmlFor="bio">创作者简介
+            <textarea name="bio" id="bio" rows={4} maxLength={300} required defaultValue={user.bio || ''}
+              placeholder="介绍你熟悉的领域与计划分享的内容" />
+          </label>
+          <div className={styles.option}>
+            <input type="checkbox" name="agree" id="agree" value="yes" required />
+            <label htmlFor="agree">我已阅读并同意</label><Link href="/legal/creator" target="_blank">《创作者协议》</Link>
+          </div>
+        </CreatorForm>
+      </>}
+    </section>
+  </div>
+}

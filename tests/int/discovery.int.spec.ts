@@ -1,0 +1,137 @@
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { getPlatformProxy } from 'wrangler'
+import { GET } from '@/app/(frontend)/api/discovery/route'
+import { POST } from '@/app/(frontend)/api/discovery/events/route'
+
+const { listBases } = vi.hoisted(() => ({ listBases: vi.fn() }))
+vi.mock('@/lib/auth', () => ({ viewer: async () => null }))
+vi.mock('@/lib/catalog', () => ({ listBases, relationId: (id: number) => id }))
+vi.mock('@/lib/cms', () => ({ database: async () => db }))
+
+const site = 'https://catalog.example'
+const journeyId = crypto.randomUUID()
+const payload = { journeyId, eventName: 'discovery_click', knowledgeBaseId: '1' }
+let db: D1Database
+let dispose: () => Promise<void>
+
+beforeAll(async () => {
+  const proxy = await getPlatformProxy<{ D1: D1Database }>({ persist: false, remoteBindings: false })
+  db = proxy.env.D1
+  dispose = proxy.dispose
+  await db.batch([
+    `CREATE TABLE users (id INTEGER PRIMARY KEY, username TEXT, display_name TEXT, role TEXT, disabled INTEGER)`,
+    `CREATE TABLE knowledge_bases (id INTEGER PRIMARY KEY, creator_id INTEGER, effective_version_id INTEGER,
+      sale_status TEXT, restricted INTEGER, sale_blocked INTEGER)`,
+    `CREATE TABLE categories (name TEXT COLLATE NOCASE UNIQUE, slug TEXT UNIQUE, description TEXT,
+      icon TEXT, color TEXT, sort_order INTEGER, is_active INTEGER)`,
+    `CREATE TABLE discovery_events (event_name TEXT, journey_id TEXT, knowledge_base_id INTEGER
+      REFERENCES knowledge_bases(id), result_count INTEGER, created_at INTEGER)`,
+    `CREATE TABLE orders (id INTEGER, status TEXT, buyer_id INTEGER, base_id INTEGER, paid_at TEXT)`,
+    `CREATE TABLE grants (buyer_id INTEGER, base_id INTEGER, order_id INTEGER, starts_at TEXT, ends_at TEXT, revoked_at TEXT)`,
+    `CREATE TABLE notes (base_id INTEGER, status TEXT, restricted INTEGER)`,
+    `CREATE TABLE reading_history (base_id INTEGER)`,
+    `INSERT INTO users VALUES (1, 'creator', '创作者', 'creator', 0)`,
+    `INSERT INTO knowledge_bases VALUES (1, 1, 11, 'active', 0, 0), (2, 1, 12, 'active', 0, 0),
+      (3, 1, 13, 'active', 0, 0), (4, 1, 14, 'active', 0, 0), (5, 1, 15, 'active', 1, 0)`,
+    `INSERT INTO reading_history VALUES (2)`,
+    `INSERT INTO notes VALUES (1, 'published', 0), (1, 'published', 1), (1, 'draft', 0)`,
+  ].map((sql) => db.prepare(sql)))
+}, 30000)
+
+beforeEach(async () => {
+  vi.stubEnv('OKB_SITE_URL', site)
+  await db.batch([db.prepare('DELETE FROM categories'), db.prepare('DELETE FROM discovery_events')])
+  listBases.mockResolvedValue(['生活', 'Design', 'design', '城市人文'].map((category, index) => ({
+    category, id: index + 1, title: `知识库 ${index + 1}`, description: '简介', creator: 1, effectiveVersion: index + 11,
+    saleStatus: 'active', price30: 990, price365: 0, draft: { title: '不可见' },
+  })))
+})
+
+afterEach(() => { vi.unstubAllEnvs() })
+afterAll(async () => { await dispose?.() })
+
+function post(input: unknown, origin: string | null = site, contentType = 'application/json') {
+  const headers = new Headers({ 'Content-Type': contentType, 'X-Forwarded-For': '192.0.2.2' })
+  if (origin) headers.set('Origin', origin)
+  return POST(new Request(`${site}/api/discovery/events`, {
+    method: 'POST', headers, body: typeof input === 'string' ? input : JSON.stringify(input),
+  }))
+}
+
+const count = () => db.prepare('SELECT COUNT(*) AS n FROM discovery_events').first<number>('n')
+
+describe('discovery events', () => {
+  it.each(['discovery_impression', 'discovery_click', 'discovery_search_submit', 'discovery_no_results'])(
+    'records only anonymous fields for %s', async (eventName) => {
+      const response = await post({ ...payload, eventName, resultCount: 0, q: 'private', orderNumber: 'private',
+        userId: 42, email: 'private@example.com', ip: '192.0.2.2', arbitrary: { raw: 'private' } })
+      expect(response.status).toBe(204)
+      expect(response.headers.get('cache-control')).toContain('no-store')
+      expect(await db.prepare('SELECT * FROM discovery_events').first()).toEqual({
+        event_name: eventName, journey_id: journeyId, knowledge_base_id: 1, result_count: 0,
+        created_at: expect.any(Number),
+      })
+    },
+  )
+
+  it('rejects other origins, invalid bodies and non-discovery events', async () => {
+    expect((await post(payload, null)).status).toBe(403)
+    expect((await post(payload, 'https://other.example')).status).toBe(403)
+    expect((await post(payload, site, 'text/plain')).status).toBe(400)
+    for (const invalid of [null, [], '{bad', { ...payload, eventName: 'payment_completed' },
+      { ...payload, journeyId: 'reader' }, { ...payload, q: 'x'.repeat(4096) }]) {
+      expect((await post(invalid)).status).toBe(400)
+    }
+    expect(await count()).toBe(0)
+  })
+
+  it('omits unknown, protected or text IDs and out-of-range counts', async () => {
+    for (const knowledgeBaseId of [5, '999', 'private']) {
+      expect((await post({ ...payload, knowledgeBaseId, resultCount: 1001 })).status).toBe(204)
+    }
+    expect(await db.prepare('SELECT COUNT(*) AS n FROM discovery_events WHERE knowledge_base_id IS NULL AND result_count IS NULL').first('n')).toBe(3)
+  })
+
+  it('drops the 121st event silently, without consuming another journey’s budget', async () => {
+    await db.prepare(`WITH RECURSIVE slots(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM slots WHERE i<120)
+      INSERT INTO discovery_events (journey_id, event_name, created_at)
+      SELECT ?, 'discovery_click', ? FROM slots`).bind(journeyId, Date.now()).run()
+    expect((await post({ ...payload, journeyId: journeyId.toUpperCase() })).status).toBe(204)
+    expect(await count()).toBe(120)
+    expect((await post({ ...payload, journeyId: crypto.randomUUID() })).status).toBe(204)
+    expect(await count()).toBe(121)
+    await db.prepare('UPDATE discovery_events SET created_at = 0').run()
+    expect((await post(payload)).status).toBe(204)
+    expect(await count()).toBe(122)
+  })
+})
+
+async function catalog(query = '') {
+  const response = await GET(new Request(`${site}/api/discovery?${query}`))
+  expect(response.status).toBe(200)
+  return await response.json() as { categories: { name: string }[]; knowledgeBases: { id: string }[] }
+}
+
+describe('catalog categories', () => {
+  it('preserves derived categories, ranking and safe card projections without metadata', async () => {
+    const feed = await catalog()
+    expect(feed.categories.map(({ name }) => name)).toEqual(['生活', 'Design', '城市人文'])
+    expect(feed.knowledgeBases[0].id).toBe('2')
+    expect(feed.knowledgeBases[1]).toMatchObject({ id: '1', versionId: 11, noteCount: 1 })
+    expect(JSON.stringify(feed)).not.toContain('不可见')
+  })
+
+  it('orders used active metadata and keeps old category links, without reviving disabled entries', async () => {
+    await db.prepare(`INSERT INTO categories VALUES
+      ('生活','daily','饮食',NULL,'#333333',5,1), ('DESIGN','art','排版','book','#abcdef',1,1),
+      ('城市人文','urban',NULL,NULL,NULL,2,0), ('未使用','unused',NULL,NULL,NULL,0,1)`).run()
+    const feed = await catalog('category=art')
+    expect(feed.categories.map(({ name }) => name)).toEqual(['DESIGN', '生活'])
+    expect(feed.categories[0]).toMatchObject({ slug: 'art', description: '排版', icon: 'book', color: '#abcdef', kbCount: 2 })
+    expect(feed.knowledgeBases.map(({ id }) => id)).toEqual(['2', '3'])
+    expect((await catalog('category=Design')).knowledgeBases).toEqual(feed.knowledgeBases)
+    expect((await catalog('category=城市人文')).knowledgeBases).toEqual([])
+    expect((await catalog('category=urban')).knowledgeBases).toEqual([])
+    expect((await catalog()).knowledgeBases).toHaveLength(4)
+  })
+})

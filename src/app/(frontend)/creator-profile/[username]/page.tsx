@@ -1,0 +1,56 @@
+import type { Metadata } from 'next'
+import { notFound } from 'next/navigation'
+import { cache } from 'react'
+import { getCreatorByUsername, listBases } from '@/lib/catalog'
+import { siteOrigin } from '@/lib/site-origin'
+import { BackLink, CardGrid } from '../../_discovery/cards'
+import { cardsFor, creatorId } from '../../_discovery/catalog'
+import styles from '../../_discovery/discovery.module.css'
+
+type Props = { params: Promise<{ username: string }> }
+
+const fetchAuthor = cache(async (username: string) => {
+  if (!username || username.length > 100) notFound()
+  const author = await getCreatorByUsername(username)
+  if (!author) notFound()
+  return author
+})
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const author = await fetchAuthor((await params).username)
+  const origin = siteOrigin()
+  return {
+    title: `${author.displayName} 的知识库`,
+    description: author.bio.slice(0, 150) || `${author.displayName} 在 OpenKnowbase 的创作者主页。`,
+    alternates: origin ? { canonical: `${origin}/creator-profile/${encodeURIComponent(author.username)}` } : undefined,
+  }
+}
+
+export default async function AuthorPage({ params }: Props) {
+  const author = await fetchAuthor((await params).username)
+  const bases = (await listBases()).filter((base) => creatorId(base) === author.id)
+  const cards = await cardsFor(bases)
+  return (
+    <main className={`wrap ${styles.profile}`}>
+      <BackLink />
+      <header className={styles.bio}>
+        <span className={styles.seal} aria-hidden="true">{Array.from(author.displayName)[0]}</span>
+        <div>
+          <div className={styles.heading}>
+            <h1>{author.displayName}</h1>
+            <span className="muted">@{author.username}</span>
+          </div>
+          {author.bio && <p>{author.bio}</p>}
+        </div>
+      </header>
+      <section className={styles.feed}>
+        <div className={styles.heading}><h2>知识库</h2><span className={styles.count}>共 {cards.length} 个</span></div>
+        {cards.length ? <CardGrid cards={cards} authorPage /> : (
+          <div className={styles.empty}>
+            <h3>还没有公开知识库</h3><p>这位创作者公开在售的知识库会显示在这里。</p>
+          </div>
+        )}
+      </section>
+    </main>
+  )
+}

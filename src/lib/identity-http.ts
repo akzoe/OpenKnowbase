@@ -1,0 +1,32 @@
+import { signIn, signOut } from '@/lib/identity-operations'
+import { sameOrigin } from '@/lib/site-origin'
+
+export { sameOrigin }
+
+export async function readBody(request: Request): Promise<Record<string, unknown> | null> {
+  if (request.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !== 'application/json') {
+    return null
+  }
+  const body = await request.json().catch(() => null)
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return null
+  return Object.fromEntries(Object.entries(body))
+}
+
+export async function authResponse(request: Request, action: 'login' | 'logout') {
+  const headers = { 'Cache-Control': 'private, no-store' }
+  const fail = (error: string, status: number) => Response.json({ error }, { status, headers })
+  if (!sameOrigin(request)) return fail('验证请求无效。', 403)
+  try {
+    if (action === 'logout') {
+      await signOut()
+    } else {
+      const input = await readBody(request)
+      if (!input) return fail('请输入手机号和密码。', 400)
+      const result = await signIn(input)
+      if ('error' in result) return fail(result.error, result.status)
+    }
+    return Response.json({ success: true }, { headers })
+  } catch {
+    return fail('账户服务暂不可用。', 503)
+  }
+}

@@ -69,6 +69,13 @@ export interface Config {
   collections: {
     users: User;
     media: Media;
+    'knowledge-bases': KnowledgeBase;
+    'product-versions': ProductVersion;
+    notes: Note;
+    orders: Order;
+    grants: Grant;
+    'reading-history': ReadingHistory;
+    'audit-events': AuditEvent;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -78,6 +85,13 @@ export interface Config {
   collectionsSelect: {
     users: UsersSelect<false> | UsersSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
+    'knowledge-bases': KnowledgeBasesSelect<false> | KnowledgeBasesSelect<true>;
+    'product-versions': ProductVersionsSelect<false> | ProductVersionsSelect<true>;
+    notes: NotesSelect<false> | NotesSelect<true>;
+    orders: OrdersSelect<false> | OrdersSelect<true>;
+    grants: GrantsSelect<false> | GrantsSelect<true>;
+    'reading-history': ReadingHistorySelect<false> | ReadingHistorySelect<true>;
+    'audit-events': AuditEventsSelect<false> | AuditEventsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -123,6 +137,13 @@ export interface UserAuthOperations {
  */
 export interface User {
   id: number;
+  role: 'reader' | 'creator' | 'admin';
+  phone?: string | null;
+  username?: string | null;
+  displayName?: string | null;
+  bio?: string | null;
+  disabled: boolean;
+  creatorRequested: boolean;
   updatedAt: string;
   createdAt: string;
   email: string;
@@ -163,6 +184,141 @@ export interface Media {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "knowledge-bases".
+ */
+export interface KnowledgeBase {
+  id: number;
+  title: string;
+  description: string;
+  category: string;
+  price30: number;
+  price365: number;
+  creator: number | User;
+  saleStatus: 'stopped' | 'active';
+  saleBlocked: boolean;
+  restricted: boolean;
+  effectiveVersion?: (number | null) | ProductVersion;
+  cover?: string | null;
+  draft?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "product-versions".
+ */
+export interface ProductVersion {
+  id: number;
+  base: number | KnowledgeBase;
+  title: string;
+  description: string;
+  category: string;
+  price30: number;
+  price365: number;
+  status: 'pending' | 'approved' | 'rejected';
+  reason?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "notes".
+ */
+export interface Note {
+  id: number;
+  base: number | KnowledgeBase;
+  title: string;
+  summary: string;
+  body: string;
+  audience: 'public' | 'members';
+  status: 'draft' | 'published' | 'withdrawn';
+  position: number;
+  restricted: boolean;
+  publishedAt?: string | null;
+  withdrawnAt?: string | null;
+  draft?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "orders".
+ */
+export interface Order {
+  id: number;
+  reference: string;
+  buyer: number | User;
+  base: number | KnowledgeBase;
+  title: string;
+  version: number | ProductVersion;
+  amount: number;
+  termDays: number;
+  status: 'pending' | 'paid' | 'cancelled' | 'refunded';
+  provider: string;
+  paidAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "grants".
+ */
+export interface Grant {
+  id: number;
+  buyer: number | User;
+  base: number | KnowledgeBase;
+  order: number | Order;
+  startsAt: string;
+  endsAt: string;
+  revokedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "reading-history".
+ */
+export interface ReadingHistory {
+  id: number;
+  reader: number | User;
+  base: number | KnowledgeBase;
+  note: number | Note;
+  openedAt: string;
+  key: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "audit-events".
+ */
+export interface AuditEvent {
+  id: number;
+  actor: number | User;
+  action: string;
+  target: string;
+  reason?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -192,6 +348,34 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'media';
         value: number | Media;
+      } | null)
+    | ({
+        relationTo: 'knowledge-bases';
+        value: number | KnowledgeBase;
+      } | null)
+    | ({
+        relationTo: 'product-versions';
+        value: number | ProductVersion;
+      } | null)
+    | ({
+        relationTo: 'notes';
+        value: number | Note;
+      } | null)
+    | ({
+        relationTo: 'orders';
+        value: number | Order;
+      } | null)
+    | ({
+        relationTo: 'grants';
+        value: number | Grant;
+      } | null)
+    | ({
+        relationTo: 'reading-history';
+        value: number | ReadingHistory;
+      } | null)
+    | ({
+        relationTo: 'audit-events';
+        value: number | AuditEvent;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -240,6 +424,13 @@ export interface PayloadMigration {
  * via the `definition` "users_select".
  */
 export interface UsersSelect<T extends boolean = true> {
+  role?: T;
+  phone?: T;
+  username?: T;
+  displayName?: T;
+  bio?: T;
+  disabled?: T;
+  creatorRequested?: T;
   updatedAt?: T;
   createdAt?: T;
   email?: T;
@@ -274,6 +465,118 @@ export interface MediaSelect<T extends boolean = true> {
   filesize?: T;
   width?: T;
   height?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "knowledge-bases_select".
+ */
+export interface KnowledgeBasesSelect<T extends boolean = true> {
+  title?: T;
+  description?: T;
+  category?: T;
+  price30?: T;
+  price365?: T;
+  creator?: T;
+  saleStatus?: T;
+  saleBlocked?: T;
+  restricted?: T;
+  effectiveVersion?: T;
+  cover?: T;
+  draft?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "product-versions_select".
+ */
+export interface ProductVersionsSelect<T extends boolean = true> {
+  base?: T;
+  title?: T;
+  description?: T;
+  category?: T;
+  price30?: T;
+  price365?: T;
+  status?: T;
+  reason?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "notes_select".
+ */
+export interface NotesSelect<T extends boolean = true> {
+  base?: T;
+  title?: T;
+  summary?: T;
+  body?: T;
+  audience?: T;
+  status?: T;
+  position?: T;
+  restricted?: T;
+  publishedAt?: T;
+  withdrawnAt?: T;
+  draft?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "orders_select".
+ */
+export interface OrdersSelect<T extends boolean = true> {
+  reference?: T;
+  buyer?: T;
+  base?: T;
+  title?: T;
+  version?: T;
+  amount?: T;
+  termDays?: T;
+  status?: T;
+  provider?: T;
+  paidAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "grants_select".
+ */
+export interface GrantsSelect<T extends boolean = true> {
+  buyer?: T;
+  base?: T;
+  order?: T;
+  startsAt?: T;
+  endsAt?: T;
+  revokedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "reading-history_select".
+ */
+export interface ReadingHistorySelect<T extends boolean = true> {
+  reader?: T;
+  base?: T;
+  note?: T;
+  openedAt?: T;
+  key?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "audit-events_select".
+ */
+export interface AuditEventsSelect<T extends boolean = true> {
+  actor?: T;
+  action?: T;
+  target?: T;
+  reason?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

@@ -1,0 +1,155 @@
+import type { Metadata } from 'next'
+import Link from 'next/link'
+import { notFound } from 'next/navigation'
+import { viewer } from '@/lib/auth'
+import { noteMetadata, parseNoteId, readNote } from '@/lib/reading'
+import { siteOrigin } from '@/lib/site-origin'
+import { RecentReading } from './RecentReading'
+import styles from './reading.module.css'
+
+type Props = { params: Promise<{ id: string }> }
+
+function articleUrl(id: number) {
+  const origin = siteOrigin()
+  return origin ? `${origin}/kb-note/${id}` : undefined
+}
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const id = parseNoteId((await params).id)
+  const meta = id ? await noteMetadata(id) : null
+  if (!id || !meta?.indexable) {
+    return {
+      title: meta?.title || '知识库笔记',
+      description: 'OpenKnowbase 上的知识库笔记。',
+      robots: { index: false, follow: false },
+    }
+  }
+  const url = articleUrl(id)
+  const title = meta.title
+  const description = meta.description || 'OpenKnowbase 上的一篇知识库笔记。'
+  return {
+    title, description,
+    alternates: url ? { canonical: url } : undefined,
+    openGraph: { type: 'article', title, description, url },
+  }
+}
+
+const dateFormat = new Intl.DateTimeFormat('zh-CN', { dateStyle: 'long', timeZone: 'Asia/Shanghai' })
+const priceFormat = new Intl.NumberFormat('zh-CN', {
+  style: 'currency', currency: 'CNY',
+})
+
+export default async function NotePage({ params }: Props) {
+  const id = parseNoteId((await params).id)
+  if (!id) notFound()
+  const note = await readNote(id)
+  if (!note) notFound()
+  if (note.deliveryKind === 'temporarily_restricted') {
+    return (
+      <main className={`wrap page stack ${styles.reading}`}>
+        <h1>内容暂时不可用</h1>
+        <p>暂时无法阅读，请稍后再试。你的订阅和订单不受影响。</p>
+        <div className="row">
+          <Link className="btn" href="/account/library">我的书架</Link>
+          <Link className="btn secondary" href="/">返回首页</Link>
+        </div>
+      </main>
+    )
+  }
+
+  const user = await viewer()
+  const meta = await noteMetadata(id)
+  const url = articleUrl(id)
+  const path = `/kb-note/${id}`
+  const profile = note.deliveryKind === 'full' && note.isOwner
+    ? `/creator-products/${note.kb_id}`
+    : `/kb-profile/${note.kb_id}`
+  const { navigation } = note
+  const locked = note.deliveryKind === 'locked_preview'
+  const label = locked ? '需订阅' : note.status === 'draft' ? '草稿' : note.status === 'withdrawn'
+    ? '已撤回' : note.accessLevel === 'public' ? '公开阅读' : '已解锁'
+  const article = meta?.indexable && {
+    '@context': 'https://schema.org', '@type': 'Article',
+    headline: meta.title, description: meta.description, url, mainEntityOfPage: url,
+  }
+  return (
+    <main className={`wrap page ${styles.reading} ${locked ? styles.locked : ''}`}>
+      {article && (
+        <script type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(article).replace(/</g, '\\u003c') }}
+        />
+      )}
+      <nav aria-label="笔记导航" className={styles.crumbs}>
+        <ol>
+          <li><Link href={profile}>{note.kb.title}</Link></li>
+          <li><Link href={path} prefetch={false} aria-current="page">笔记</Link></li>
+        </ol>
+      </nav>
+      <div className={styles.layout}>
+        <article aria-labelledby="note-title" className={styles.article}>
+          <header>
+            <div className={`row ${styles.meta}`}>
+              <span>{label}</span>
+              {!locked && (
+                <time dateTime={note.updated_at}>更新于 {dateFormat.format(new Date(note.updated_at))}</time>
+              )}
+              {!locked && note.isOwner && note.status !== 'withdrawn' && (
+                <Link href={`/kb-note-edit/${id}`}>编辑笔记</Link>
+              )}
+            </div>
+            <h1 id="note-title">{note.title}</h1>
+          </header>
+          {locked ? (
+            <p className={styles.excerpt}>{note.excerpt || '此笔记没有公开摘要。'}</p>
+          ) : (
+            <div className={styles.body}>
+              {note.content ? note.content.split(/\r?\n\s*\r?\n/).map((paragraph, index) => (
+                <p key={index}>{paragraph}</p>
+              )) : <p>这篇笔记还没有正文。</p>}
+              {user && !note.isOwner && <RecentReading id={id} />}
+            </div>
+          )}
+        </article>
+        {locked && (
+          <aside className={`panel stack ${styles.offer}`} aria-labelledby="reading-status">
+            {note.offers.length ? (
+              <>
+                <h2 id="reading-status">订阅后阅读全文</h2>
+                <p>订阅《{note.kb.title}》即可阅读本篇和库内其他订阅笔记。到期即止，不自动续费。</p>
+                <ul>
+                  {note.offers.map(({ termDays, amount }) => (
+                    <li key={termDays}><span>{termDays} 天</span><strong>{priceFormat.format(amount / 100)}</strong></li>
+                  ))}
+                </ul>
+                <Link className="btn" prefetch={false} href={`/checkout/${note.kb_id}?returnTo=${encodeURIComponent(path)}`}>
+                  订阅知识库
+                </Link>
+              </>
+            ) : (
+              <>
+                <h2 id="reading-status">暂不提供订阅</h2>
+                <p>已有有效订阅的读者仍可阅读。你也可以返回知识库查看目录。</p>
+                <Link className="btn secondary" href={profile}>查看目录</Link>
+              </>
+            )}
+            {!user && <Link className={styles.login} href={`/login?returnTo=${encodeURIComponent(path)}`}>已订阅？登录阅读</Link>}
+          </aside>
+        )}
+      </div>
+      {(navigation?.previousNoteId || navigation?.nextNoteId) && (
+        <nav aria-label="笔记翻页" className={styles.adjacent}>
+          {navigation.previousNoteId && (
+            <Link href={`/kb-note/${navigation.previousNoteId}`} prefetch={false} rel="prev">
+              <span>上一篇笔记</span>{navigation.previousTitle}
+            </Link>
+          )}
+          {navigation.nextNoteId && (
+            <Link href={`/kb-note/${navigation.nextNoteId}`} prefetch={false} rel="next">
+              <span>下一篇笔记</span>{navigation.nextTitle}
+            </Link>
+          )}
+        </nav>
+      )}
+    </main>
+  )
+}

@@ -1,0 +1,15 @@
+# Build context is the isolated dependency directory prepared by wf-run.sh.
+FROM node:24-bookworm@sha256:9a870218441ce75f25e49dff2ab2a8eefd47004b77da810b4b51986adf4cffcc AS node
+FROM mcr.microsoft.com/playwright:v1.60.0-noble@sha256:9bd26ad900bb5e0f4dee75839e957a89ae89c2b7ab1e76050e559790e946b948
+ENV PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/ms-playwright/chromium_headless_shell-1223/chrome-headless-shell-linux64/chrome-headless-shell
+COPY --from=node /usr/local/bin/node /usr/local/bin/node
+ADD pnpm-11.29.1.tgz /opt/
+COPY fonts/ /usr/local/share/fonts/
+RUN ln -s /opt/package/bin/pnpm.mjs /usr/local/bin/pnpm && \
+    install -d -o 1000 -g 1000 /work /home/okb && fc-cache -f
+ENV HOME=/home/okb CI=1 NEXT_TELEMETRY_DISABLED=1 PAYLOAD_TELEMETRY_DISABLED=true WRANGLER_SEND_METRICS=false
+WORKDIR /work
+COPY --chown=1000:1000 node_modules/ node_modules/
+USER 1000:1000
+RUN node -v && pnpm -v && node -p "require('next/package.json').version" && \
+    node -e "require('@playwright/test').chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH}).then(async b => { console.log(b.version()); await b.close() })"
