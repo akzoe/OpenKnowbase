@@ -1,13 +1,13 @@
 TLC2 Version 2026.12.13.190036 (rev: 5b5eae3)
-Running breadth-first search Model-Checking with fp 49 and seed -8209984501576182521 with 1 worker on 4 cores with 455MB heap and 64MB offheap memory [pid: 3745] (Linux 6.12.115+ amd64, Ubuntu 21.0.13.0.3 64bit, MSBDiskFPSet, DiskStateQueue).
+Running breadth-first search Model-Checking with fp 40 and seed -8581050733067057395 with 1 worker on 4 cores with 455MB heap and 64MB offheap memory [pid: 4972] (Linux 6.12.115+ amd64, Ubuntu 21.0.13.0.3 64bit, MSBDiskFPSet, DiskStateQueue).
 Parsing file /workspace/specs/auth-lock/AuthLock.tla
-Parsing file /tmp/tlc-10159482765761849632/Naturals.tla (jar:file:/tmp/tlaplus/tla2tools.jar!/tla2sany/StandardModules/Naturals.tla)
-Parsing file /tmp/tlc-10159482765761849632/_TLCTrace.tla (jar:file:/tmp/tlaplus/tla2tools.jar!/tla2sany/StandardModules/_TLCTrace.tla)
-Parsing file /tmp/tlc-10159482765761849632/TLC.tla (jar:file:/tmp/tlaplus/tla2tools.jar!/tla2sany/StandardModules/TLC.tla)
-Parsing file /tmp/tlc-10159482765761849632/TLCExt.tla (jar:file:/tmp/tlaplus/tla2tools.jar!/tla2sany/StandardModules/TLCExt.tla)
-Parsing file /tmp/tlc-10159482765761849632/Sequences.tla (jar:file:/tmp/tlaplus/tla2tools.jar!/tla2sany/StandardModules/Sequences.tla)
-Parsing file /tmp/tlc-10159482765761849632/FiniteSets.tla (jar:file:/tmp/tlaplus/tla2tools.jar!/tla2sany/StandardModules/FiniteSets.tla)
-Parsing file /tmp/tlc-10159482765761849632/Integers.tla (jar:file:/tmp/tlaplus/tla2tools.jar!/tla2sany/StandardModules/Integers.tla)
+Parsing file /tmp/tlc-18164282030053754299/Naturals.tla (jar:file:/tmp/tlaplus/tla2tools.jar!/tla2sany/StandardModules/Naturals.tla)
+Parsing file /tmp/tlc-18164282030053754299/_TLCTrace.tla (jar:file:/tmp/tlaplus/tla2tools.jar!/tla2sany/StandardModules/_TLCTrace.tla)
+Parsing file /tmp/tlc-18164282030053754299/TLC.tla (jar:file:/tmp/tlaplus/tla2tools.jar!/tla2sany/StandardModules/TLC.tla)
+Parsing file /tmp/tlc-18164282030053754299/TLCExt.tla (jar:file:/tmp/tlaplus/tla2tools.jar!/tla2sany/StandardModules/TLCExt.tla)
+Parsing file /tmp/tlc-18164282030053754299/Sequences.tla (jar:file:/tmp/tlaplus/tla2tools.jar!/tla2sany/StandardModules/Sequences.tla)
+Parsing file /tmp/tlc-18164282030053754299/FiniteSets.tla (jar:file:/tmp/tlaplus/tla2tools.jar!/tla2sany/StandardModules/FiniteSets.tla)
+Parsing file /tmp/tlc-18164282030053754299/Integers.tla (jar:file:/tmp/tlaplus/tla2tools.jar!/tla2sany/StandardModules/Integers.tla)
 Semantic processing of module Naturals
 Semantic processing of module Sequences
 Semantic processing of module FiniteSets
@@ -19,9 +19,9 @@ Semantic processing of module AuthLock
 Linting of module TLCExt
 Linting of module _TLCTrace
 Linting of module AuthLock
-Starting... (2026-12-14 16:38:36)
+Starting... (2026-12-14 19:12:36)
 Computing initial states...
-Finished computing initial states: 1 distinct state generated at 2026-12-14 16:38:36.
+Finished computing initial states: 1 distinct state generated at 2026-12-14 19:12:36.
 Error: Invariant AttemptsMatch is violated.
 Error: The behavior up to this point is:
 State 1: <Initial predicate>
@@ -33,7 +33,7 @@ State 1: <Initial predicate>
 /\ snap = [f1 |-> 0, f2 |-> 0]
 /\ sawLock = [f1 |-> FALSE, f2 |-> FALSE]
 
-State 2: <ReadOpen("f1") line 103, col 3 to line 107, col 64 of module AuthLock>
+State 2: <ReadOpen("f1") line 105, col 3 to line 109, col 64 of module AuthLock>
 /\ failures = 3
 /\ observed = [f1 |-> 0, f2 |-> 0]
 /\ attempts = 3
@@ -42,7 +42,7 @@ State 2: <ReadOpen("f1") line 103, col 3 to line 107, col 64 of module AuthLock>
 /\ snap = [f1 |-> 3, f2 |-> 0]
 /\ sawLock = [f1 |-> FALSE, f2 |-> FALSE]
 
-State 3: <ReadOpen("f2") line 103, col 3 to line 107, col 64 of module AuthLock>
+State 3: <ReadOpen("f2") line 105, col 3 to line 109, col 64 of module AuthLock>
 /\ failures = 3
 /\ observed = [f1 |-> 0, f2 |-> 0]
 /\ attempts = 3
@@ -51,7 +51,7 @@ State 3: <ReadOpen("f2") line 103, col 3 to line 107, col 64 of module AuthLock>
 /\ snap = [f1 |-> 3, f2 |-> 3]
 /\ sawLock = [f1 |-> FALSE, f2 |-> FALSE]
 
-State 4: <Inc("f1") line 112, col 3 to line 122, col 25 of module AuthLock>
+State 4: <Inc("f1") line 114, col 3 to line 124, col 25 of module AuthLock>
 /\ failures = 4
 /\ observed = [f1 |-> 4, f2 |-> 0]
 /\ attempts = 4
@@ -60,7 +60,7 @@ State 4: <Inc("f1") line 112, col 3 to line 122, col 25 of module AuthLock>
 /\ snap = [f1 |-> 3, f2 |-> 3]
 /\ sawLock = [f1 |-> FALSE, f2 |-> FALSE]
 
-State 5: <Inc("f2") line 112, col 3 to line 122, col 25 of module AuthLock>
+State 5: <Inc("f2") line 114, col 3 to line 124, col 25 of module AuthLock>
 /\ failures = 5
 /\ observed = [f1 |-> 4, f2 |-> 5]
 /\ attempts = 5
@@ -69,7 +69,7 @@ State 5: <Inc("f2") line 112, col 3 to line 122, col 25 of module AuthLock>
 /\ snap = [f1 |-> 3, f2 |-> 3]
 /\ sawLock = [f1 |-> FALSE, f2 |-> FALSE]
 
-State 6: <After("f2") line 126, col 3 to line 129, col 70 of module AuthLock>
+State 6: <After("f2") line 128, col 3 to line 131, col 70 of module AuthLock>
 /\ failures = 5
 /\ observed = [f1 |-> 4, f2 |-> 5]
 /\ attempts = 5
@@ -78,7 +78,7 @@ State 6: <After("f2") line 126, col 3 to line 129, col 70 of module AuthLock>
 /\ snap = [f1 |-> 3, f2 |-> 3]
 /\ sawLock = [f1 |-> FALSE, f2 |-> FALSE]
 
-State 7: <SetLock("f2") line 132, col 3 to line 135, col 62 of module AuthLock>
+State 7: <SetLock("f2") line 134, col 3 to line 137, col 62 of module AuthLock>
 /\ failures = 5
 /\ observed = [f1 |-> 4, f2 |-> 5]
 /\ attempts = 5
@@ -87,7 +87,7 @@ State 7: <SetLock("f2") line 132, col 3 to line 135, col 62 of module AuthLock>
 /\ snap = [f1 |-> 3, f2 |-> 3]
 /\ sawLock = [f1 |-> FALSE, f2 |-> FALSE]
 
-State 8: <Sweep("f2") line 141, col 3 to line 148, col 78 of module AuthLock>
+State 8: <Sweep("f2") line 143, col 3 to line 150, col 78 of module AuthLock>
 /\ failures = 5
 /\ observed = [f1 |-> 4, f2 |-> 5]
 /\ attempts = 4
@@ -98,5 +98,5 @@ State 8: <Sweep("f2") line 141, col 3 to line 148, col 78 of module AuthLock>
 
 49 states generated, 36 distinct states found, 4 states left on queue.
 The depth of the complete state graph search is 8.
-Finished in 00s at (2026-12-14 16:38:36)
-Trace exploration spec path: /workspace/specs/auth-lock/AuthLock_TTrace_1797266316.tla
+Finished in 00s at (2026-12-14 19:12:36)
+Trace exploration spec path: /workspace/specs/auth-lock/AuthLock_TTrace_1797275556.tla

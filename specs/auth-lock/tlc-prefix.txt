@@ -1,13 +1,13 @@
 TLC2 Version 2026.12.13.190036 (rev: 5b5eae3)
-Running breadth-first search Model-Checking with fp 40 and seed 1551296998694293389 with 1 worker on 4 cores with 455MB heap and 64MB offheap memory [pid: 3817] (Linux 6.12.115+ amd64, Ubuntu 21.0.13.0.3 64bit, MSBDiskFPSet, DiskStateQueue).
+Running breadth-first search Model-Checking with fp 64 and seed -3826947913701911194 with 1 worker on 4 cores with 455MB heap and 64MB offheap memory [pid: 5038] (Linux 6.12.115+ amd64, Ubuntu 21.0.13.0.3 64bit, MSBDiskFPSet, DiskStateQueue).
 Parsing file /workspace/specs/auth-lock/SequentialPrefix.tla
-Parsing file /tmp/tlc-18373625621286796451/Naturals.tla (jar:file:/tmp/tlaplus/tla2tools.jar!/tla2sany/StandardModules/Naturals.tla)
-Parsing file /tmp/tlc-18373625621286796451/_TLCTrace.tla (jar:file:/tmp/tlaplus/tla2tools.jar!/tla2sany/StandardModules/_TLCTrace.tla)
-Parsing file /tmp/tlc-18373625621286796451/TLC.tla (jar:file:/tmp/tlaplus/tla2tools.jar!/tla2sany/StandardModules/TLC.tla)
-Parsing file /tmp/tlc-18373625621286796451/TLCExt.tla (jar:file:/tmp/tlaplus/tla2tools.jar!/tla2sany/StandardModules/TLCExt.tla)
-Parsing file /tmp/tlc-18373625621286796451/Sequences.tla (jar:file:/tmp/tlaplus/tla2tools.jar!/tla2sany/StandardModules/Sequences.tla)
-Parsing file /tmp/tlc-18373625621286796451/FiniteSets.tla (jar:file:/tmp/tlaplus/tla2tools.jar!/tla2sany/StandardModules/FiniteSets.tla)
-Parsing file /tmp/tlc-18373625621286796451/Integers.tla (jar:file:/tmp/tlaplus/tla2tools.jar!/tla2sany/StandardModules/Integers.tla)
+Parsing file /tmp/tlc-7348924364238669195/Naturals.tla (jar:file:/tmp/tlaplus/tla2tools.jar!/tla2sany/StandardModules/Naturals.tla)
+Parsing file /tmp/tlc-7348924364238669195/_TLCTrace.tla (jar:file:/tmp/tlaplus/tla2tools.jar!/tla2sany/StandardModules/_TLCTrace.tla)
+Parsing file /tmp/tlc-7348924364238669195/TLC.tla (jar:file:/tmp/tlaplus/tla2tools.jar!/tla2sany/StandardModules/TLC.tla)
+Parsing file /tmp/tlc-7348924364238669195/TLCExt.tla (jar:file:/tmp/tlaplus/tla2tools.jar!/tla2sany/StandardModules/TLCExt.tla)
+Parsing file /tmp/tlc-7348924364238669195/Sequences.tla (jar:file:/tmp/tlaplus/tla2tools.jar!/tla2sany/StandardModules/Sequences.tla)
+Parsing file /tmp/tlc-7348924364238669195/FiniteSets.tla (jar:file:/tmp/tlaplus/tla2tools.jar!/tla2sany/StandardModules/FiniteSets.tla)
+Parsing file /tmp/tlc-7348924364238669195/Integers.tla (jar:file:/tmp/tlaplus/tla2tools.jar!/tla2sany/StandardModules/Integers.tla)
 Semantic processing of module Naturals
 Semantic processing of module Sequences
 Semantic processing of module FiniteSets
@@ -19,13 +19,13 @@ Semantic processing of module SequentialPrefix
 Linting of module TLCExt
 Linting of module _TLCTrace
 Linting of module SequentialPrefix
-Starting... (2026-12-14 16:38:38)
+Starting... (2026-12-14 19:12:38)
 Implied-temporal checking--satisfiability problem has 1 branches.
 Computing initial states...
-Finished computing initial states: 1 distinct state generated at 2026-12-14 16:38:38.
-Progress(8) at 2026-12-14 16:38:38: 9 states generated, 8 distinct states found, 0 states left on queue.
-Checking temporal properties for the complete state space with 8 total distinct states at (2026-12-14 16:38:38)
-Finished checking temporal properties in 00s at 2026-12-14 16:38:38
+Finished computing initial states: 1 distinct state generated at 2026-12-14 19:12:38.
+Progress(8) at 2026-12-14 19:12:38: 9 states generated, 8 distinct states found, 0 states left on queue.
+Checking temporal properties for the complete state space with 8 total distinct states at (2026-12-14 19:12:38)
+Finished checking temporal properties in 00s at 2026-12-14 19:12:38
 Model checking completed. No error has been found.
   Estimates of the probability that TLC did not check all reachable states
   because two distinct states had the same fingerprint:
@@ -33,4 +33,4 @@ Model checking completed. No error has been found.
 9 states generated, 8 distinct states found, 0 states left on queue.
 The depth of the complete state graph search is 8.
 The average outdegree of the complete state graph is 1 (minimum is 0, the maximum 1 and the 95th percentile is 1).
-Finished in 00s at (2026-12-14 16:38:38)
+Finished in 00s at (2026-12-14 19:12:38)
