@@ -1,0 +1,4 @@
+$ tsx trial-fallback.ts   # disabled config, isolated state
+created 1 trial-node-fallback.png /api/media/file/trial-node-fallback.png
+local media files: [ 'trial-node-fallback.png' ]
+after delete: []

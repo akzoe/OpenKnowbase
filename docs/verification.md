@@ -1,173 +1,122 @@
-# OpenKnowbase 验收记录
+# 验收与恢复
 
-2026 年 12 月 14 日。原站以当日工作区为准，包含未提交变动。源仓库基线为 `1ec49259`，OpenKnowbase 基线为 `32a135a3`。本次使用工作区快照验收，不依赖 Git 提交。
+先读[本次交接](../project-context.md)。在仓库根目录记录 `git rev-parse HEAD`、`git status --short --branch` 和 `git diff --cached --stat`。已有改动也属于测试输入。对未提交的关键文件用 `git hash-object 文件路径` 记录内容编号。修改前后使用相同的命令、输入和环境。
 
-## 环境与复现
+## 快速检查
 
-在 OpenKnowbase 根目录执行 `bash scripts/wf-ubuntu.sh ci`。入口核验 SSH 目标，打包白名单内的源码和依赖清单，将归档传到 Ubuntu 的全新目录并核对 SHA-256。归档包含文件的时间信息，重新打包时散列可能变化。
+按[本地运行](../README.md#本地运行)安装依赖即可。下面四组测试覆盖阅读、脚本写入、登录修复和维护文档，无需启动服务或初始化本地数据库。
 
-| 项目 | 实际环境 |
-| --- | --- |
-| 执行位置 | `wf-ubuntu`，Docker，非 root 用户。应用 CI 容器仅有回环网络 |
-| 依赖 | Node.js 24.23.0，pnpm 11.29.1，冻结锁文件安装 |
-| 应用 | Next.js 16.4.6，Payload 3.96.0，Wrangler 本地 D1 和 R2 |
-| 浏览器 | Playwright 1.63.0 指定 1.60.0 镜像中的 Chromium 148.0.7778.96，Noto CJK 字体 |
-| 测试数据 | 6 个账户，4 位创作者，8 个知识库，8 篇公开笔记和 16 篇订阅笔记 |
+```sh
+pnpm run test:int tests/int/access.int.spec.ts tests/int/write-api.int.spec.ts tests/int/loginAttempts.int.spec.ts tests/int/maintenance.int.spec.ts
+pnpm exec eslint tests/int/write-api.int.spec.ts tests/int/maintenance.int.spec.ts
+pnpm exec tsc --noEmit --incremental false
+```
 
-### 首轮回归
+逐条检查退出码为 0。确认目标文件和用例确实运行。没有测试、跳过、只通过编译都不能证明行为正确。这里的 ESLint 只检查写入测试和维护测试文件，TypeScript 使用已有类型。改路由或数据模型后还要重新生成类型。
 
-`run.3RxO7hdN` 通过 125 项 Vitest 测试、20 次 HTTP 请求和 12 条 Chromium 流程。该轮另在断网容器中用 OpenNext 1.20.1 成功生成 Worker 入口。它早于头像、分类、举报和发现事件的补充实现。
+[Vitest 配置](../vitest.config.mts)按 `tests/int/**/*.int.spec.ts` 发现测试，使用 Node 环境，按文件串行执行。[启动文件](../vitest.setup.ts)会读取环境配置。新增用例放进对应测试文件，先验证正常输入，再验证确实能拦住错误。示例见[会员笔记反例](#会员笔记反例)。维护测试检查本地文档链接、锚点、经验台账的守护引用和入口检查项，见[经验台账](#经验台账)和[复盘与更新](#复盘与更新)。
 
-### Node 生产模式验收
+## 扩大检查范围
 
-Ubuntu 的 CI 目录为 `run.YEpKYyFE`，独立预览目录为 `run.5L3GiNru`。两份输入归档的 SHA-256 均为 `e4bc8be606bf0eb645203991d1cf09c162720df845902e59f95f16cc62e1fefb`。文档及截图不在构建输入白名单内。CI 和预览使用各自独立的存储与随机登录密码。
+本机想多测一些业务逻辑，又要避开持久的本地 D1 和 R2 数据时，运行以下命令。当前套件使用模拟对象、内存 SQLite 或不持久化的本地绑定。新增测试后先检查其数据来源。
 
-| 检查 | 结果 |
-| --- | --- |
-| 数据准备 | 4 次迁移完成。预览中有 6 个测试账户和 8 个已上架知识库 |
-| 静态检查 | TypeScript 通过。ESLint 零错误，模板初始迁移有 4 个未使用参数警告 |
-| Vitest | 12 个文件共 144 项通过，包括 13 项交易测试、22 项笔记访问测试和 9 项发现页测试 |
-| Next.js 生产构建 | Webpack 完成编译及类型检查，生成 57 个静态页面。构建显示编译警告但未给出具体条目 |
-| HTTP | 57 次请求通过。覆盖站点地图、健康检查、未登录响应、创作者别名、旧 `.html` 链接、法律文档、重定向、21 个退役 API 的 34 组方法与路径，以及 5 条已停用页面路径 |
-| Playwright | 使用一个测试进程依次执行 15 条 Chromium 流程，全部通过，总耗时约 1.1 分钟 |
+```sh
+pnpm run test:int --exclude tests/int/creator.int.spec.ts --exclude tests/int/media.int.spec.ts
+```
 
-### 浏览器证据
+[创作测试](../tests/int/creator.int.spec.ts)中，完整创作流程要设 `OKB_LOCAL=1` 并写入已迁移的 D1，未开启时会跳过。[媒体测试](../tests/int/media.int.spec.ts)会按文件名清理探测数据。两者都应在独立副本中运行。按[本地运行](../README.md#本地运行)设置环境并完成迁移和初始化后，可在该副本运行 `pnpm run test:int`，检查是否有跳过项。
 
-[桌面首页](previews/home-desktop.png) · [手机首页](previews/home-mobile.png) · [知识库和订阅入口](previews/kb-profile.png)
+需要跨页面、数据库或打包验收时，项目提供以下入口。它们从 Mac 经 [wf-ubuntu.sh](../scripts/wf-ubuntu.sh) 上传白名单内的工作区快照，包含未提交和未跟踪的源码和测试，不含这套 Markdown。先核对目标主机、上传范围和授权。保留输出的 `Source SHA-256`、`Ubuntu workspace` 和最终退出码。
 
-| 场景 | 条数 | 关键断言 |
-| --- | ---: | --- |
-| 账户与头像 | 2 | 登录后返回书架，保存资料并退出。头像可上传、刷新后读取和移除，未登录者无法获取 |
-| 创作与后台 | 3 | 读者不能进入运营页面。创作者保存草稿并送审，审核通过后需主动开售。分类变更要求理由，重复名称被拒绝 |
-| 交易与阅读 | 3 | 读者与游客分别完成模拟下单和阅读。退款后两者都失去相应权限，取消未支付订单不发放权限 |
-| 发现与手机布局 | 4 | 分类、排序、搜索、作者页和公开笔记可用。会员正文未出现在游客页面或公开响应中。375 像素视口可进入结账且无横向溢出 |
-| 运营限制 | 1 | 强制停售阻止新订单，已购者继续阅读。创作者在解除停售后可以重新上架。另行限制阅读会遮蔽正文，解除后原权利恢复 |
-| 子站 | 1 | 创建、添加首页、发布、公开访问、下线后不可访问 |
-| 恢复账户 | 1 | 预览专用号码完成模拟验证，在新的浏览器会话中登录 |
+- `bash scripts/wf-ubuntu.sh check` 生成类型和后台导入表，迁移并初始化临时数据，运行 `pnpm lint`、`pnpm typecheck` 和 `pnpm test:int`。
+- `bash scripts/wf-ubuntu.sh ci` 继续构建和启动 Next.js，等待就绪，执行 [HTTP 检查](../scripts/verify-preview.mjs)和 [Playwright 浏览器测试](../playwright.config.ts)。单独运行 `pnpm test` 时，先启动已初始化的服务，准备可用的 Chromium，让 `PLAYWRIGHT_BASE_URL` 与站点地址一致。运行测试的终端也要设置 `OKB_LOCAL=1`、`OKB_SANDBOX=1` 和初始化时的 `OKB_SEED_PASSWORD`，供[登录步骤](../tests/helpers/login.ts)使用。浏览器测试会改订单等数据。
+- `bash scripts/wf-ubuntu.sh worker` 另走 [Worker 检查](../scripts/wf-worker.sh)，用 OpenNext 打包，在本地 Worker 中检查登录、文件、阅读和重启。模拟支付关闭，阅读授权由脚本写入测试库。此命令跳过上面的静态检查和集成套件。
 
-### 独立预览复查
+[容器脚本](../scripts/wf-run.sh)准备依赖时可联网，以上三种模式的应用容器断开外网。[执行脚本](../scripts/wf-check.sh)定义具体顺序。`pnpm deploy` 会先迁移远程库再发布应用，[发布脚本](../scripts/release-cloudflare.sh)也会改远端。日常验收无需发布。
 
-Docker 端口映射为 `3451/tcp -> 127.0.0.1:3451`。Ubuntu 主机请求 `/api/health/ready` 返回 `{"status":"ready"}`。通过应用容器的 HTTP 接口取回目录，确认 4 位创作者、8 个知识库和 24 篇笔记。以未登录身份逐一读取 24 个笔记地址，其中 8 篇返回正文，16 篇返回 `locked_preview` 且没有 `content` 字段。站点地图包含 8 条笔记地址。未登录访问订单列表、账户头像和管理员举报列表均返回 401。
+## 失败恢复
 
-### Worker 兼容性与复验
+1. 记下首个失败的命令、输入、预期、实际结果和退出码。去掉个人信息和密钥。对比改动前的结果，区分环境故障、已有失败和本次引入的错误。
+2. `/api/health/ready` 返回 503 时，核对当前副本的 D1 绑定、环境和[迁移清单](../src/migrations/index.ts)。[isReady](../src/lib/account-api.ts)只查询核心表的部分列，空库完成迁移也能返回 200。评论、子站、样例内容和 R2 要各自验证。
+3. 写入超时或中断时，先用已有订单号、记录编号或子站操作键查结果。已保存就继续核对后续状态。无法判断是否写入时，暂停重复提交。迁移中断时核对实际表结构和迁移记录。保留原数据，优先在隔离副本复现。
+4. 只撤销本次引入的错误，保留其他人的改动。修复后重跑失败用例和相邻流程。检查 `git diff --check`、暂存区和未跟踪文件，清除本次临时副本。把发生变化的事实记到[交接记录](../project-context.md)，相同结果无需再写一条。
 
-最初 OpenNext 能生成 Worker，但启动后就绪检查和发现接口都返回 500。Next.js 16.4.6 在初始化时读取 `server/preview-props.json`，OpenNext 1.20.1 的内联清单规则漏掉了这个文件。补入后，缓存处理器仍继续执行动态模块加载，导致请求失败。第二处修正使安装完两个 OpenNext 处理器的函数立即返回。两处变动均由 [pnpm 补丁](../patches/@opennextjs__cloudflare@1.20.1.patch)管理，安装时校验补丁哈希。
+### 初始化失败
 
-最终 CI 目录 `run.VqUGdKUf` 与 Worker 目录 `run.jb7IABZL` 的输入逐文件相同，归档 SHA-256 均为 `2bb5702a155a4a14aeef9679d4abd043ee3a3afc25e0b35bccf0df66a0915a7f`。独立 Node 预览继续使用前一份归档。已在 Ubuntu 逐文件比对，应用源码、静态资源、测试、种子数据、Next.js 和 Wrangler 配置均与最终验收版本相同。差异集中在 OpenNext 构建补丁、依赖锁定和验收脚本。
+`pnpm migrate` 输出 `Done.` 只说明迁移命令结束。即使迁移日志提到 `.env`，[初始化脚本](../scripts/seed.ts)仍要从自己的进程环境读取三个值。脚本在连接数据库前依次检查它们。
 
-从锁文件重新安装并构建镜像 `local/openknowbase:bc0b8245f7b0547e6260` 后，两项命令均以退出码 0 结束。
+1. `OKB_LOCAL` 必须为 `1`。先确认当前目录是要写入的本地开发副本。
+2. 提示「请先设置 PAYLOAD_SECRET」时，在运行 `pnpm seed` 的终端导出非空的 `PAYLOAD_SECRET`。首次初始化可用[本地运行](../README.md#本地运行)中的生成命令。已有环境用原来的值。
+3. `OKB_SEED_PASSWORD` 去掉两端空白后至少要有 12 个字符。已有样例账号时使用原密码。不要把这两个值写进日志。
 
-- `bash scripts/wf-ubuntu.sh ci` 再次通过 144 项 Vitest 测试、57 次 HTTP 检查和 15 条浏览器流程。浏览器阶段约 1.2 分钟。三张截图与上一次验收逐字节一致。
-- `bash scripts/wf-ubuntu.sh worker` 完成 OpenNext 打包，使用 Wrangler 4.116.0 启动本地 Worker。D1、R2 和静态资源均为本地绑定。`/api/health/ready`、`/api/discovery`、按“城市观察笔记”搜索及 `/` 全部返回 HTTP 200。脚本同时校验就绪状态、非空分类和列表、目标书名和首页 HTML。
+如果迁移已成功，且失败发生在这三项检查中，补齐后运行 `pnpm seed && pnpm dev` 即可。若报错涉及已有账号、草稿或审核版本，先核对已有数据，保留原副本。用新的开发副本重新走首次初始化流程。
 
-断网环境下 Wrangler 无法从外部获取 `Request.cf` 元数据，使用了默认值。构建还提示兼容日期较早、部分依赖使用动态求值、Payload 未配置邮件适配器。上述四项 Worker 检查未覆盖真实边缘网络、线上配额、邮件和云端写入。
+## 登录修复
 
-### Cloudflare 生产部署（2026-12-14 19 时）
+2026-12-14 的提交 `2e042e1` 修正了 Payload 在并发登录失败时清理会话的写入范围。用 `git show 2e042e1` 查看原始改动。把整行旧数据写回有可能覆盖数据库刚更新的失败次数和锁定时间。[补丁](../patches/payload@3.96.0.patch)只让清理步骤写入 `sessions` 和 `updatedAt`。
 
-应用户要求在尾号 `492c` 的 Cloudflare 账号新建独立站点，原账号（尾号 `4c9d`）的 D1 与站点未被触碰。操作均在 Mac 上用已登录的 Wrangler 4.116.0 完成，构建仍来自 Ubuntu 离线容器。
+升级 Payload 时核对 [pnpm 补丁登记](../pnpm-workspace.yaml)，在安装依赖后运行 `pnpm run test:int tests/int/loginAttempts.int.spec.ts`。[三个用例](../tests/int/loginAttempts.int.spec.ts)调用安装后的 `incrementLoginAttempts`，用内存数据模拟并发和单次失败，检查锁定状态、会话与写入字段。上游提供同等修复时，在隔离副本验证去掉补丁后仍能通过，再决定是否移除。这里没有重放线上流量。
 
-| 步骤 | 结果 |
-| --- | --- |
-| 新建资源 | D1 `openknowbase`（`9354243f-a69c-41d4-ae22-0e26b683ba54`，APAC）与 R2 `openknowbase`（apac）。原账号同名资源不存在于新账号 |
-| 数据库初始化 | 从迁移源码提取 124 条 SQL，先在 Ubuntu 临时本地 D1 验证，再用 `wrangler d1 execute --file` 导入远程。执行后 4 条迁移记录、10 个触发器、`PRAGMA foreign_key_check` 无异常，`users` 与 `knowledge_bases` 均为 0 行，未导入任何测试数据 |
-| 打包 | Ubuntu 无网容器生成 `.open-next`。因构建产物内的二进制模块导入使用容器绝对路径 `/work/...`，在 Mac 上将 3 处导入重写为相对路径，并用 dry-run 验证产物等价（wasm/字体文件名按内容哈希一致）。脚本固化在 `scripts/release-cloudflare.sh` |
-| 上传 | `Total Upload: 22120 KiB / gzip: 4818 KiB`（4.71 MiB），Worker 启动 13–24ms，112 个静态资源全部上传。付费套餐才允许超过 3 MiB，本次账号上传成功 |
-| 版本 | 首版 `b467154e-…`，最终版 `706e9d9e-…`（增加 `OKB_SITE_URL`）。`PAYLOAD_SECRET` 为随机生成的新密钥，通过 `--secrets-file` 上传，未出现在日志 |
+## 会员笔记反例
 
-线上验证（<https://openknowbase.djs6pmk9pd.workers.dev>）：
+`POST /api/v1/write` 的回执与保存的阅读范围分别来自请求和写入数据。只看成功回执，可能漏掉把会员笔记存成公开笔记的错误。详见[写入规则](subsystems.md#写入接口)。
 
-- `/api/health/ready` 200 `{"status":"ready"}`，`/api/health/live` 200，`/api/v1/health` 200。
-- `/` 200 且标题正确，`/login`、`/legal/terms`、`/sitemap.xml` 均 200。
-- `/api/discovery` 200 且目录为空（生产库无任何种子内容）。
-- 未登录 `/api/orders` 返回 401。
-- `/admin/create-first-user` 200 且渲染“Create first user”，等待受信任人员创建首个管理员。
+[写入测试](../tests/int/write-api.int.spec.ts)中的 `preserves the members audience in storage and reports the current base visibility` 调用真实 `POST`。知识库正常、受限、无生效版本时，预期均返回 201，`visibility` 依次为 `members`、`restricted`、`unpublished`。按返回的编号查内存表，三次都必须保留 `members`、指定的公开摘要和 `published`。测试替代了 Payload 的存储调用。实际阅读判断另见[阅读测试](../tests/int/access.int.spec.ts)。
 
-限制：未执行真实支付/短信接入，未做线上端到端交易测试（无测试数据属预期），未绑定自定义域名，未配置邮件适配器。生产注册需要真实短信或替代验证方案才能对公众开放。
+复查测试能否发现错误时，按以下步骤操作。日常复查只需跑快速检查。
 
-### 管理后台重设计（2026-12-14 晚）
+1. 在根目录 `tmp/` 下建空的临时副本，把绝对路径记为 `copy`。按原目录结构复制 `package.json`、`tsconfig.json`、`vitest.config.mts`、`vitest.setup.ts`、`src/lib/identity.ts`、[写入路由](../src/app/api/v1/write/route.ts)和写入测试。保持原工作区不变。
+2. 留在仓库根目录运行 `pnpm run test:int tests/int/write-api.int.spec.ts --root "$copy"`。确认 Vitest 显示副本目录且全部通过。
+3. 只在副本的 `createNote` 中把 `audience: data.audience` 换成 `audience: 'public'`，保留回执逻辑。再跑同一命令。只有目标用例应失败，保存值应显示期望 `members`、实际 `public`。
+4. 从原工作区重新复制路由，再跑同一命令。全部通过后清理该副本，复查原文件内容编号。
 
-应用户要求将运营工作台和 Payload CMS 后台统一重设计为现代 SaaS 风格：冷色浅灰内容区、深色侧栏、靛蓝主色，与前台的暖纸书卷气明确区分。改动仅限 `src/app/(frontend)/admin/` 与 `src/app/(payload)/custom.scss`、`src/payload.config.ts` 的 admin 配置，未触碰前台、业务逻辑与数据结构。
+## 经验台账
 
-CI 目录 `run.NJmAHnMf`，输入归档 SHA-256 `66e1330f…`，`bash scripts/wf-ubuntu.sh ci` 以退出码 0 完成：148 项 Vitest 通过（4 项跳过）、TypeScript 与 ESLint 零错误、57 次 HTTP 检查通过、15 条 Chromium 流程全部通过（含管理后台入口、退款、强制停售、限制阅读等运营流程），证明重设计未破坏既有语义与功能。
+这里登记已经确认的错误、检查缺口和交付遗漏。触发、根因和动作各写一条，守护必须是能在副本里拦住旧错误的测试，或入口中的固定检查步骤。同类问题复发时更新原条目，不新增重复行。
 
-视觉复查在独立预览（`okb-preview-20261214`）上用无头 Chromium 以 2 倍缩放截图核对，证据存于 [admin-redesign](previews/admin-redesign/)：
+| 编号 | 日期 | 类型 | 触发与根因 | 动作 | 守护 | 失效条件 | 证据 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| L1 | 2026-12-14 | 事故 | 并发登录失败清理会话时写回整行用户快照，覆盖新写入的失败次数和锁定时间。 | 保留[载荷补丁](../patches/payload@3.96.0.patch)，只写 `sessions` 和 `updatedAt`。 | `tests/int/loginAttempts.int.spec.ts`「keeps the lock when two stale failures cross the threshold together」 | 上游提供同等修复，隔离验证去掉补丁仍通过后移除补丁。 | [登录修复](#登录修复) |
+| L2 | 2026-12-16 | 检查缺口 | 写入测试只核对成功回执，没核对保存的阅读范围；回执和存储值来源不同。 | 补会员笔记测试，同时核对回执和数据库记录。 | `tests/int/write-api.int.spec.ts`「preserves the members audience in storage and reports the current base visibility」 | 写入接口或字段模型被替换时，迁移守护用例并更新本行。 | [会员笔记反例](#会员笔记反例) |
+| L3 | 2026-12-16 | 流程缺口 | `pnpm migrate` 输出 `Done.` 不代表初始化完成；`pnpm seed` 缺少环境变量时退出 1。 | README 串联 `migrate && seed && dev`，失败就停下；补充[初始化失败](#初始化失败)步骤。 | `tests/int/maintenance.int.spec.ts`「keeps the first-run chain and recovery instructions」 | 改动首次运行命令或初始化脚本后，同步说明和用例。 | [初始化失败](#初始化失败) |
+| L4 | 2026-12-16 | 检查缺口 | 删除旧路由和文档后，人工检查链接和测试名容易漏。 | 用维护测试检查本地链接、锚点和台账里的守护引用，并列入快速检查。 | `tests/int/maintenance.int.spec.ts`「resolves local documentation links and anchors」 | 文档改用其他格式或生成器时，替换检查入口。 | [本次记录](#2026-12-16-经验台账与自动守护) |
+| L5 | 2026-12-16 | 交付遗漏 | 上一轮在 `tmp/` 创建验证副本和日志后未清理，偏好已要求交付前清理。 | 在[入口](../AGENTS.md)第 3 步加入交付清理检查。 | `tests/int/maintenance.int.spec.ts`「keeps delivery cleanup and learning loop in the entry」 | 更换工作流程或入口文件时保留等效检查。 | [本次记录](#2026-12-16-经验台账与自动守护) |
 
-| 检查 | 结果 |
-| --- | --- |
-| 运营工作台桌面端 | 深色侧栏、状态 pill 徽章（已支付绿/申请中琥珀/已发布蓝）、危险操作红色按钮与红色 disclosure 摘要（全额退款、停用账户、强制停售、限制阅读），通过类操作保持靛蓝中性 |
-| 审计记录 | 时间戳渲染为普通 muted 文本而非徽章（修正项） |
-| 折叠标记 | `<details>` 补绘 chevron，展开时旋转，危险摘要自动继承红色 |
-| 内容区 | slate 面板包裹，375 像素视口四个页面横向溢出均为 0，侧栏在移动端变为横向导航条 |
-| Payload 后台 | slate 中性色标尺、靛蓝主按钮、侧栏浅灰底色与悬停态、登录页品牌字标 OpenKnowbase/后台（原 Payload 图形以 CSS 折叠，保留 fill 兜底色），浏览器标题后缀「· OpenKnowbase 后台」 |
+## 复盘与更新
 
-## 如何解读验收范围
+确认新错误、返工或检查漏报时，更新[经验台账](#经验台账)中的同一条，不重复登记。每条要写清触发条件、违反的约束、根因和范围，并附证据、守护和失效条件。
 
-- 路由清单把四个独立法律地址合并为一个动态模式。验收脚本核对 25 个页面模式，并逐页检查四份文档的 HTTP 状态和标题。动态路由存在不能证明所有参数组合都有效。
-- Vitest 包括真实本地 D1、内存 SQLite、模拟的 Payload 或身份适配器，以及纯规则测试。不同层级分别检验订单幂等、并发续期、撤权、草稿隔离、版本审核、账户权限和子站发布。
-- 浏览器测试访问生产模式运行的 Next.js，真实执行表单、跳转与会话操作。手机布局检查使用窄屏 Chromium。尚未进行真机、Safari、Firefox 或大数据量性能验收。
-- 沙盒仅使用本次生成的内容与账户。真实支付、短信、第三方回调、云端数据迁移和生产发布均未执行。旧接口的替代方式及未覆盖项见[迁移对照](api-migration.md)。
+1. 先在台账按触发条件、约束和根因查重。同一故障复发时，补新的观察日期、证据和后果，先修漏掉的检查再改实现。
+2. 能自动化的写成测试并放进[快速检查](#快速检查)。测试要触达真实入口，在副本里让旧故障失败、恢复后通过。不能自动化的写入[维护入口](../AGENTS.md)或本节的固定检查步骤。
+3. 只有复查日期时注明是观察日。补反例、另一同类入口或误报条件时，更新已有条目的守护范围，不删原来的依据。
+4. 上游修复、接口替换或前提消失时，在台账注明退役原因和替代保护，再改守护测试。找不到近期事故不足以撤销保护。
+5. 按[验收与恢复](#验收与恢复)在[维护记录](#维护记录)写下改动、命令、实际受测内容和未覆盖项。重复处理同一事件时，台账和记录保持原内容。
 
-### Payload R2 插件复用试点（2026-12-14 深夜；定稿 2026-12-15 凌晨）
+## 维护记录
 
-按 [复用计划](../plans/payload-cloudflare-reuse.plan.md) 冻结输入并实证。应用基线仍为 `32a135a3` 加既有未提交改动；上游模板固定在 payload 仓库 `48a3c85af8976405721a09a51a83c0fc01772e37`。证据分为静态、Node、本地 workerd 与 wf-ubuntu 容器四层，不混用。
+### 2026-12-16 经验台账与自动守护
 
-| 输入 | 记录 |
-| --- | --- |
-| 应用依赖 | payload 3.96.0，@payloadcms/storage-r2 3.96.0（精确锁定 payload 3.96.0），next 16.4.6，wrangler 4.116.0，Node 24.23.0，pnpm 11.29.1 |
-| 模板依赖 | payload 4.0.0-beta.14，@payloadcms/storage-r2 4.0.0-beta.14，next 16.5.0，wrangler 4.168.0，workerd 1.20261123.1。模板比应用高一整个大版本，v4 把存储适配器从 `plugins` 挪到顶层 `storage` 数组 |
-| 模板修订与构件一致性的搁置 | 上游模板历史不存在 payload 3.96.x 修订：最后一个 3.x 固定版本是 `94372c8ed12f`（2026-11-12，payload 3.82.1），随后 `911587c21962`（2026-11-13）直接跳到 4.0.0-beta.9。找不到与应用构件一致的模板修订，按计划 §3 对“同构件对比”记为搁置（hold）；模板只作为跨版本兼容性对照，不证明同版本行为 |
-| 应用构建输入 | 基线归档 SHA-256 `edafb13b…`；最终候选 Source SHA-256 `e06adf859ebeaf3bd16a63b68adeda30060488fc4b70344a695ac3900505a68c`（ci 与 worker 相同） |
-| 候选构建文件 | `scripts/seed.ts` `65cd78b4…`，`scripts/wf-worker.sh` `814a2546…`，`scripts/probe-r2-upload.mjs` `ca7cd09e…`，`tests/int/media.int.spec.ts` `8b1da9cd…` |
-| 锁文件与补丁 | 沿用基线：`pnpm-lock.yaml` `676b4188…`，`pnpm-workspace.yaml` `460b277a…`，OpenNext 补丁 `7ad4deba…`，`package.json` `81d31018…`，`Dockerfile.wf` `3cb66473…` |
-| 生成文件复核 | 重跑 `generate:types` 后 `src/payload-types.ts` 字节不变；重跑 `generate:importmap` 的条目与基线一致，仅引号和换行格式不同（既有生成器与工作树格式差异），已恢复原文件，无新增生成漂移 |
+本次任务由当前会话负责，范围见[项目交接](../project-context.md)。基于 `main` 的 `feab339` 和接手时的未提交改动，环境为 macOS arm64、Node.js 26.14.0、pnpm 11.29.1、Vitest 4.0.18。目标是把已发生的错误转成可复查的条目和自动检查。未改业务代码。
 
-决策矩阵（1A 产品与 1B 平台调查，只读，同一修订）：
+- 在[经验台账](#经验台账)登记 5 条记录：登录锁并发覆盖、会员笔记存储范围检查缺口、初始化链路误导、文档链接漂移和上一轮临时文件遗留。每条写明触发与根因、动作、守护用例、失效条件和证据。[复盘与更新](#复盘与更新)规定新错误如何查重、补守护和退役。
+- 新增[维护测试](../tests/int/maintenance.int.spec.ts)，检查本地文档链接与锚点可达；台账每条都有真实存在的守护用例且列入[快速检查](#快速检查)；首次运行说明保持 `pnpm migrate && pnpm seed && pnpm dev` 链路和[初始化失败](#初始化失败)入口；[维护入口](../AGENTS.md)保留台账链接、复盘链接和 `tmp/` 清理要求。维护测试已加入快速检查。
+- [快速检查](#快速检查)运行 4 个文件共 44 项，全部通过：阅读 29、写入 8、登录 3、维护 4。维护测试文件 ESLint 和 TypeScript 检查均退出 0。[扩大检查](#扩大检查范围)的本机命令通过 15 个文件 165 项。
+- 在根目录 `tmp/` 下的隔离副本验证守护是否有效。基线通过，退出 0。分别把文档锚点改错、把台账里的守护用例名改掉、把维护测试从快速检查的测试命令移到只有 ESLint 的命令、拆开首次运行的三条命令、删除入口的 `tmp/` 清理要求，目标断言均失败，退出 1。第一次删测试命令时维护测试仍通过，原因是 ESLint 命令也含该文件路径；已改为只核对 `test:int` 命令行，再测退出 1。恢复后副本通过，退出 0。原工作区的文件没有参与改动，副本和日志已清理。没有运行创作、媒体、浏览器、Worker 或线上检查。
 
-| 候选 | 结论 | 理由 |
-| --- | --- | --- |
-| `@payloadcms/storage-r2` | **直接使用，不加包装** | 应用已注册；只缺可重复的配置说明与测试。删除要迁移 `_objectkey`，且 Workerd 上禁用后上传直接报错，没有磁盘回退 |
-| `@payloadcms/plugin-seo` | 保留现状 | 页面元数据由阅读权限状态计算，不由编辑字段驱动 |
-| `@payloadcms/plugin-redirects` | 保留现状 | 退役路径是静态契约，CMS 重定向增加运行时查库和写入面 |
-| `@payloadcms/plugin-search` | 保留现状 | 目录搜索是内存子串过滤；插件每次内容写入额外同步一张表 |
-| 电商、多租户、表单、嵌套文档、导入导出 | 拒绝 | 模型不匹配；商店是限期授权，子站是版本化站点构建器 |
+### 2026-12-16 初始化与目录复查
 
-试点契约：
+在 `main` 的 `feab339` 和未提交改动上维护文档。现场记录显示迁移输出 `Done.` 后，初始化因缺少 `PAYLOAD_SECRET` 退出 1。已将[首次运行](../README.md#本地运行)改成迁移和初始化成功后才启动，并补充[恢复步骤](#初始化失败)。
 
-- 消费者一：官方模板，payload v4 `storage` 数组注册，媒体读取公开。消费者二：OpenKnowbase，payload v3 `plugins` 注册，媒体读取走 `privateAccess`（仅管理员），所有产品写入仍被拒绝。
-- 公共输入：R2 bucket 绑定、精确匹配 Payload 版本的 `@payloadcms/storage-r2`、`media` 上传集合配置与访问规则。独立沙箱使用自己的 D1、R2 与端口。
-- 写入方与结构：插件独占 `media` 表与 R2 对象（含 `_objectkey` 列）。OpenKnowbase 仅由测试种子 `scripts/seed.ts` 经 Local API `overrideAccess` 写入一行 `seed-probe-pixel.png` 及其对象；不新增包装包、不改变订单、授权、认证与审计的写入方。
-- 有效结果：上传生成行与对象，文件端点返回相同字节；重名自动加 `-1` 后缀；删除同时移除行与对象；重启后仍可读取；访问规则拒绝未授权读取；被拒写入不留下行或对象。
-- 拒绝范围：其他插件与头像路径（头像继续由 `src/lib/avatar.ts` 直写 R2）。
-- 回滚：恢复基线脚本与测试即可，无需数据库迁移；插件注册沿用基线。删除插件需另做去掉 `_objectkey` 的迁移并移除夹具、测试与冒烟断言。
+- 在 macOS、Node.js 26.14.0 的临时副本中，用已有依赖执行 [package.json](../package.json) 的 `migrate` 和 `seed` 脚本。迁移成功后，分别取消本地模式、去掉密钥、设置过短的样例密码。三次初始化均退出 1，数据库里仍有 0 个账号、0 个知识库。[就绪检查](../src/lib/account-api.ts)中的查询此时已能执行。
+- 按首次运行说明导出变量后，初始化和重复初始化均退出 0。两次查询临时库，均有 6 个账号和 8 个知识库。第二次识别到已有媒体探针。另用模拟命令确认迁移或初始化失败时不会执行 `pnpm dev`。原工作区的数据库没有参与复查。
+- 对照调用方补全[目录规则](subsystems.md#发现与阅读)。复查命令为 `pnpm run test:int tests/int/access.int.spec.ts tests/int/discovery.int.spec.ts tests/int/write-api.int.spec.ts tests/int/loginAttempts.int.spec.ts`。修改前后均通过 49 项。目录测试模拟了 `listBases` 和匿名身份。创作者页面、站点地图和不同读者的卡片只核对了源码，未启动网站或运行浏览器测试。
 
-实测记录：
+### 2026-12-16 重建维护入口
 
-| 检查 | 层级 | 结果 | 证据 |
-| --- | --- | --- | --- |
-| 模板有效对照 | 本地 wrangler 4.168.0（workerd 1.20261123.1），独立副本与状态，端口 3461 | 通过 | 已知 PNG 与 alt 上传 201，行 `pixel.png`，R2 对象 1 个；管理员取回 200 且 70 字节逐字节相同；再传自动改名 `pixel-1.png`（行 2、对象 2）；删除第二行后行 1、对象 1。冷启动持久性由新鲜启用副本单独证明：杀进程冷重启后首页 GET `/` 200 且标题为 `Payload Blank Template`、`/admin` 200、`/api/media/file/cold.png` 200 且与上传字节逐字节相同 |
-| 模板失败对照 | 本地 wrangler 4.168.0（workerd 1.20261123.1），独立副本 `storage: []`，端口 3462 | 通过（预期失败） | 上传返回 500，错误 `EPERM mkdir /bundle/media`；R2 无产品 bucket，零对象零行 |
-| 模板恢复对照 | 同一失败副本重建并重新启用 `storage` | 通过 | 探针上传 201、取回逐字节相同、游客读 200（模板公开规则）；杀进程冷启动重启后 `--expect-existing` 取回 200；D1 两行 `probe-restored.png`、`probe-restored-2.png` |
-| 模板原生测试 | 模板副本本地 | 部分通过 | Vitest `test:int` 1/1 通过（需注入 PAYLOAD_SECRET）；Playwright `test:e2e` 3/4 通过，`/admin/collections/users` 一条因模板自身断言不接受 `?limit=10` 重定向而确定性失败。该失败与存储插件无关，标为模板自身问题 |
-| 应用媒体夹具（Node） | `tests/int/media.int.spec.ts`，真实本地 D1/R2 | 3 项通过，连续运行两次均通过 | `overrideAccess` 写入行和字节；重名后缀为精确 `vitest-dupe-1.png`；删除同时删除对象和行；用户态写入抛错且不产生对象；非管理员读取被拒；运行前清理遗留行与对象 |
-| 应用访问拒绝 | wrangler 4.116.0（workerd 1.20260730.1，容器） | 通过 | 管理员读 200；读者与游客读文件均精确 403；读者与游客的集合 GET `/api/media` 均 403；管理员、读者、游客的 multipart 创建均 403；管理员、读者、游客的 PATCH 与 DELETE 均 403；行数保持 1 且 R2 对象数保持 1 |
-| 应用授权读取与登录 | wrangler 4.116.0（workerd 1.20260730.1，容器） | 通过 | 管理员和读者经 `/api/auth/login` 返回 200 并设置 cookie；游客公开笔记完整；未授权读者订阅笔记 `locked_preview` 无正文；向一次性状态注入授权行后同一读者变为 `full`（仅证明授权读取路径） |
-| 冒烟可重复性 | wrangler 4.116.0（workerd 1.20260730.1，容器），同一状态复跑 | 通过 | 复跑仍通过；授权引用每轮唯一，结束时在 `finally` 中写 `revoked_at` 撤销（授权表受不可变触发器保护）；笔记查询限定在一本在售未限制书；重启演练动态读取笔记 id |
-| 重启演练 | wrangler 4.116.0（workerd 1.20260730.1，容器） | 通过 | 杀进程后同一持久状态重启：管理员读探针 200 且字节一致，游客 403，首页 200 且含种子标题，游客订阅笔记仍为 `locked_preview` 且无正文 |
-| 回滚演练 | 本地 wrangler 4.116.0（workerd 1.20260730.1），同一持久状态 | 通过 | 在已有夹具行与对象的候选状态上恢复基线 `scripts/seed.ts` 与 `scripts/wf-worker.sh`，重跑基线种子（核对 6 个账号与 8 个知识库，夹具行保留），重启 Worker 后校验：管理员取回探针 200 且字节一致，首页 200 且含标题，`/api/discovery` 200，公开笔记 200 含正文；恢复候选文件后候选种子报告“媒体探针已存在” |
-| 物质回放（基线） | wf-ubuntu 容器，基线应用树 `run.LF0ve5XF` 叠加带 SHA-256 核验的最终候选种子与冒烟脚本 | 通过，退出 0 | `REPLAYX baseline-app+final-tests exit=0`：扩展冒烟（登录、字节、全部 403 拒绝、双重计数、授权读取）与重启演练全部通过，证明试点差异只在测试设施 |
-| 物质回放（候选） | wf-ubuntu 容器，最终候选树 `run.lez33tF5` 加同一哈希核验脚本 | 通过，退出 0 | `REPLAYX final-candidate exit=0`：结果可从保留树独立复现；重放日志中 wrangler 关闭期的 esbuild deadlock 只出现在冒烟全部通过之后、重启演练之前，且不影响退出码与重启演练通过，判定为关闭期噪音 |
-| 应用 CI（最终） | wf-ubuntu `run.BYfRsBHe`，显式退出 0 | 通过 | 15 个 Vitest 文件 159 项通过（基线 14 文件 156 项）；ESLint 0 错误 4 条既有警告；TypeScript 通过；Next.js 生产构建通过；57 次 HTTP 请求通过；15 条 Chromium 流程通过 |
-| 应用 Worker（最终） | wf-ubuntu `run.lez33tF5`，显式退出 0 | 通过 | 扩展冒烟全部通过（登录、存取权限、集合读取拒绝、创建/更新/删除对管理员/读者/游客均精确 403、拒绝写入双计数、阅读规则、授权读取）及重启演练；Source SHA 与 CI 相同 |
-| 基线对照 | wf-ubuntu `run.LF0ve5XF`（ci）、`run.ow991rnS`（worker） | 通过 | 基线退出码 0：156 项 Vitest、57 HTTP、15 Chromium 及原有四项 Worker 冒烟 |
-| 种子夹具兼容回放 | wf-ubuntu | 通过 | 旧 Worker 脚本配原种子、旧脚本配新种子两种回放均退出码 0（早期兼容回放，仅证明夹具不干扰既有四项断言） |
+本次任务由当前会话负责，范围和工作区见[项目交接](../project-context.md)。基于 `main` 的 `feab33999bd5e863b7c39cc7781ec6ff9de451ae` 和接手时的本地改动。环境为 macOS arm64、Node.js 26.14.0、pnpm 11.29.1、Vitest 4.0.18。
 
-未验证路径与缺口：
-
-- Worker 内交易写入不可测：`src/lib/commerce.ts` 的 `sandboxEnabled()` 在 workerd 明确关闭，断言只证明授权读取，不证明下单、支付和退款写入。这些写入仍由 Node CI 的交易测试覆盖。交易写入缺口不在本次试点内补测。
-- 模板构件一致性被搁置（见输入表）：模板结果只算跨版本兼容性参考，跨产品复用不成立，需第二个真实产品按食谱独立验证。
-- 模板 e2e 的集合列表视图用例确定性失败是模板自身断言问题；模板没有跑生产部署、远程 D1/R2 或边缘验证。
-- 本地 Worker 证据只覆盖本地 workerd，不含边缘网络、配额、真实 R2 线上桶或部署。构建产物体积对比未测量，标为未知；未新增依赖，构建输入只增加测试与脚本。
-- 头像路径仍直接写 R2（`src/lib/avatar.ts`），回归由既有头像 Playwright/单测覆盖，本次未改。
-- 预览占位：候选种子在所有本地种子流程（含未来预览重建）都会生成一行管理员可见的 `seed-probe-pixel.png` 及其对象；当前运行的预览容器 `okb-preview-20261214` 未重启，其数据不变。
-- 环境偏差：模板在 Mac 用 pnpm 12.3.4 安装，因为 pnpm 11.29.1 对模板的 `pnpm.onlyBuiltDependencies` 报 `ERR_PNPM_IGNORED_BUILDS`；应用验证仍用固定 pnpm 11.29.1。模板原因未查明，标为未知。
-- 回滚不会自动删除已有夹具行与对象；它们仅管理员可见。`privateAccess` 禁止一切写入，管理界面也不能删除该行；如需移除，用一次性的 Local API 脚本（`overrideAccess: true`）删除文档，插件会同时删除对象，或者保留该行。
+- 起点是清空旧文档后的工作区。快速检查中的三个测试文件原有 39 项，全部通过。写入测试只核对默认公开笔记。阅读端依赖已保存的阅读范围，因此补一项核对会员笔记回执和存储的测试，沿用现有测试入口。业务代码未改。
+- 上述反例是隔离实验。首次在副本内运行 pnpm 触发依赖安装并退出 1，未进入断言。清理后改从根目录指定 `--root`。正常版本 8 项通过，改错后 7 项通过、目标断言失败，恢复后 8 项通过。三次退出码依次为 0、1、0。已清理临时脚本和副本。
+- [快速检查](#快速检查)通过 40 项，其中阅读 29、写入 8、登录 3。单文件 ESLint 和 TypeScript 检查均退出 0。[扩大检查](#扩大检查范围)的本机命令通过 14 个文件的 161 项，包含这 40 项。没有运行创作和媒体两个文件、全量构建、浏览器、Worker 或线上检查。
+- 独立只读复核从 `AGENTS.md` 找到了会员笔记的实现、测试、反例、恢复步骤和维护记录，并核对了正常和错误写入的预期。根据复核结果查证并补清了笔记时间检查、评论错误码、子站重试权限和浏览器测试前提。复核没有执行测试，运行结果来自本机命令。
+- `git hash-object` 得到写入测试改前 `65fd65ab6bb746b41d638944867f56d8f5f9f11b`，改后 `d8176a2dca60be4ea9733aaba89d325337662832`。写入路由为 `33123fb5e137bb108f3246f36863950935f16ad3`，阅读实现为 `98e20a827ac2396731bc54ac2a66abd8d4a3b66d`。输入变了就重新核对，不能沿用本次结论。

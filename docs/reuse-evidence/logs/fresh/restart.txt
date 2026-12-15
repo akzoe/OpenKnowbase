@@ -1,0 +1,10 @@
+$ curl /
+home=200
+$ curl /admin
+admin=200
+$ probe --expect-existing (after restart)
+PROBE get 200 byte-identical 68 bytes
+PROBE guest read 200 (observed)
+PROBE PASS
+media rows: [{"id":1,"filename":"tpl-probe-pixel.png"},{"id":2,"filename":"cycle.png"},{"id":3,"filename":"fresh-enabled.png"}]
+r2 objects: 3

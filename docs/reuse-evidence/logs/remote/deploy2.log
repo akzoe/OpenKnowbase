@@ -1,0 +1,55 @@
+
+┌──────────────────────────────┐
+│ OpenNext — Cloudflare deploy │
+└──────────────────────────────┘
+
+⎔ Establishing remote connection...
+Using secrets defined in .dev.vars
+Incremental cache does not need populating
+Tag cache does not need populating
+
+ ⛅️ wrangler 4.116.0 (update available 4.173.1)
+───────────────────────────────────────────────
+🌀 Building list of assets...
+✨ Read 107 files from the assets directory /Users/wfwf/projects/okb-payload-reuse-trial/with-cloudflare-d1/.open-next/assets
+🌀 Starting asset upload...
+🌀 Found 2 new or modified static assets to upload. Proceeding with upload...
++ /BUILD_ID
++ /_next/static/chunks/webpack-28799077d86adc49.js
+Uploaded 1 of 2 assets
+Uploaded 2 of 2 assets
+✨ Success! Uploaded 2 files (81 already uploaded) (1.82 sec)
+
+Total Upload: 15951.24 KiB / gzip: 3667.19 KiB
+Worker Startup Time: 33 ms
+Your Worker has access to the following bindings:
+Binding                             Resource         
+env.D1 (okb-reuse-tpl-396)          D1 Database      
+env.R2 (okb-reuse-tpl-396)          R2 Bucket        
+env.ASSETS                          Assets           
+
+Uploaded okb-reuse-tpl-396 (13.05 sec)
+Deployed okb-reuse-tpl-396 triggers (1.15 sec)
+  https://okb-reuse-tpl-396.moneycome.workers.dev
+Current Version ID: 51e72501-122d-4c37-b3a2-3b051bfbf85b
+[33m▲ [43;33m[[43;30mWARNING[43;33m][0m [1mUsing direct eval with a bundler is not recommended and may cause problems[0m [direct-eval]
+
+    .open-next/server-functions/default/handler.mjs:833:4143:
+[37m      833 │ ...ait import(importPath):await [32meval[37m(`import('${importPath}')`)}}...
+          ╵                                 [32m~~~~[0m
+
+  You can read more about direct eval and bundling here: [4mhttps://esbuild.github.io/link/direct-eval[0m
+
+
+[33m▲ [43;33m[[43;30mWARNING[43;33m][0m [1mUsing direct eval with a bundler is not recommended and may cause problems[0m [direct-eval]
+
+    .open-next/server-functions/default/handler.mjs:883:359:
+[37m      883 │ ...ttify)try{let prettier=await [32meval[37m('import("prettier")'),config...
+          ╵                                 [32m~~~~[0m
+
+  You can read more about direct eval and bundling here: [4mhttps://esbuild.github.io/link/direct-eval[0m
+
+
+(node:12422) [DEP0190] DeprecationWarning: Passing args to a child process with shell option true can lead to security vulnerabilities, as the arguments are not escaped, only concatenated.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+EXIT=0

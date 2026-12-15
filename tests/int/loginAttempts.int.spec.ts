@@ -2,6 +2,11 @@ import { describe, expect, it } from 'vitest'
 
 import { incrementLoginAttempts } from '../../node_modules/payload/dist/auth/strategies/local/incrementLoginAttempts.js'
 
+type AttemptArgs = Parameters<typeof incrementLoginAttempts>[0]
+const asCollection = (value: unknown) => value as AttemptArgs['collection']
+const asPayload = (value: unknown) => value as AttemptArgs['payload']
+const asUser = (value: unknown) => value as AttemptArgs['user']
+
 const lockTime = 600_000
 const maxLoginAttempts = 5
 
@@ -107,8 +112,8 @@ describe('incrementLoginAttempts session sweep', () => {
     const second = snapshot([kept])
 
     await Promise.all([
-      incrementLoginAttempts({ collection, payload: db.payload, user: first }),
-      incrementLoginAttempts({ collection, payload: db.payload, user: second }),
+      incrementLoginAttempts({ collection: asCollection(collection), payload: asPayload(db.payload), user: asUser(first) }),
+      incrementLoginAttempts({ collection: asCollection(collection), payload: asPayload(db.payload), user: asUser(second) }),
     ])
 
     expect(db.row.loginAttempts).toBe(maxLoginAttempts)
@@ -136,14 +141,14 @@ describe('incrementLoginAttempts session sweep', () => {
 
     await Promise.all([
       incrementLoginAttempts({
-        collection,
-        payload: db.payload,
-        user: snapshot([fresh]),
+        collection: asCollection(collection),
+        payload: asPayload(db.payload),
+        user: asUser(snapshot([fresh])),
       }),
       incrementLoginAttempts({
-        collection,
-        payload: db.payload,
-        user: snapshot([fresh]),
+        collection: asCollection(collection),
+        payload: asPayload(db.payload),
+        user: asUser(snapshot([fresh])),
       }),
     ])
 
@@ -163,15 +168,15 @@ describe('incrementLoginAttempts session sweep', () => {
     })
 
     await incrementLoginAttempts({
-      collection,
-      payload: db.payload,
-      user: {
+      collection: asCollection(collection),
+      payload: asPayload(db.payload),
+      user: asUser({
         id: 1,
         loginAttempts: 4,
         lockUntil: null,
         sessions: [kept],
         hash: 'original-hash',
-      },
+      }),
     })
 
     expect(db.row.loginAttempts).toBe(maxLoginAttempts)

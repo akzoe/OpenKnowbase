@@ -1,0 +1,5 @@
+$ upload_attempt http://127.0.0.1:3461 fresh-enabled.png   # restored plugin, same enabled state
+upload status: 201
+upload body: {"doc":{"id":3,"alt":"fresh control","_objectKey":null,"updatedAt":"2026-12-14T19:45:40.180Z","createdAt":"2026-12-14T19:45:40.180Z","url":"/api/media/file/fres
+media rows: [{"id":1,"filename":"tpl-probe-pixel.png"},{"id":2,"filename":"cycle.png"},{"id":3,"filename":"fresh-enabled.png"}]
+r2 objects: 3

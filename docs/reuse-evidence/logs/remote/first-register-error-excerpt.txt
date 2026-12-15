@@ -1,0 +1,12 @@
+//payloadcms.com/docs/email/overview.\"}"
+            ],
+            "level": "warn",
+            "timestamp": 1797302409542
+        },
+        {
+            "message": [
+                "{\"level\":\"error\",\"err\":{\"data\":null,\"isOperational\":true,\"isPublic\":false,\"status\":500,\"name\":\"InvalidConfiguration\"}}"
+            ],
+            "level": "error",
+            "timestamp": 1797302409643
+        }

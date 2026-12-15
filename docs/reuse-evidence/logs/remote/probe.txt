@@ -1,0 +1,6 @@
+# remote probe 2026-12-15T02:42:11Z
+$ node scripts/probe-r2-upload.mjs --base https://okb-reuse-tpl-396.moneycome.workers.dev --collection media --filename remote-probe-pixel.png --email remote-admin@example.com --password <redacted>
+PROBE upload 201 /api/media/file/remote-probe-pixel.png
+PROBE get 200 byte-identical 68 bytes
+PROBE guest read 200 (observed)
+PROBE PASS

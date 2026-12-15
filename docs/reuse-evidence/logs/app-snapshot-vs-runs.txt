@@ -1,0 +1,17 @@
+# commit under test: 8b42586e75889e8521174bebc517e257ee250c4a
+# command: sha256sum each build input of the commit export vs the frozen run tree
+# build inputs: src/ public/ scripts/ tests/ plus patches/*.patch, *.config.*, vitest.setup.ts, wrangler.jsonc, tsconfig.json, cloudflare-env.d.ts, package.json, pnpm-lock.yaml, pnpm-workspace.yaml, Dockerfile.wf
+== run.BYfRsBHe ==
+files hashed: 233
+mismatches: 0
+sample hashes (first 3):
+  38faaa44efb65a1f  cloudflare-env.d.ts
+  3cb66473a7d9f893  Dockerfile.wf
+  7bf0d0dd9de99b57  eslint.config.mjs
+== run.lez33tF5 ==
+files hashed: 233
+mismatches: 0
+sample hashes (first 3):
+  38faaa44efb65a1f  cloudflare-env.d.ts
+  3cb66473a7d9f893  Dockerfile.wf
+  7bf0d0dd9de99b57  eslint.config.mjs

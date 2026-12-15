@@ -1,0 +1,7 @@
+# upload control 2026-12-14T19:24:11Z
+PROBE upload 201 /api/media/file/tpl-probe-pixel.png
+PROBE get 200 byte-identical 68 bytes
+PROBE guest read 200 (observed)
+PROBE PASS
+media rows: [{"id":1,"filename":"tpl-probe-pixel.png"}]
+r2 objects: 1

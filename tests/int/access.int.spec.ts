@@ -33,30 +33,34 @@ beforeEach(() => {
     audience: 'members', body: '受保护正文', draft: { body: '未发布的修改' },
     publishedAt: '2026-10-01T00:00:00.000Z', updatedAt: now, position: 2, restricted: false,
   }
-  findByID.mockImplementation(({ collection, id, select }) => {
-    if (collection === 'knowledge-bases') return base
-    if (collection === 'notes' && [10, 11].includes(id)) {
-      const current = id === 10 ? { ...note, id, audience: 'public' } : note
-      return Object.fromEntries(Object.entries(current).filter(([key]) => key === 'id' || select[key]))
-    }
-    return null
-  })
+  findByID.mockImplementation(({ collection }) => collection === 'knowledge-bases' ? base : null)
   find.mockImplementation(({ collection }) => {
     if (collection === 'users') return { docs: [{ id: 8, username: 'writer', email: 'private' }] }
     if (collection === 'notes') return { docs: [{ id: 10, title: '开头' }, note, { id: 12, title: '结尾' }] }
     return { docs: [base] }
   })
 
-  // Execute the same grant and history SQL as D1, without changing a shared database.
   db = new DatabaseSync(':memory:')
   db.exec(`
-    CREATE TABLE users (id INTEGER PRIMARY KEY, disabled INTEGER);
+    CREATE TABLE knowledge_bases (id INTEGER PRIMARY KEY, restricted INTEGER, effective_version_id INTEGER,
+      title TEXT, creator_id INTEGER, sale_status TEXT, sale_blocked INTEGER, price30 NUMERIC, price365 NUMERIC);
+    CREATE TABLE notes (id INTEGER PRIMARY KEY, base_id INTEGER, title TEXT, position NUMERIC,
+      status TEXT, restricted INTEGER, summary TEXT, body TEXT, audience TEXT, published_at TEXT,
+      withdrawn_at TEXT, updated_at TEXT);
+    CREATE INDEX base_status_position_idx ON notes (base_id, status, position);
+    INSERT INTO knowledge_bases VALUES (2, 0, 6, '写作', 8, 'active', 0, 1200, 0);
+    INSERT INTO notes (id, base_id, title, position, status, restricted)
+      VALUES (10, 2, '开头', 1, 'published', 0), (11, 2, '修改', 2, 'published', 0),
+        (12, 2, '结尾', 3, 'published', 0);
+    UPDATE notes SET summary = '从第一段开始', body = '受保护正文', updated_at = '${now}',
+      published_at = '2026-10-01T00:00:00.000Z', audience = CASE WHEN id = 10 THEN 'public' ELSE 'members' END;
+    CREATE TABLE users (id INTEGER PRIMARY KEY, disabled INTEGER, role TEXT, username TEXT);
     CREATE TABLE orders (id INTEGER PRIMARY KEY, buyer_id INTEGER, base_id INTEGER, status TEXT, paid_at TEXT);
     CREATE TABLE grants (id INTEGER PRIMARY KEY, buyer_id INTEGER, base_id INTEGER, order_id INTEGER,
       starts_at TEXT, ends_at TEXT, revoked_at TEXT, created_at TEXT, updated_at TEXT);
     CREATE TABLE reading_history (key TEXT UNIQUE, reader_id INTEGER, base_id INTEGER,
       note_id INTEGER, opened_at TEXT, created_at TEXT, updated_at TEXT);
-    INSERT INTO users VALUES (7, 0);
+    INSERT INTO users VALUES (7, 0, 'reader', NULL), (8, 0, 'creator', 'writer');
     INSERT INTO orders VALUES (5, 7, 2, 'paid', '2026-10-02T00:00:00.000Z');
     INSERT INTO grants VALUES (4, 7, 2, 5, '2026-10-02T00:00:00.000Z',
       '2026-11-01T00:00:00.000Z', NULL, NULL, NULL);
@@ -99,12 +103,14 @@ describe('public catalog and audience-safe reads', () => {
       sort: ['position', 'id'],
     }))
     base.effectiveVersion = null
+    db.exec('UPDATE knowledge_bases SET effective_version_id = NULL')
     expect(await getBase(2)).toBeNull()
     expect(await listNotes(2)).toEqual([])
     expect(await readNote(10)).toBeNull()
   })
 
   it('never reads the body for locked API responses or crawler metadata', async () => {
+    const prepare = vi.spyOn(db, 'prepare')
     const response = await requestNote()
     expect(response.status).toBe(200)
     expect(response.headers.get('Cache-Control')).toBe('private, no-store')
@@ -119,14 +125,54 @@ describe('public catalog and audience-safe reads', () => {
     expect(JSON.stringify(result)).not.toMatch(/content|正文|未发布|private/)
     viewer.mockResolvedValue(reader)
     expect(await noteMetadata(11)).toEqual({ title: '修改', indexable: false, description: null })
-    expect(findByID.mock.calls.some(([query]) => query.select.body)).toBe(false)
+    expect(findByID).not.toHaveBeenCalled()
+    for (const [sql] of prepare.mock.calls) expect(sql).not.toMatch(/\bbody\b|\bdraft\b|\*/i)
+  })
+
+  it('reads a public note in two queries without loading the full catalog', async () => {
+    const prepare = vi.spyOn(db, 'prepare')
+    expect(await readNote(10)).toMatchObject({ deliveryKind: 'full', navigation: { nextNoteId: 11 } })
+    expect(prepare).toHaveBeenCalledTimes(2)
+    expect(find).not.toHaveBeenCalled()
+    expect(findByID).not.toHaveBeenCalled()
+  })
+
+  it('uses position and ID for navigation and skips hidden notes and other bases', async () => {
+    db.exec(`
+      UPDATE notes SET position = 2;
+      INSERT INTO notes (id, base_id, title, position, status, restricted)
+        VALUES (7, 2, '更早', 1, 'published', 0), (8, 2, '草稿', 1.5, 'draft', 0),
+        (9, 2, '受限', 2, 'published', 1), (13, 2, '已撤回', 2, 'withdrawn', 0),
+        (14, 3, '其他库', 2, 'published', 0);
+    `)
+    expect(await readNote(10)).toMatchObject({ navigation: {
+      previousNoteId: 7, previousTitle: '更早', nextNoteId: 11, nextTitle: '修改',
+    } })
+    expect(await readNote(11)).toMatchObject({ navigation: {
+      previousNoteId: 10, previousTitle: '开头', nextNoteId: 12, nextTitle: '结尾',
+    } })
+    db.exec('DELETE FROM notes WHERE id IN (7, 12)')
+    expect(await readNote(10)).toMatchObject({ navigation: { previousNoteId: null, previousTitle: null } })
+    expect(await readNote(11)).toMatchObject({ navigation: { nextNoteId: null, nextTitle: null } })
+    expect(find.mock.calls.some(([query]) => query.collection === 'notes')).toBe(false)
+  })
+
+  it('keeps empty navigation for a single note and hides it for an unpublished base', async () => {
+    db.exec('DELETE FROM notes WHERE id <> 11')
+    expect(await readNote(11)).toMatchObject({ navigation: {
+      previousNoteId: null, previousTitle: null, nextNoteId: null, nextTitle: null,
+    } })
+    viewer.mockResolvedValue({ id: 8, role: 'creator' })
+    base.effectiveVersion = null
+    db.exec('UPDATE knowledge_bases SET effective_version_id = NULL')
+    expect(await readNote(11)).toMatchObject({ navigation: null })
   })
 
   it('serves only the published public revision and removes stopped notes from indexing', async () => {
     expect(await noteMetadata(10)).toMatchObject({ indexable: true, description: note.summary })
     expect(await readNote(10)).toMatchObject({ deliveryKind: 'full', content: note.body })
     expect(guestGrant).not.toHaveBeenCalled()
-    base.saleStatus = 'stopped'
+    db.exec("UPDATE knowledge_bases SET sale_status = 'stopped'")
     expect(await noteMetadata(10)).toMatchObject({ indexable: false })
     expect(await readNote(11)).toMatchObject({ deliveryKind: 'locked_preview', offers: [] })
     viewer.mockResolvedValue(reader)
@@ -135,7 +181,7 @@ describe('public catalog and audience-safe reads', () => {
   })
 
   it('resolves ownership from the signed-in creator and hides drafts from grantees', async () => {
-    note.status = 'draft'
+    db.exec("UPDATE notes SET status = 'draft' WHERE id = 11")
     viewer.mockResolvedValue(reader)
     expect((await requestNote()).status).toBe(404)
     viewer.mockResolvedValue({ id: 9, role: 'creator' })
@@ -147,26 +193,43 @@ describe('public catalog and audience-safe reads', () => {
 
   it.each(['note', 'base'])('withholds content and private reasons under a %s restriction', async (target) => {
     viewer.mockResolvedValue(reader)
-    if (target === 'base') base.restricted = true
-    else note.restricted = true
+    if (target === 'base') db.exec('UPDATE knowledge_bases SET restricted = 1')
+    else db.exec('UPDATE notes SET restricted = 1')
     expect(await readNote(11)).toEqual({ id: 11, kb_id: 2, deliveryKind: 'temporarily_restricted' })
     expect(await noteMetadata(11)).toBeNull()
     await recordOpening(11)
-    expect(database).not.toHaveBeenCalled()
+    expect(db.prepare('SELECT * FROM reading_history').all()).toEqual([])
   })
 
   it('withdraws from public view while preserving prior eligible access only', async () => {
-    note.status = 'withdrawn'
-    note.withdrawnAt = '2026-10-08T00:00:00.000Z'
+    const withdrawnAt = '2026-10-08T00:00:00.000Z'
+    db.prepare("UPDATE notes SET status = 'withdrawn', withdrawn_at = ?").run(withdrawnAt)
     expect(await readNote(10)).toBeNull()
     viewer.mockResolvedValue(reader)
     expect(await readNote(11)).toMatchObject({ deliveryKind: 'full', navigation: null })
-    db.prepare('UPDATE grants SET starts_at = ?').run(note.withdrawnAt)
+    db.prepare('UPDATE grants SET starts_at = ?').run(withdrawnAt)
     expect(await readNote(11)).toBeNull()
+  })
+
+  it('discards a revision changed after the access decision', async () => {
+    guestGrant.mockImplementationOnce(() => {
+      db.exec("UPDATE notes SET updated_at = '2026-10-11T00:00:00.000Z', body = '新正文' WHERE id = 11")
+      return { id: 4, buyer: 7, base: 2 }
+    })
+    expect(await readNote(11)).toBeNull()
+  })
+
+  it.each(["disabled = 1", "role = 'reader'", "username = NULL"])('hides offers for a creator with %s', async (change) => {
+    db.exec(`UPDATE users SET ${change} WHERE id = 8`)
+    expect(await noteMetadata(10)).toMatchObject({ indexable: false })
+    expect(await readNote(11)).toMatchObject({ deliveryKind: 'locked_preview', offers: [] })
+    viewer.mockResolvedValue(reader)
+    expect(await readNote(11)).toMatchObject({ deliveryKind: 'full', content: note.body })
   })
 
   it.each(['0', '-1', '1x', '1.5', '1e2', '9007199254740992'])('rejects invalid ID %s before querying', async (id) => {
     expect((await requestNote(id)).status).toBe(404)
+    expect(database).not.toHaveBeenCalled()
     expect(findByID).not.toHaveBeenCalled()
   })
 })
@@ -203,6 +266,7 @@ describe('delivery period and reading history', () => {
     expect(result).toMatchObject({ note: { deliveryKind: 'full', content: note.body } })
     expect(guestGrant).toHaveBeenCalledWith(2)
     expect(JSON.stringify(result)).not.toMatch(/buyer|readerId|order|grant/)
+    database.mockClear()
     await recordOpening(11)
     expect(database).not.toHaveBeenCalled()
     viewer.mockResolvedValue({ id: 9, role: 'reader' })

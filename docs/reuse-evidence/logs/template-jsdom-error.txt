@@ -1,0 +1,29 @@
+# default template vitest environment (jsdom) on this machine
+$ pnpm test:int
+$ cross-env NODE_OPTIONS=--no-deprecation vitest run --config ./vitest.config.mts
+
+ RUN  v4.0.18 /Users/wfwf/projects/okb-payload-reuse-trial/with-cloudflare-d1
+
+ ❯ tests/int/api.int.spec.ts (0 test)
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/int/api.int.spec.ts [ tests/int/api.int.spec.ts ]
+Error: Invariant violation: "new TextEncoder().encode("") instanceof Uint8Array" is incorrectly false
+
+This indicates that your JavaScript environment is broken. You cannot use
+esbuild in this environment because esbuild relies on this invariant. This
+is not a problem with esbuild. You need to fix your environment instead.
+
+ ❯ Object.<anonymous> node_modules/.pnpm/esbuild@0.28.1/node_modules/esbuild/lib/main.js:201:9
+ ❯ Object.<anonymous> node_modules/.pnpm/wrangler@4.116.0/node_modules/wrangler/wrangler-dist/cli.js:17:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  no tests
+   Start at  03:44:22
+   Duration  1.69s (transform 184ms, setup 24ms, import 0ms, tests 0ms, environment 533ms)
+
+[ELIFECYCLE] Command failed with exit code 1.

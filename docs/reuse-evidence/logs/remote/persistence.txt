@@ -1,0 +1,10 @@
+# remote persistence re-check 2026-12-15T02:42:51Z
+$ curl /admin
+admin=200
+$ probe --expect-existing
+PROBE get 200 byte-identical 68 bytes
+PROBE guest read 200 (observed)
+PROBE PASS
+$ curl file (guest)
+guestfile=200 bytes=68
+431ced6916a2a21a156e38701afe55bbd7f88969fbbfc56d7fe099d47f265460

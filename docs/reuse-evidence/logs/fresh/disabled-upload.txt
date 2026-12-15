@@ -1,0 +1,5 @@
+$ upload_attempt http://127.0.0.1:3462 fresh-disabled.png   # fresh state created above
+upload status: 500
+upload body: {"errors":[{"message":"Something went wrong."}]}
+media rows: []
+r2 objects: 0

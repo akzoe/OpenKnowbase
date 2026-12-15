@@ -1,0 +1,54 @@
+# frozen snapshot test run
+# commit: 8b42586e75889e8521174bebc517e257ee250c4a
+# export: git archive 8b42586 | tar -x -C /tmp/okb-frozen2
+# env: OKB_LOCAL=1 OKB_SANDBOX=1
+# command: npx vitest run --config ./vitest.config.mts
+
+
+ RUN  v4.0.18 /private/tmp/okb-frozen2
+
+stdout | tests/int/subsite-domain.int.spec.ts
+Using secrets defined in .env
+
+ ✓ tests/int/subsite-domain.int.spec.ts (5 tests) 3764ms
+     ✓ deduplicates retries and commits exactly one audit record per winning revision  313ms
+     ✓ checks membership, actual account existence, transfer and platform roles  801ms
+     ✓ separates drafts, immutable publication, version restoration and archive visibility  1012ms
+     ✓ rejects indirect navigation cycles, incomplete reorders and dangling targets  627ms
+     ✓ validates live resources and scopes real orders and page views to the published site  731ms
+stdout | tests/int/creator.int.spec.ts
+Using secrets defined in .env
+
+[03:44:52] [33mWARN[39m: [36mNo email adapter provided. Email will be written to console. More info at https://payloadcms.com/docs/email/overview.[39m
+ ✓ tests/int/creator.int.spec.ts (5 tests) 2003ms
+     ✓ preserves version facts, rejects stale forms and separates approval from sale  963ms
+     ✓ protects live notes from stale drafts, audience changes, other creators and withdrawal edits  647ms
+stdout | tests/int/commerce.int.spec.ts
+Using secrets defined in .env
+
+ ✓ tests/int/commerce.int.spec.ts (13 tests) 2056ms
+stdout | tests/int/media.int.spec.ts
+Using secrets defined in .env
+
+[03:44:57] [33mWARN[39m: [36mNo email adapter provided. Email will be written to console. More info at https://payloadcms.com/docs/email/overview.[39m
+ ✓ tests/int/media.int.spec.ts (3 tests) 1161ms
+stdout | tests/int/discovery.int.spec.ts
+Using secrets defined in .env
+
+ ✓ tests/int/discovery.int.spec.ts (9 tests) 529ms
+ ✓ tests/int/admin-api.int.spec.ts (8 tests) 23ms
+ ✓ tests/int/avatar.int.spec.ts (2 tests) 23ms
+ ✓ tests/int/access.int.spec.ts (22 tests) 19ms
+ ✓ tests/int/subsite-api.int.spec.ts (7 tests) 16ms
+ ✓ tests/int/identity.int.spec.ts (10 tests) 17ms
+ ✓ tests/int/account.int.spec.ts (7 tests) 16ms
+ ✓ tests/int/integration-api.int.spec.ts (8 tests) 17ms
+ ✓ tests/int/raster-upload.int.spec.ts (4 tests) 15ms
+ ✓ tests/int/admin.int.spec.ts (6 tests) 13ms
+ ✓ tests/int/api.int.spec.ts (50 tests) 3ms
+
+ Test Files  15 passed (15)
+      Tests  159 passed (159)
+   Start at  03:44:46
+   Duration  13.66s (transform 390ms, setup 72ms, import 2.85s, tests 9.67s, environment 1ms)
+

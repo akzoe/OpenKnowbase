@@ -1,6 +1,6 @@
 import { type MigrateDownArgs, type MigrateUpArgs, sql } from '@payloadcms/db-d1-sqlite'
 
-// Comments are written and read only through /api/v1/integration.
+// Comments are written and read only through /api/v1/write.
 export async function up({ db }: MigrateUpArgs): Promise<void> {
   await db.run(sql`CREATE TABLE comments (
     id INTEGER PRIMARY KEY,

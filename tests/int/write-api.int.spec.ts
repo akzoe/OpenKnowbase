@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { GET, POST } from '@/app/api/v1/integration/[...segments]/route'
+import { GET, POST } from '@/app/api/v1/write/route'
 
 const { cms, database } = vi.hoisted(() => ({ cms: vi.fn(), database: vi.fn() }))
 vi.mock('@/lib/cms', () => ({ cms, database }))
@@ -15,8 +15,8 @@ function fakePayload() {
   return {
     find: vi.fn(async ({ collection, where }: { collection: string; where?: Row }) => {
       if (collection === 'users') {
-        const phone = (where?.or as Row[] | undefined)?.[0]?.phone as Row | undefined
-        const row = db.prepare('SELECT id FROM users WHERE phone = ?').get(phone?.equals as string)
+        const phone = (where?.phone as Row).equals
+        const row = db.prepare('SELECT id FROM users WHERE phone = ?').get(phone as string)
         return { docs: row ? [row] : [] }
       }
       if (collection === 'notes') {
@@ -40,12 +40,7 @@ function fakePayload() {
       if (collection === 'users') {
         const row = db.prepare('SELECT * FROM users WHERE id = ?').get(id) as Row | undefined
         return row
-          ? {
-              id,
-              username: row.username,
-              displayName: row.display_name,
-              disabled: Boolean(row.disabled),
-            }
+          ? { id, displayName: row.display_name, disabled: Boolean(row.disabled) }
           : null
       }
       return db.prepare('SELECT id FROM notes WHERE id = ?').get(id) ? { id } : null
@@ -53,12 +48,11 @@ function fakePayload() {
     create: vi.fn(async ({ collection, data }: { collection: string; data: Row }) => {
       if (collection === 'users') {
         const result = db
-          .prepare(`INSERT INTO users (role, phone, username, display_name, email, disabled, creator_requested)
-            VALUES (?, ?, ?, ?, ?, ?, ?)`)
+          .prepare(`INSERT INTO users (role, phone, display_name, email, disabled, creator_requested)
+            VALUES (?, ?, ?, ?, ?, ?)`)
           .run(
             data.role as string,
             data.phone as string,
-            (data.username as string) ?? null,
             (data.displayName as string) ?? null,
             data.email as string,
             0,
@@ -103,17 +97,15 @@ function fakeDatabase() {
   }
 }
 
-function call(method: 'GET' | 'POST', path: string, body?: unknown, apiKey: string | null = key) {
+function call(method: 'GET' | 'POST', body?: unknown, apiKey: string | null = key) {
   const headers: Record<string, string> = { 'content-type': 'application/json' }
   if (apiKey !== null) headers['x-api-key'] = apiKey
-  const request = new Request(`https://api.test${path}`, {
+  const request = new Request(`https://api.test/api/v1/write${method === 'GET' ? '?noteId=1' : ''}`, {
     method,
     headers,
     ...(body === undefined ? {} : { body: typeof body === 'string' ? body : JSON.stringify(body) }),
   })
-  const segments = path.split('?')[0].slice('/api/v1/integration'.length).split('/').filter(Boolean)
-  const handler = method === 'GET' ? GET : POST
-  return handler(request, { params: Promise.resolve({ segments }) })
+  return method === 'GET' ? GET(request) : POST(request)
 }
 
 beforeEach(() => {
@@ -122,8 +114,8 @@ beforeEach(() => {
   db = new DatabaseSync(':memory:')
   db.exec(`
     CREATE TABLE users (
-      id INTEGER PRIMARY KEY, role TEXT NOT NULL, phone TEXT, username TEXT,
-      display_name TEXT, email TEXT, disabled INTEGER DEFAULT 0, creator_requested INTEGER DEFAULT 0
+      id INTEGER PRIMARY KEY, role TEXT NOT NULL, phone TEXT, display_name TEXT,
+      email TEXT, disabled INTEGER DEFAULT 0, creator_requested INTEGER DEFAULT 0
     );
     CREATE TABLE knowledge_bases (
       id INTEGER PRIMARY KEY, effective_version_id INTEGER, restricted INTEGER DEFAULT 0
@@ -134,15 +126,14 @@ beforeEach(() => {
     );
     CREATE TABLE comments (
       id INTEGER PRIMARY KEY, note_id INTEGER NOT NULL, author_id INTEGER,
-      author_name TEXT NOT NULL, body TEXT NOT NULL, status TEXT DEFAULT 'visible',
-      created_at TEXT DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
-      updated_at TEXT DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+      author_name TEXT NOT NULL, body TEXT NOT NULL,
+      created_at TEXT DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
     );
     INSERT INTO knowledge_bases VALUES (1, 10, 0);
     INSERT INTO notes (id, base_id, title, audience, status, position)
       VALUES (1, 1, '已有笔记', 'public', 'published', 1);
-    INSERT INTO users (id, role, phone, username, display_name, email)
-      VALUES (3, 'reader', '+8613800000003', 'reader3', '读者三', 'x@phone.openknowbase.invalid');
+    INSERT INTO users (id, role, phone, display_name, email)
+      VALUES (3, 'reader', '+8613800000003', '读者三', 'x@phone.openknowbase.invalid');
   `)
   cms.mockResolvedValue(fakePayload())
   database.mockResolvedValue(fakeDatabase())
@@ -153,83 +144,85 @@ afterEach(() => {
   vi.unstubAllEnvs()
 })
 
-describe('integration API', () => {
+describe('write API', () => {
   it('fails closed without a configured key', async () => {
     vi.stubEnv('OKB_API_KEY', '')
-    const response = await call('POST', '/api/v1/integration/users', {})
-    expect(response.status).toBe(503)
+    expect((await call('POST', {})).status).toBe(503)
   })
 
   it('rejects a wrong key before touching the database', async () => {
-    const response = await call('POST', '/api/v1/integration/users', {}, 'wrong-key')
-    expect(response.status).toBe(401)
+    expect((await call('POST', {}, 'wrong-key')).status).toBe(401)
     expect(cms).not.toHaveBeenCalled()
   })
 
   it('creates a reader account', async () => {
-    const response = await call('POST', '/api/v1/integration/users', {
+    const response = await call('POST', {
+      type: 'user',
       phone: '13800000004',
       password: 'reader-pass-123',
-      username: 'reader_demo',
       displayName: '示例读者',
     })
-    const body = await response.json() as { data: { user: { role: string; username: string } } }
     expect(response.status).toBe(201)
-    expect(body.data.user).toMatchObject({ role: 'reader', username: 'reader_demo' })
-    expect(db.prepare('SELECT phone FROM users WHERE username = ?').get('reader_demo')).toBeTruthy()
+    expect(await response.json()).toMatchObject({ ok: true, type: 'user' })
+    expect(db.prepare('SELECT phone FROM users WHERE display_name = ?').get('示例读者')).toBeTruthy()
   })
 
   it('returns conflict for an existing phone', async () => {
-    const response = await call('POST', '/api/v1/integration/users', {
+    const response = await call('POST', {
+      type: 'user',
       phone: '13800000003',
       password: 'reader-pass-123',
     })
     expect(response.status).toBe(409)
   })
 
-  it('creates a visible note and reports its visibility', async () => {
-    const response = await call('POST', '/api/v1/integration/notes', {
+  it('creates a published note and reports visibility', async () => {
+    const response = await call('POST', {
+      type: 'note',
       knowledgeBaseId: 1,
       title: '新笔记',
-      summary: '摘要',
       body: '正文\n第二行',
     })
-    const body = await response.json() as { data: { note: { id: number; visibility: string; position: number } } }
     expect(response.status).toBe(201)
-    expect(body.data.note).toMatchObject({ visibility: 'public', position: 2 })
-    expect(db.prepare('SELECT status FROM notes WHERE id = ?').get(body.data.note.id)).toMatchObject({ status: 'published' })
+    expect(await response.json()).toMatchObject({ ok: true, type: 'note', visibility: 'public' })
+    expect(db.prepare("SELECT status FROM notes WHERE title = '新笔记'").get()).toMatchObject({ status: 'published' })
   })
 
-  it('returns not found for a missing knowledge base', async () => {
-    const response = await call('POST', '/api/v1/integration/notes', {
-      knowledgeBaseId: 999,
-      title: '新笔记',
-      summary: '摘要',
-      body: '正文',
-    })
-    expect(response.status).toBe(404)
+  it('preserves the members audience in storage and reports the current base visibility', async () => {
+    for (const [version, restricted, visibility] of [
+      [10, 0, 'members'], [10, 1, 'restricted'], [null, 0, 'unpublished'],
+    ] as const) {
+      db.prepare('UPDATE knowledge_bases SET effective_version_id = ?, restricted = ? WHERE id = 1')
+        .run(version, restricted)
+      const response = await call('POST', {
+        type: 'note', knowledgeBaseId: 1, title: '订阅笔记', audience: 'members',
+        summary: '公开摘要', body: '会员正文',
+      })
+      expect(response.status).toBe(201)
+      const result = await response.json() as { id: number }
+      expect(result).toMatchObject({ ok: true, type: 'note', visibility })
+      expect(db.prepare('SELECT audience, summary, status FROM notes WHERE id = ?').get(result.id))
+        .toEqual({ audience: 'members', summary: '公开摘要', status: 'published' })
+    }
   })
 
   it('creates and lists comments for a note', async () => {
-    const created = await call('POST', '/api/v1/integration/comments', {
+    const created = await call('POST', {
+      type: 'comment',
       noteId: 1,
       authorId: 3,
       body: '这段写得很清楚。',
     })
     expect(created.status).toBe(201)
 
-    const listed = await call('GET', '/api/v1/integration/comments?noteId=1')
-    const body = await listed.json() as { data: { authorName: string; body: string }[]; meta: { total: number } }
+    const listed = await call('GET')
+    const body = await listed.json() as { comments: { authorName: string }[] }
     expect(listed.status).toBe(200)
-    expect(body.meta.total).toBe(1)
-    expect(body.data[0]).toMatchObject({ authorName: '读者三', body: '这段写得很清楚。' })
+    expect(body.comments[0]).toMatchObject({ authorName: '读者三' })
   })
 
-  it('rejects malformed JSON and unknown endpoints', async () => {
-    const malformed = await call('POST', '/api/v1/integration/users', '{')
-    expect(malformed.status).toBe(400)
-
-    const unknown = await call('POST', '/api/v1/integration/unknown', {})
-    expect(unknown.status).toBe(404)
+  it('rejects malformed input and missing targets', async () => {
+    expect((await call('POST', '{')).status).toBe(400)
+    expect((await call('POST', { type: 'note', knowledgeBaseId: 999, title: 'x', body: 'x' })).status).toBe(404)
   })
 })

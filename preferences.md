@@ -1,9 +1,7 @@
-# Preferences
+# 项目偏好
 
-One sentence, with a date. Record a preference only when the user states it, repeats it, or corrects you.
+只记用户明确提出的偏好。偏好不授予操作权限。
 
-## Entries
-
-- 2026-12-14: Start reusable CMS features from the official Payload Cloudflare template, evaluate existing Payload plugins first, and keep version compatibility, business boundaries and acceptance under project control.
-- 2026-12-14: Reuse React, Next.js and Payload across TypeScript projects by extracting independent TypeScript modules from existing applications.
-- 2026-12-14: For the admin backend redesign the user chose scope "both the operations workspace and the Payload CMS admin" and direction "modern professional SaaS admin, cool light content with a dark sidebar, visually distinct from the warm reader-facing site".
+- 2026-12-16 使用简体中文，先讲结果，用短句说明风险和建议。
+- 2026-12-16 临时文件放在项目根目录的 `tmp/` 下，结束前清理本次创建的临时文件。
+- 2026-12-16 只在关键处写代码注释。文档用清楚、直接的句子。

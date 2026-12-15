@@ -1,0 +1,36 @@
+# Remote deployment summary (2026-12-15)
+
+account:       425826fb742bbcccc87bde4dd49b4c9d (API token account, distinct from production account 96a08ae4049e4702bef42464f589492c)
+worker:        okb-reuse-tpl-396
+url:           https://okb-reuse-tpl-396.moneycome.workers.dev
+d1:            okb-reuse-tpl-396 (ddb57bfd-0802-4583-9eb9-a5ccaff66628)
+r2:            okb-reuse-tpl-396
+template:      payloadcms/payload 3.x @ f23d5ab2c63f01cb5e84a5e55eb93803eff552be
+secret:        PAYLOAD_SECRET set with wrangler secret put (value stored locally, not in repo)
+admin:         remote-admin@example.com (password stored locally, not in repo)
+
+commands:
+  wrangler d1 create okb-reuse-tpl-396
+  wrangler r2 bucket create okb-reuse-tpl-396
+  NODE_ENV=production PAYLOAD_SECRET=... payload migrate        # remote D1, 30.8 s
+  opennextjs-cloudflare build && opennextjs-cloudflare deploy   # first deploy exit 0
+  wrangler secret put PAYLOAD_SECRET
+
+first attempt:
+  POST /api/users/first-register -> 500 InvalidConfiguration
+  cause: template does not set auth.passwordHashIterations; Workers rejects Payload's 600k PBKDF2 default
+  fix:   auth: { passwordHashIterations: 100000 } in payload.config.ts; rebuild + deploy
+  after fix: first-register 200, login 200
+
+results after fix:
+  GET /                    200
+  GET /admin               200
+  probe upload             201  (row id 1, media filename remote-probe-pixel.png)
+  probe file read          200  byte-identical 68 bytes
+  probe guest read         200  (template media read is public)
+  probe --expect-existing  PASS after later request
+  D1 row                   id 1, filename remote-probe-pixel.png, filesize 68
+  R2 object sha256         431ced6916a2a21a156e38701afe55bbd7f88969fbbfc56d7fe099d47f265460 = fixture sha256
+  template e2e             4 passed (25.0 s), local next dev on port 3000
+
+not tested: production hardening, custom domain, real traffic, cleanup after this record.
