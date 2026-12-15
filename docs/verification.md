@@ -81,6 +81,7 @@ pnpm run test:int --exclude tests/int/creator.int.spec.ts --exclude tests/int/me
 | L3 | 2026-12-16 | 流程缺口 | `pnpm migrate` 输出 `Done.` 不代表初始化完成；`pnpm seed` 缺少环境变量时退出 1。 | README 串联 `migrate && seed && dev`，失败就停下；补充[初始化失败](#初始化失败)步骤。 | `tests/int/maintenance.int.spec.ts`「keeps the first-run chain and recovery instructions」 | 改动首次运行命令或初始化脚本后，同步说明和用例。 | [初始化失败](#初始化失败) |
 | L4 | 2026-12-16 | 检查缺口 | 删除旧路由和文档后，人工检查链接和测试名容易漏。 | 用维护测试检查本地链接、锚点和台账里的守护引用，并列入快速检查。 | `tests/int/maintenance.int.spec.ts`「resolves local documentation links and anchors」 | 文档改用其他格式或生成器时，替换检查入口。 | [本次记录](#2026-12-16-经验台账与自动守护) |
 | L5 | 2026-12-16 | 交付遗漏 | 上一轮在 `tmp/` 创建验证副本和日志后未清理，偏好已要求交付前清理。 | 在[入口](../AGENTS.md)第 3 步加入交付清理检查。 | `tests/int/maintenance.int.spec.ts`「keeps delivery cleanup and learning loop in the entry」 | 更换工作流程或入口文件时保留等效检查。 | [本次记录](#2026-12-16-经验台账与自动守护) |
+| L6 | 2026-12-16 | 构建事故 | `pnpm deploy` 的 Next.js 构建收集页面数据时默认开 9 个 worker，多个 workerd 同时打开本地 D1 文件，报 `SQLITE_BUSY`，应用未上传。 | 在 [Next.js 配置](../next.config.ts)把 `experimental.cpus` 设为 1，让构建只开一个页面数据 worker。 | `tests/int/maintenance.int.spec.ts`「keeps the production build on one worker for the local D1 file」 | 构建不再在页面数据阶段访问共享的本地 D1 文件时移除。 | [部署记录](#2026-12-16-部署与单-worker-构建) |
 
 ## 复盘与更新
 
@@ -93,6 +94,15 @@ pnpm run test:int --exclude tests/int/creator.int.spec.ts --exclude tests/int/me
 5. 按[验收与恢复](#验收与恢复)在[维护记录](#维护记录)写下改动、命令、实际受测内容和未覆盖项。重复处理同一事件时，台账和记录保持原内容。
 
 ## 维护记录
+
+### 2026-12-16 部署与单 Worker 构建
+
+本次任务在 macOS arm64、Node.js 26.14.0、pnpm 11.29.1 上执行 `pnpm deploy`。起点为 `main` 的 `ba485d8`，工作区干净。
+
+- 第一次部署的远程迁移和 `PRAGMA optimize` 退出 0。`opennextjs-cloudflare build` 在「Collecting page data using 9 workers」阶段失败：多个 workerd 同时打开本地 D1 文件，报 `SQLITE_BUSY`，退出 1，Worker 没有上传。[经验台账 L6](#经验台账)记录该错误。
+- 在 [Next.js 配置](../next.config.ts)把 `experimental.cpus` 设为 1。本机 `pnpm build` 显示「Collecting page data using 1 worker」，退出 0。
+- 再次运行 `pnpm deploy`，退出 0。远程迁移输出 `Done.`，Workers 上传成功，版本编号 `eab3ee7f-55eb-449d-ad38-be8d559eedfb`。部署后 `GET /api/health/ready` 返回 `{"status":"ready"}`，首页返回 200。
+- 新增[维护测试](../tests/int/maintenance.int.spec.ts)守住单 worker 配置，并更新[路由与存储](subsystems.md#路由与存储)和本条记录。[快速检查](#快速检查)通过 4 个文件共 45 项，维护测试 ESLint 和 TypeScript 检查均退出 0。在 `tmp/` 的隔离副本中去掉 `cpus: 1` 后，目标用例失败。没有重跑浏览器、Worker 本地预览或全量集成测试。
 
 ### 2026-12-16 经验台账与自动守护
 

@@ -12,7 +12,8 @@ const retiredPages = [
 ]
 
 const nextConfig: NextConfig = {
-  experimental: { globalNotFound: true },
+  // Build workers open the local D1 file through Wrangler; one worker avoids SQLITE_BUSY.
+  experimental: { globalNotFound: true, cpus: 1 },
   async redirects() {
     return [
       ...[

@@ -73,7 +73,7 @@
 
 ## 路由与存储
 
-- [Next.js 配置](../next.config.ts)保留部分 `.html` 旧链接、登录跳转和停用页面。`/search` 跳转到首页，旧 `GET /api/search` 和 `GET /api/comments` 经[停用处理器](../src/lib/retired-api.ts)返回 410。改路由时对照 [HTTP 检查](../scripts/verify-preview.mjs)。
+- [Next.js 配置](../next.config.ts)保留部分 `.html` 旧链接、登录跳转和停用页面。`/search` 跳转到首页，旧 `GET /api/search` 和 `GET /api/comments` 经[停用处理器](../src/lib/retired-api.ts)返回 410。改路由时对照 [HTTP 检查](../scripts/verify-preview.mjs)。配置还把 `experimental.cpus` 设为 1。生产构建收集页面数据时，多个 worker 会同时打开本地 D1 文件并触发 `SQLITE_BUSY`，见[经验台账 L6](verification.md#经验台账)。
 - [Payload 配置](../src/payload.config.ts)注册集合并关闭 GraphQL。通用集合[权限](../src/collections/access.ts)仅允许有效管理员读取，禁止直接增删改。业务服务另行核对调用人。用[集合权限测试](../tests/int/api.int.spec.ts)复查。
 - [数据模型](../src/collections/Domain.ts)与[迁移清单](../src/migrations/index.ts)共同决定 D1 结构。`push` 已关闭。子站、分类和评论等表也要检查迁移。改结构先查所有直接查询和写入，新增迁移并登记顺序。已执行过的迁移内容有变化时，先对照现有库和迁移记录，不能假定重跑会更新表。
 - 改绑定或集合后在隔离副本运行 `pnpm generate:types`，变更后台组件时运行 `pnpm generate:importmap`。核对生成差异和实际调用方，再按[扩大检查范围](verification.md#扩大检查范围)验证。

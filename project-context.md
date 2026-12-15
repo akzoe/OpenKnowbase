@@ -26,6 +26,7 @@
 
 2026-12-16 接手时，`main` 在 `feab339`，比本地记录的 `origin/main` 多 4 次提交，暂存区为空。下次先用 `git status --short --branch` 核实现场。
 
-- 已有改动包括旧文档和旧集成接口删除、新写入路由和测试、评论迁移、阅读逻辑及测试、登录测试、目录缓存文件和 `docs/reuse-evidence/` 历史日志。本轮新增 `tests/int/maintenance.int.spec.ts`，更新入口文档、`README.md`、`project-context.md` 和 `docs/verification.md`，未改业务代码。这些内容没有全部进入 Git 提交。以当前工作区为准。
-- 重建时更新了根目录文档和 `docs/verification.md`，新建 `docs/subsystems.md`，并在已有的 `tests/int/write-api.int.spec.ts` 中追加一项测试。`tmp/` 下还有早先会话留下的 `doc-seed-*` 副本和日志，归属未确认前保留。
-- 本次没有启动常驻服务或安排定时任务，没有提交、推送或发布。复查时使用当前工作区，单独检出 `feab339` 会缺少新路由、新测试和维护测试。
+- 当前 `main` 包含 `ba485d8` 和其后的部署修复，已推送到 `origin/main`。工作区干净。
+- 2026-12-16 已运行 `pnpm deploy` 发布 Worker，版本编号 `eab3ee7f-55eb-449d-ad38-be8d559eedfb`。构建只开一个页面数据 worker，避免多个 worker 争用本地 D1，见[部署记录](docs/verification.md#2026-12-16-部署与单-worker-构建)。
+- `tmp/` 下还有早先会话留下的 `doc-seed-*` 副本和日志，归属未确认前保留。
+- 本次没有启动常驻服务或安排定时任务。复查时使用当前工作区，单独检出 `feab339` 会缺少新路由、新测试和维护测试。

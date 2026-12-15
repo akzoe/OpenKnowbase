@@ -174,4 +174,9 @@ describe('maintenance documentation', () => {
     expect(entry).toContain('docs/verification.md#复盘与更新')
     expect(entry).toMatch(/清理[^。\n]*tmp\//)
   })
+
+  it('keeps the production build on one worker for the local D1 file', () => {
+    const config = read('next.config.ts')
+    expect(config).toMatch(/experimental:\s*\{[^}]*\bcpus:\s*1\b[^}]*\}/s)
+  })
 })
