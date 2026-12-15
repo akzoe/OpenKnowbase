@@ -1,0 +1,28 @@
+diff --git a/dist/auth/strategies/local/incrementLoginAttempts.js b/dist/auth/strategies/local/incrementLoginAttempts.js
+index 751773126a563b84951b183620552d99dc0139d8..2a8a9eea6acdbfbe2af16f935c9d84c9faea1059 100644
+--- a/dist/auth/strategies/local/incrementLoginAttempts.js
++++ b/dist/auth/strategies/local/incrementLoginAttempts.js
+@@ -98,12 +98,20 @@ export const incrementLoginAttempts = async ({ collection, payload, user })=>{
+                     return sessionCreatedAt <= twentySecondsAgo;
+                 });
+                 user.sessions = currentUser.sessions;
+-                // Ensure updatedAt date is always updated
+-                user.updatedAt = new Date().toISOString();
++                // Persist only the filtered sessions (and a fresh updatedAt).
++                // `user` still holds the pre-increment snapshot: loginAttempts was
++                // adjusted by -1 for this request, and lockUntil is often still
++                // null. Writing the whole document clears the lock just stored
++                // above and rolls the counter, hash, and reset token back.
++                const updatedAt = new Date().toISOString();
++                user.updatedAt = updatedAt;
+                 await payload.db.updateOne({
+                     id: user.id,
+                     collection: collection.slug,
+-                    data: user,
++                    data: {
++                        sessions: currentUser.sessions,
++                        updatedAt
++                    },
+                     returning: false
+                 });
+             }
