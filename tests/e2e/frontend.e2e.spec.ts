@@ -1,20 +1,103 @@
-import { test, expect, Page } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
+import { catalogLink, city, expectLocked, openCity, openMemberNote } from '../helpers/catalog'
 
-test.describe('Frontend', () => {
-  let page: Page
-
-  test.beforeAll(async ({ browser }, testInfo) => {
-    const context = await browser.newContext()
-    page = await context.newPage()
+async function capturePreview(page: Page, name: string) {
+  // Load the cards below the fold before the full-page mobile capture.
+  await page.evaluate(async () => {
+    await document.fonts.ready
+    await Promise.all(
+      Array.from(document.images, (image) => {
+        image.loading = 'eager'
+        return image.decode()
+      }),
+    )
   })
+  await page.screenshot({
+    path: `test-results/previews/${name}.png`,
+    fullPage: true,
+    animations: 'disabled',
+  })
+}
 
-  test('can go on homepage', async ({ page }) => {
-    await page.goto('http://localhost:3000')
+test('按分类、排序和关键词查找知识库，并能清除无结果的筛选', async ({ page }) => {
+  await page.goto('/')
+  const podcast = catalogLink(page, '从零开始做播客')
+  await expect(catalogLink(page, city.title)).toBeVisible()
+  await expect(podcast).toBeVisible()
+  await capturePreview(page, 'home-desktop')
+  const more = page.getByRole('link', { name: '加载更多知识库' })
+  await more.click()
+  await expect.poll(() => page.locator('#explore article').count()).toBeGreaterThanOrEqual(8)
 
-    await expect(page).toHaveTitle(/Payload Blank Template/)
+  const category = page.getByRole('link', { name: city.category, exact: true })
+  await category.click()
+  await expect(category).toHaveAttribute('aria-current', 'page')
+  await expect(podcast).toHaveCount(0)
+  await expect(catalogLink(page, city.title)).toBeVisible()
+  await page.getByRole('link', { name: '最新更新' }).click()
+  await expect(page).toHaveURL((url) => url.searchParams.get('sort') === 'latest')
 
-    const heading = page.locator('h1').first()
+  const search = page.getByRole('searchbox')
+  await search.fill('做播客')
+  await page.getByRole('button', { name: '搜索' }).click()
+  await expect(page.getByRole('heading', { name: '没有找到匹配的知识库' })).toBeVisible()
+  await page.getByRole('link', { name: '清除搜索和筛选' }).click()
+  await expect(search).toHaveValue('')
+  await search.fill('做播客')
+  await search.press('Enter')
+  await expect(page.getByRole('heading', { name: /做播客.*搜索结果/ })).toBeVisible()
+  await expect(podcast).toBeVisible()
+  await expect(catalogLink(page, city.title)).toHaveCount(0)
+})
 
-    await expect(heading).toHaveText('Welcome to your new project.')
+test('从知识库查看创作者，再返回目录阅读公开笔记', async ({ page }) => {
+  await openCity(page)
+  await capturePreview(page, 'kb-profile')
+  await page.locator('main a[href="/creator-profile/lincheng"]').click()
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('林澄')
+  await page.getByRole('link', { name: new RegExp(city.title) }).click()
+  await page.getByRole('link', { name: new RegExp(city.publicNote) }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(city.publicNote)
+  await expect(page.getByRole('main')).toContainText(city.publicBody)
+})
+
+test('游客只能看会员笔记摘要，Payload 笔记接口不公开', async ({ page }) => {
+  const path = await openMemberNote(page)
+  await expectLocked(page)
+  const id = path.split('/').pop()
+  for (const endpoint of ['/api/notes', `/api/notes/${id}`]) {
+    const response = await page.request.get(endpoint, { maxRedirects: 0 })
+    expect([401, 403, 404], endpoint).toContain(response.status())
+    expect(await response.text()).not.toContain(city.memberBody)
+  }
+})
+
+async function expectNoOverflow(page: Page) {
+  await page.evaluate(() => document.fonts.ready.then(() => undefined))
+  const width = await page.evaluate(() => document.documentElement.scrollWidth)
+  expect(width, page.url()).toBeLessThanOrEqual(page.viewportSize()!.width + 1)
+}
+
+test.describe('手机浏览', () => {
+  test.use({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true })
+
+  test('窄屏可从发现页进入订阅确认页，正文和表单不横向溢出', async ({ page }) => {
+    await page.goto('/')
+    const link = catalogLink(page, city.title)
+    await expect(link).toBeVisible()
+    await expectNoOverflow(page)
+    await capturePreview(page, 'home-mobile')
+    await link.tap()
+    const note = page.getByRole('link', { name: new RegExp(city.memberNote) })
+    await expect(note).toBeVisible()
+    await expectNoOverflow(page)
+    await note.tap()
+    const subscribe = page.getByRole('link', { name: '订阅知识库', exact: true })
+    await expect(subscribe).toBeVisible()
+    await expectNoOverflow(page)
+    await subscribe.tap()
+    await expect(page.getByRole('heading', { name: '确认订单' })).toBeVisible()
+    await expect(page.locator('input[name="phone"]')).toBeVisible()
+    await expectNoOverflow(page)
   })
 })

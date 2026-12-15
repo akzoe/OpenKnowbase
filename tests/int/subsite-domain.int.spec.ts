@@ -1,0 +1,179 @@
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { getPlatformProxy } from 'wrangler'
+import { createD1SubsiteRepository } from '@/lib/subsites/d1-repository'
+import { createSubsiteService, type ServiceResult, type SubsiteService } from '@/lib/subsites/service'
+import { up } from '@/migrations/20261214_100001_subsites'
+
+// Execute the actual migration's static DDL on an isolated D1 binding, without Payload startup.
+vi.mock('@payloadcms/db-d1-sqlite', () => ({ sql: String.raw }))
+
+let db: D1Database
+let dispose: () => Promise<void>
+let service: SubsiteService
+const owner = { userId: '1' }
+const editor = { userId: '2' }
+const analyst = { userId: '3' }
+const admin = { userId: '4' }
+const pagination = { page: 1, limit: 50 }
+
+beforeAll(async () => {
+  const proxy = await getPlatformProxy<{ D1: D1Database }>({ persist: false, remoteBindings: false })
+  db = proxy.env.D1
+  dispose = proxy.dispose
+  await up({ db: { run: (sql: string) => db.prepare(sql).run() } } as unknown as Parameters<typeof up>[0])
+  await db.batch([
+    'CREATE TABLE users (id INTEGER PRIMARY KEY, role TEXT, disabled INTEGER DEFAULT 0)',
+    `INSERT INTO users VALUES (1, 'creator', 0), (2, 'reader', 0), (3, 'reader', 0),
+      (4, 'admin', 0), (5, 'reader', 1)`,
+    `CREATE TABLE knowledge_bases (id INTEGER PRIMARY KEY, creator_id INTEGER, sale_status TEXT,
+      effective_version_id INTEGER, sale_blocked INTEGER, restricted INTEGER)`,
+    'CREATE TABLE product_versions (id INTEGER PRIMARY KEY, base_id INTEGER, status TEXT)',
+    `INSERT INTO knowledge_bases VALUES (7, 1, 'active', 9, 0, 0), (8, 1, 'active', 10, 0, 1)`,
+    `INSERT INTO product_versions VALUES (9, 7, 'approved'), (10, 8, 'approved')`,
+    `CREATE TABLE orders (id INTEGER PRIMARY KEY, reference TEXT UNIQUE, buyer_id INTEGER,
+      base_id INTEGER, status TEXT, created_at TEXT)`,
+    `INSERT INTO orders VALUES (1, 'order-1', 2, 7, 'paid', '2026-10-01')`,
+    'CREATE TABLE grants (order_id INTEGER, ends_at TEXT)',
+  ].map((sql) => db.prepare(sql)))
+  service = createSubsiteService(createD1SubsiteRepository(db))
+}, 30000)
+
+afterAll(async () => { await dispose?.() })
+
+function data<T>(result: ServiceResult<T>) {
+  if (!result.ok) throw new Error(`${result.code} ${result.message}`)
+  return result.data
+}
+
+async function create(slug: string) {
+  const input = { name: '街区图鉴', ownerId: owner.userId, slug, idempotencyKey: `key-${slug}` }
+  const { subsiteId } = data(await service.createSubsite(owner, input))
+  const run = (action: string, payload: Record<string, unknown> = {}, actor = owner, expectedRevision?: number) =>
+    service.command(actor, { action, payload: { ...payload, subsiteId }, expectedRevision })
+  const addPage = async () => {
+    const page = data(await run('create_page', { title: '河边', key: 'home' }))
+    const pageId = String(page.extra.id)
+    data(await run('set_home_page', { pageId }))
+    return pageId
+  }
+  return { subsiteId, run, addPage, input }
+}
+
+describe('D1 subsite commands', () => {
+  it('deduplicates retries and commits exactly one audit record per winning revision', async () => {
+    const { subsiteId, input, run } = await create('concurrent')
+    expect(await service.createSubsite(owner, input)).toMatchObject({ ok: true, replayed: true, data: { subsiteId } })
+    expect(await service.createSubsite(owner, { ...input, slug: 'other' })).toMatchObject({
+      ok: false, details: { reason: 'IDEMPOTENCY_CONFLICT' },
+    })
+    expect(await service.createSubsite(owner, { ...input, idempotencyKey: 'other' })).toMatchObject({
+      ok: false, details: { reason: 'SLUG_TAKEN' },
+    })
+    const attempts = await Promise.all(['first', 'second'].map((key) =>
+      run('create_page', { title: key, key }, owner, 1)))
+    expect(attempts.filter((r) => r.ok)).toHaveLength(1)
+    expect(attempts).toContainEqual(expect.objectContaining({ ok: false, code: 'CONFLICT' }))
+    const reopened = createSubsiteService(createD1SubsiteRepository(db))
+    expect(data(await reopened.listPages(owner, subsiteId, pagination)).total).toBe(1)
+    const audit = data(await reopened.listAudit(owner, subsiteId, pagination))
+    expect(audit.rows.map(({ action }) => action)).toEqual(['create_page', 'create_subsite'])
+    expect(audit.rows[0].details).toMatchObject({ revision: 2 })
+    await expect(db.prepare('UPDATE subsite_changes SET audit = ? WHERE subsite_id = ?')
+      .bind('{}', subsiteId).run()).rejects.toThrow()
+  })
+
+  it('checks membership, actual account existence, transfer and platform roles', async () => {
+    const { subsiteId, run } = await create('members')
+    expect(await service.loadContext(editor, subsiteId)).toMatchObject({ ok: false, code: 'NOT_FOUND' })
+    for (const userId of ['5', '404']) {
+      expect(await run('add_member', { userId, role: 'editor' })).toMatchObject({ ok: false })
+    }
+    data(await run('add_member', { userId: editor.userId, role: 'editor' }))
+    data(await run('add_member', { userId: analyst.userId, role: 'analyst' }))
+    expect(await run('publish', {}, editor)).toMatchObject({ ok: false, code: 'FORBIDDEN' })
+    expect(await run('create_page', { key: 'test', title: '初稿' }, analyst)).toMatchObject({ ok: false, code: 'FORBIDDEN' })
+    data(await run('create_page', { key: 'test', title: '初稿' }, editor))
+    expect(data(await service.listMembers(analyst, subsiteId, pagination)).total).toBe(3)
+    data(await run('transfer_ownership', { userId: editor.userId }))
+    expect(data(await service.loadContext(owner, subsiteId)).role).toBe('editor')
+    expect(data(await service.loadContext(editor, subsiteId)).role).toBe('owner')
+    expect(await run('remove_member', { userId: editor.userId }, admin)).toMatchObject({ ok: false })
+    data(await run('remove_member', { userId: analyst.userId }, admin))
+    expect(data(await service.listSubsites(analyst, pagination)).rows.some((r) => r.id === subsiteId)).toBe(false)
+    expect(data(await service.listSubsites(editor, pagination)).rows.some((r) => r.id === subsiteId)).toBe(true)
+    await db.prepare('UPDATE users SET disabled = 1 WHERE id = 2').run()
+    try {
+      expect(await service.listSubsites(editor, pagination)).toMatchObject({ ok: false, code: 'UNAUTHORIZED' })
+      expect(await service.loadContext(editor, subsiteId)).toMatchObject({ ok: false, code: 'UNAUTHORIZED' })
+    } finally {
+      await db.prepare('UPDATE users SET disabled = 0 WHERE id = 2').run()
+    }
+  })
+
+  it('separates drafts, immutable publication, version restoration and archive visibility', async () => {
+    const { input, subsiteId, run, addPage } = await create('publication')
+    const read = () => service.readPublic(input.slug)
+    expect(await run('publish')).toMatchObject({ ok: false, code: 'VALIDATION_FAILED' })
+    const pageId = await addPage()
+    expect(await run('delete_page', { pageId })).toMatchObject({ ok: false })
+    expect(await read()).toMatchObject({ ok: false })
+    const publication = data(await run('publish'))
+    data(await service.updateIdentity(owner, subsiteId, { name: '草稿名', revision: publication.revision }))
+    data(await run('update_page', { pageId, title: '新标题' }))
+    expect(data(await read())).toMatchObject({
+      versionNo: 1, subsite: { name: input.name }, snapshot: { homePageId: pageId, pages: [{ title: '河边' }] },
+    })
+    expect(await run('rename_slug', { slug: 'moved' })).toMatchObject({ ok: false })
+    data(await run('publish'))
+    data(await run('restore_version', { versionNo: 1 }))
+    expect(data(await read())).toMatchObject({ versionNo: 2, snapshot: { pages: [{ title: '新标题' }] } })
+    expect(data(await service.getPage(owner, subsiteId, pageId)).title).toBe('河边')
+    data(await run('publish'))
+    expect(data(await service.listVersions(owner, subsiteId, pagination)).total).toBe(3)
+    data(await run('archive'))
+    expect(await run('publish')).toMatchObject({ ok: false })
+    data(await run('restore_archive'))
+    expect(await read()).toMatchObject({ ok: false })
+    data(await run('publish'))
+    data(await run('offline'))
+    expect(await read()).toMatchObject({ ok: false })
+  })
+
+  it('rejects indirect navigation cycles, incomplete reorders and dangling targets', async () => {
+    const { subsiteId, run, addPage } = await create('navigation')
+    await addPage()
+    const target = { kind: 'group' }
+    const parentId = data(await run('create_navigation_item', { label: '街区', target })).extra.id
+    const child = data(await run('create_navigation_item', { label: '路口', target, parentId })).extra.id
+    expect(await run('update_navigation_item', { itemId: parentId, parentId: child })).toMatchObject({ ok: false })
+    expect(await run('reorder_navigation', { ids: [child, child] })).toMatchObject({ ok: false })
+    data(await run('reorder_navigation', { ids: [child, parentId] }))
+    data(await run('delete_navigation_item', { itemId: parentId }))
+    expect(data(await service.listNavigation(owner, subsiteId, pagination)).rows).toHaveLength(0)
+    data(await run('create_navigation_item', { label: '缺页', target: { kind: 'page', pageId: crypto.randomUUID() } }))
+    expect(data(await service.validateDraft(owner, subsiteId)).valid).toBe(false)
+    expect(await run('publish')).toMatchObject({ ok: false, code: 'VALIDATION_FAILED' })
+  })
+
+  it('validates live resources and scopes real orders and page views to the published site', async () => {
+    const { subsiteId, run, addPage, input } = await create('analytics')
+    const pageId = await addPage()
+    const resource = { label: '图鉴', resourceKind: 'product', resourceId: '7' }
+    expect(await run('create_placement', { ...resource, resourceId: '8' })).toMatchObject({ ok: false })
+    data(await run('create_placement', resource))
+    data(await run('add_member', { userId: editor.userId, role: 'editor' }))
+    data(await run('publish'))
+    const view = { slug: input.slug, viewerId: null, path: '/', pageId }
+    data(await service.recordPageView(view))
+    expect(await service.recordPageView({ ...view, pageId: crypto.randomUUID() })).toMatchObject({ ok: false })
+    const order = { orderNumber: 'order-1' }
+    expect(await run('record_order_attribution', order)).toMatchObject({ ok: false })
+    data(await run('record_order_attribution', order, editor))
+    expect(data(await service.getAttributedOrder(owner, subsiteId, order.orderNumber))).toMatchObject({
+      order: { status: 'paid', readerId: editor.userId },
+    })
+    expect(data(await service.analytics(owner, subsiteId))).toMatchObject({
+      pageViews: { total: 1, byPage: [{ pageId, count: 1 }] }, orders: { attributed: 1, paid: 1 },
+    })
+  })
+})

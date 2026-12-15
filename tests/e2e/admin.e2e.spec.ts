@@ -1,41 +1,91 @@
-import { test, expect, Page } from '@playwright/test'
-import { login } from '../helpers/login'
-import { seedTestUser, cleanupTestUser, testUser } from '../helpers/seedUser'
+import { randomUUID } from 'node:crypto'
+import { expect } from '@playwright/test'
+import { login, test } from '../helpers/login'
 
-test.describe('Admin Panel', () => {
-  let page: Page
+test('管理后台四个入口进入对应业务页，普通读者只能回到书架', async ({ page, adminPage }) => {
+  await login(page, 'reader')
+  const navigation = adminPage.getByRole('navigation', { name: '管理后台' })
+  for (const [path, heading] of [
+    ['/admin/users', '用户管理'],
+    ['/admin/kbs', '知识库管理'],
+    ['/admin/content-review', '内容审核'],
+    ['/admin/orders', '订单管理'],
+  ]) {
+    await navigation.getByRole('link', { name: heading }).click()
+    await expect(adminPage).toHaveURL(path)
+    await expect(adminPage.getByRole('heading', { level: 1 })).toHaveText(heading)
+    await page.goto(path)
+    await expect(page).toHaveURL('/account/library')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('我的书架')
+  }
+})
 
-  test.beforeAll(async ({ browser }, testInfo) => {
-    await seedTestUser()
+test('创作者创建草稿并送审，审核通过后仍需主动开售', async ({ page, adminPage, request }) => {
+  const title = `街区声景档案 ${randomUUID().slice(0, 8)}`
+  async function publicMatches() {
+    const response = await request.get('/api/discovery', { params: { q: title } })
+    expect(response.status()).toBe(200)
+    return (await response.json()).knowledgeBases
+  }
 
-    const context = await browser.newContext()
-    page = await context.newPage()
+  await login(page, 'creator', '/kb-create')
+  await page.getByLabel('知识库名称').fill(title)
+  await page.getByLabel('简介').fill('记录清晨的街市、午后的公园与深夜的末班车。')
+  await page.getByLabel('分类').fill('城市人文')
+  await page.getByLabel('30 天（元）').fill('28.50')
+  await page.getByLabel('365 天（元）').fill('0')
+  await page.getByRole('button', { name: '创建知识库' }).click()
+  await expect(page).toHaveURL(/\/creator-products\/\d+/)
+  const productPath = new URL(page.url()).pathname
+  await expect(page.getByLabel('知识库名称')).toHaveValue(title)
+  expect(await publicMatches()).toEqual([])
 
-    await login({ page, user: testUser })
-  })
+  const body = '天还没亮，窗外先响起了面包店卷帘门的声音。'
+  await page.getByRole('link', { name: '新建笔记' }).click()
+  await page.getByLabel('笔记标题').fill('清晨第一声')
+  await page.getByLabel('摘要').fill('试着辨认街道苏醒时的声音。')
+  await page.getByRole('radio', { name: '公开' }).check()
+  await page.getByLabel('正文').fill(body)
+  await page.getByRole('button', { name: '保存草稿' }).click()
+  await expect(page.getByRole('status')).toHaveText('笔记草稿已保存。')
+  const noteId = new URL(page.url()).pathname.split('/').pop()
+  const notePath = `/api/knowledge-notes/${noteId}`
+  expect((await request.get(notePath)).status()).toBe(404)
+  await page.getByRole('button', { name: '发布笔记' }).click()
+  await expect(page).toHaveURL((url) => url.pathname === productPath)
+  await expect(page.getByRole('status')).toHaveText('笔记已发布。')
+  expect((await request.get(notePath)).status()).toBe(404)
 
-  test.afterAll(async () => {
-    await cleanupTestUser()
-  })
+  await page.getByRole('button', { name: '提交审核' }).click()
+  await expect(page.getByRole('main')).toContainText('待审核')
+  await adminPage.goto('/admin/content-review')
+  const review = adminPage.getByRole('article').filter({ hasText: title })
+  await review.getByText('审核版本', { exact: true }).click()
+  await review.getByRole('button', { name: '通过审核' }).click()
+  await expect(adminPage.getByRole('status')).toContainText('操作成功')
+  expect(await publicMatches()).toEqual([])
 
-  test('can navigate to dashboard', async () => {
-    await page.goto('http://localhost:3000/admin')
-    await expect(page).toHaveURL('http://localhost:3000/admin')
-    const dashboardArtifact = page.locator('span[title="Dashboard"]').first()
-    await expect(dashboardArtifact).toBeVisible()
-  })
-
-  test('can navigate to list view', async () => {
-    await page.goto('http://localhost:3000/admin/collections/users')
-    await expect(page).toHaveURL('http://localhost:3000/admin/collections/users')
-    const listViewArtifact = page.locator('h1', { hasText: 'Users' }).first()
-    await expect(listViewArtifact).toBeVisible()
-  })
-
-  test('can navigate to edit view', async () => {
-    await page.goto('http://localhost:3000/admin/collections/users/create')
-    await expect(page).toHaveURL(/\/admin\/collections\/users\/[a-zA-Z0-9-_]+/)
-    const editViewArtifact = page.locator('input[name="email"]')
-    await expect(editViewArtifact).toBeVisible()
-  })
+  await page.reload()
+  const start = page.getByRole('button', { name: '开始销售' })
+  const stop = page.getByRole('button', { name: '停止销售' })
+  await start.click()
+  await expect(stop).toBeVisible()
+  try {
+    expect(await publicMatches()).toMatchObject([
+      { title, purchaseHint: { termDays: 30, priceMinorUnits: 2850, currency: 'CNY' } },
+    ])
+    const published = await request.get(notePath)
+    expect(published.status()).toBe(200)
+    expect((await published.json()).note.content).toBe(body)
+  } finally {
+    await stop.click()
+    await expect(start).toBeVisible()
+  }
+  expect(await publicMatches()).toEqual([])
+  await page.getByRole('link', { name: /清晨第一声/ }).click()
+  await page.getByText('撤回笔记', { exact: true }).click()
+  await page.getByRole('checkbox', { name: '我了解撤回的影响' }).check()
+  await page.getByRole('button', { name: '确认撤回' }).click()
+  await expect(page.getByRole('status')).toHaveText('笔记已撤回。')
+  expect((await request.get(notePath)).status()).toBe(404)
 })

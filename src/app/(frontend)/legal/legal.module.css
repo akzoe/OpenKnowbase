@@ -1,0 +1,33 @@
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(18rem, 1fr);
+  align-items: start;
+  gap: clamp(1.75rem, 4vw, 4rem);
+}
+
+.document {
+  padding: clamp(1.375rem, 4vw, 3.5rem);
+  gap: 1.75rem;
+}
+
+.document header {
+  padding-block-end: 1.5rem;
+  border-block-end: 1px solid var(--line);
+}
+
+.document h1 { margin-block: 1rem 0.5rem; }
+.document > p { line-height: 2; font-size: 1.0625rem; }
+.document footer { font-size: 0.875rem; }
+.directory { border-block-start: 2px solid var(--ink); }
+.directory h2 { padding-block: 1rem; font-size: 1.25rem; }
+.directory ol { list-style: none; margin: 0; padding: 0; }
+.directory li { border-block-start: 1px solid var(--line); }
+.directory a { display: flex; align-items: baseline; gap: 1rem; padding: 1rem 0.75rem; }
+.directory a > span { color: var(--rust); font: italic 1rem var(--serif); }
+.directory p { margin-block-start: 0.25rem; font-size: 0.875rem; }
+.directory [aria-current] { background: var(--tint); color: var(--accent); }
+.directory [aria-current] strong, .directory a:hover strong { text-decoration: underline; }
+
+@media (max-width: 48rem) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+}

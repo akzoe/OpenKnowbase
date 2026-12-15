@@ -1,20 +1,47 @@
-import { getPayload, Payload } from 'payload'
-import config from '@/payload.config'
+import type { CollectionConfig, PayloadRequest } from 'payload'
+import { describe, expect, it } from 'vitest'
 
-import { describe, it, beforeAll, expect } from 'vitest'
+import {
+  AuditEvents,
+  Grants,
+  KnowledgeBases,
+  Notes,
+  Orders,
+  ProductVersions,
+  ReadingHistory,
+} from '@/collections/Domain'
+import { Media } from '@/collections/Media'
+import { Users } from '@/collections/Users'
 
-let payload: Payload
+const collections: CollectionConfig[] = [
+  Users,
+  Media,
+  KnowledgeBases,
+  ProductVersions,
+  Notes,
+  Orders,
+  Grants,
+  ReadingHistory,
+  AuditEvents,
+]
 
-describe('API', () => {
-  beforeAll(async () => {
-    const payloadConfig = await config
-    payload = await getPayload({ config: payloadConfig })
+describe.each([
+  { actor: 'guest', user: null, canRead: false },
+  { actor: 'reader', user: { role: 'reader' }, canRead: false },
+  { actor: 'creator', user: { role: 'creator' }, canRead: false },
+  { actor: 'disabled admin', user: { role: 'admin', disabled: true }, canRead: false },
+  { actor: 'admin', user: { role: 'admin', disabled: false }, canRead: true },
+])('Payload API as $actor', ({ user, canRead }) => {
+  const req = { user } as PayloadRequest
+
+  it('controls access to the CMS dashboard', async () => {
+    expect(await Users.access?.admin?.({ req })).toBe(canRead)
   })
 
-  it('fetches users', async () => {
-    const users = await payload.find({
-      collection: 'users',
-    })
-    expect(users).toBeDefined()
+  it.each(collections)('checks $slug reads and blocks direct mutations', async ({ access }) => {
+    expect(await access?.read?.({ req })).toBe(canRead)
+    for (const action of ['create', 'update', 'delete'] as const) {
+      expect(await access?.[action]?.({ req }), action).toBe(false)
+    }
   })
 })

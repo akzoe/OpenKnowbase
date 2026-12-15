@@ -1,10 +1,9 @@
 import type { CollectionConfig } from 'payload'
+import { privateAccess } from './access'
 
 export const Media: CollectionConfig = {
   slug: 'media',
-  access: {
-    read: () => true,
-  },
+  access: privateAccess,
   fields: [
     {
       name: 'alt',

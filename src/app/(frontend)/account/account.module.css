@@ -1,0 +1,67 @@
+.index {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 1rem;
+  margin-block-start: 1rem;
+}
+
+.index a:hover { border-color: var(--accent); }
+.index h2 { display: flex; justify-content: space-between; }
+.index h2 span { color: var(--accent); }
+
+.tabs, .filters, .heading, .actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  min-inline-size: 0;
+}
+
+.tabs {
+  gap: 0 clamp(0.875rem, 4vw, 2.5rem);
+  border-block-end: 1px solid var(--line);
+}
+
+.tabs a, .filters a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 3rem;
+  color: var(--muted);
+}
+
+.tabs a { border-block-end: 3px solid transparent; }
+.tabs [aria-current] { border-color: currentColor; color: var(--accent); font-weight: 700; }
+.tabs a:hover, .filters a:hover { color: var(--accent); }
+.filters { gap: 0.25rem; }
+.filters a { padding-inline: 0.875rem; border-radius: 0.5625rem; }
+.filters [aria-current] { color: var(--accent); background: var(--tint); font-weight: 700; }
+
+.heading { justify-content: space-between; gap: 0.5rem 1rem; }
+.heading > * { min-inline-size: 0; }
+.heading h2 { font-size: clamp(1.25rem, 1rem + 1vw, 1.625rem); }
+.card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
+.card time, .reference { font-variant-numeric: tabular-nums; }
+.reference { color: var(--muted); font-size: 0.9375rem; }
+.reference code { user-select: all; }
+
+.book {
+  container-type: inline-size;
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: clamp(1rem, 3vw, 2rem);
+  scroll-margin-block-start: 1rem;
+}
+
+.book:target { border-color: var(--accent); }
+.book .card { min-inline-size: 0; flex: 1 1 25rem; }
+.cover { inline-size: clamp(10rem, 22vw, 16rem); block-size: auto; border-radius: 0.5rem; }
+@container (max-width: 44rem) {
+  .cover { inline-size: 100%; }
+}
+.state { font-size: 0.9375rem; font-weight: 650; color: var(--muted); }
+.state:is([data-state='active'], [data-state='paid']) { color: var(--accent); }
+.state:is([data-state='expiring'], [data-state='pending'], [data-state='restricted']) { color: var(--rust); }
+.actions { gap: 0.75rem 1.5rem; border-block-start: 1px solid var(--line); padding-block-start: 1rem; }
+.cancel summary { width: fit-content; min-block-size: 3rem; padding-block: 0.625rem; color: var(--muted); }
+.cancel summary:hover, .cancel[open] summary { color: var(--rust); }

@@ -1,18 +1,66 @@
-import React from 'react'
+import type { Metadata } from 'next'
+import Image from 'next/image'
+import Link from 'next/link'
+import type { ReactNode } from 'react'
+
+import { viewer } from '@/lib/auth'
+import { siteOrigin } from '@/lib/site-origin'
+import { legalSections } from './legal/sections'
+import { Navigation } from './nav'
 import './styles.css'
 
-export const metadata = {
-  description: 'A blank template using Payload in a Next.js app.',
-  title: 'Payload Blank Template',
+const slogan = '每个人的随身知识库'
+const origin = siteOrigin()
+
+export const metadata: Metadata = {
+  metadataBase: origin ? new URL(origin) : null,
+  title: { default: `OpenKnowbase · ${slogan}`, template: '%s · OpenKnowbase' },
+  description: `${slogan}。独立创作者按主题整理笔记。你可以先读公开笔记，再决定是否订阅。`,
+  icons: { icon: '/openknowbase.svg' },
 }
 
-export default async function RootLayout(props: { children: React.ReactNode }) {
-  const { children } = props
+function Brand() {
+  return (
+    <Link href="/" className="site-brand" lang="en">
+      <Image src="/openknowbase.svg" width={40} height={40} alt="" unoptimized />
+      OpenKnowbase
+    </Link>
+  )
+}
+
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  const user = await viewer()
 
   return (
-    <html lang="en">
+    <html lang="zh-CN" className="okb">
       <body>
-        <main>{children}</main>
+        <header className="site-header">
+          <a className="site-skip btn" href="#content">跳至主要内容</a>
+          <div className="wrap site-masthead">
+            <Brand />
+            <Navigation role={user?.role} />
+          </div>
+        </header>
+        <div id="content" tabIndex={-1}>{children}</div>
+        <footer className="site-footer">
+          <div className="wrap site-colophon">
+            <div>
+              <Brand />
+              <p>{slogan}</p>
+            </div>
+            <nav aria-label="页脚导航">
+              <Link href="/#explore">浏览知识库</Link>
+              <Link href="/account">读者账户</Link>
+              <Link href="/orders/lookup">查询订单</Link>
+              <Link href="/creator-onboarding">创作者申请</Link>
+            </nav>
+            <nav aria-label="法律与协议">
+              {legalSections.map(({ id, label }) => (
+                <Link key={id} href={`/legal/${id}`}>{label}</Link>
+              ))}
+            </nav>
+          </div>
+        </footer>
       </body>
     </html>
   )
