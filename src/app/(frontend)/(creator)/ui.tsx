@@ -23,7 +23,9 @@ export function Back({ id }: { id?: number }) {
 export function SaleState({ base }: { base: KnowledgeBase }) {
   const state = base.restricted ? '已限制访问' : base.saleBlocked ? '平台停售'
     : !base.effectiveVersion ? '未上架' : base.saleStatus === 'active' ? '在售' : '已停售'
-  return <span className={styles.tag}>{state}</span>
+  const tone = base.restricted ? 'restricted' : base.saleBlocked ? 'blocked'
+    : !base.effectiveVersion ? 'draft' : base.saleStatus === 'active' ? 'active' : 'stopped'
+  return <span className={styles.tag} data-state={tone}>{state}</span>
 }
 
 export function terms(product: ProductDraft) {

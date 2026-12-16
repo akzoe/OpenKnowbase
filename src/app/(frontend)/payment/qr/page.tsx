@@ -74,7 +74,7 @@ export default async function PaymentPage({ searchParams }: { searchParams: Prom
       <div className="row">
         {available && (
           <form action={pay} aria-label="模拟支付">
-            <SubmitOrder label={`确认模拟支付 ${money(order.amount)}`} />
+            <SubmitOrder label={`确认模拟支付 ${money(order.amount)}`} primary />
           </form>
         )}
         <form action={cancel} aria-label="取消订单">

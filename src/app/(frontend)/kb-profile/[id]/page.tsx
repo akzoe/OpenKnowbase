@@ -8,7 +8,7 @@ import { guestGrant } from '@/lib/order-proof'
 import { siteOrigin } from '@/lib/site-origin'
 import { BackLink, Cover, CreatorLink } from '../../_discovery/cards'
 import { coverPath, creatorId, price, termsFor, type Query } from '../../_discovery/catalog'
-import styles from '../../_discovery/discovery.module.css'
+import styles from './profile.module.css'
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<Query> }
 
@@ -35,23 +35,23 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 function Directory({ notes, hasAccess }: { notes: NotePreview[]; hasAccess: boolean }) {
   return (
     <section aria-labelledby="contents-title" className={styles.directory}>
-      <div className={styles.heading}>
+      <div className={styles.sectionHead}>
         <h2 id="contents-title">知识库目录</h2>
         <span className={styles.count}>共 {notes.length} 篇笔记</span>
       </div>
-      {!notes.length && <p className="muted">创作者发布的笔记会显示在这里。</p>}
-      <ol>
+      {!notes.length && <p className={styles.emptyText}>创作者发布的笔记会显示在这里。</p>}
+      <ol className={styles.list}>
         {notes.map((note, index) => {
           const locked = !hasAccess && note.audience === 'members'
           return (
             <li key={note.id}>
               <Link href={`/kb-note/${note.id}`} prefetch={false} className={styles.note}>
                 <span aria-hidden="true" className={styles.index}>{String(index + 1).padStart(2, '0')}</span>
-                <div>
-                  <h3>{note.title}</h3>
+                <div className={styles.noteBody}>
+                  <h3 className={styles.noteTitle}>{note.title}</h3>
                   {note.summary && <p className={styles.excerpt}>{note.summary}</p>}
                 </div>
-                <span className={locked ? styles.locked : styles.open}>
+                <span className={`${styles.status} ${locked ? styles.locked : styles.open}`}>
                   {locked && <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
                     <rect x="3" y="7" width="10" height="8" rx="2" /><path d="M5 7V5a3 3 0 0 1 6 0v2M8 10v2" />
                   </svg>}
@@ -79,15 +79,17 @@ export default async function ProductPage({ params, searchParams }: Props) {
   const firstNote = notes.find((note) => returnTo.split(/[?#]/, 1)[0] === `/kb-note/${note.id}`) ?? notes[0]
   return (
     <main className={`wrap ${styles.profile}`}>
-      <BackLink />
+      <div className={styles.backRow}><BackLink /></div>
       <header className={styles.overview}>
-        <Cover src={coverPath(base.cover)} eager />
-        <div>
+        <div className={styles.intro}>
           <span className={styles.topic}>{base.category}</span>
           <h1>{base.title}</h1>
-          <p>{base.description}</p>
-          <CreatorLink author={author} />
+          <p className={styles.description}>{base.description}</p>
+          <div className={styles.byline}><CreatorLink author={author} /></div>
         </div>
+        <figure className={styles.coverFrame}>
+          <Cover src={coverPath(base.cover)} eager />
+        </figure>
       </header>
       <div className={styles.detail}>
         <Directory notes={notes} hasAccess={owner || !!grant} />
@@ -95,33 +97,33 @@ export default async function ProductPage({ params, searchParams }: Props) {
           {owner ? (
             <>
               <h2>这是你的知识库</h2>
-              <Link className="btn" href={`/creator-products/${base.id}`}>管理销售</Link>
+              <Link className={`btn primary ${styles.cta}`} href={`/creator-products/${base.id}`}>管理销售</Link>
             </>
           ) : grant ? (
             <>
               <h2>订阅有效</h2>
               <p>你可以直接阅读目录中的笔记。</p>
-              {firstNote && <Link className="btn" prefetch={false} href={`/kb-note/${firstNote.id}`}>继续阅读</Link>}
+              {firstNote && <Link className={`btn primary ${styles.cta}`} prefetch={false} href={`/kb-note/${firstNote.id}`}>继续阅读</Link>}
             </>
           ) : terms.length && author ? (
             <>
               <h2>订阅时长</h2>
-              <dl>
+              <dl className={styles.terms}>
                 {terms.map((term) => (
-                  <div key={term.termDays}>
+                  <div key={term.termDays} className={styles.term}>
                     <dt>{term.termDays} 天</dt><dd>{price(term.priceMinorUnits)}</dd>
                   </div>
                 ))}
               </dl>
               <p>订阅期间可阅读本知识库的订阅笔记。到期即止，不自动续费。</p>
-              <Link className="btn" prefetch={false} href={`/checkout/${base.id}?returnTo=${encodeURIComponent(returnTo)}`}>订阅此知识库</Link>
+              <Link className={`btn primary ${styles.cta}`} prefetch={false} href={`/checkout/${base.id}?returnTo=${encodeURIComponent(returnTo)}`}>订阅此知识库</Link>
               {!user && <Link href={`/login?returnTo=${encodeURIComponent(self)}`} className={styles.login}>已订阅？登录查看</Link>}
             </>
           ) : (
             <>
               <h2>暂不提供订阅</h2>
               <p>{notes.some((note) => note.audience === 'public') ? '公开笔记可直接阅读。' : '这个知识库暂不接受新的订阅。'}</p>
-              <a className="btn secondary" href="#contents-title">查看目录</a>
+              <a className={`btn secondary ${styles.cta}`} href="#contents-title">查看目录</a>
             </>
           )}
         </aside>

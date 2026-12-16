@@ -59,10 +59,7 @@ export default buildConfig({
     importMap: {
       baseDir: path.resolve(dirname),
     },
-    // Pin the admin to the light theme so the indigo/slate palette in
-    // src/app/(payload)/custom.scss renders as designed. The dark theme is
-    // still retinted by the same base palette, but the light surface system
-    // is the supported visual target (matches the operations workspace).
+    // Use the same light palette as the operations workspace.
     theme: 'light',
     meta: {
       // Appended to every admin page <title> (e.g. "Login · OpenKnowbase 后台").

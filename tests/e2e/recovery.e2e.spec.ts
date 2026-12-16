@@ -33,5 +33,5 @@ test('预览专用手机号完成模拟验证后，可在另一个浏览器会�
   await page.goto('/login')
   await phoneLogin(page, phone, passphrase)
   await expect(page).toHaveURL('/account/library')
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('我的书架')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('我的知识库')
 })

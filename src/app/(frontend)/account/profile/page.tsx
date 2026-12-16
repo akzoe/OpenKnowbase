@@ -4,6 +4,7 @@ import { currentAvatar } from '@/lib/avatar'
 import { AvatarForm } from './AvatarForm'
 import { AccountNav } from '../AccountNav'
 import { DeleteAccount, ProfileForm } from '../../_identity/Forms'
+import account from '../account.module.css'
 import styles from '../../_identity/identity.module.css'
 
 export const metadata = { title: '个人资料', robots: { index: false } }
@@ -13,12 +14,17 @@ export default async function ProfilePage() {
   const avatar = await currentAvatar(user.id).catch(() => null)
   const initial = { username: user.username || '', displayName: user.displayName || '', bio: user.bio || '' }
   return (
-    <main className="wrap page stack">
-      <h1 id="profile-heading">个人资料</h1>
+    <main className={`wrap page ${account.shell} stack`}>
+      <header className={account.pageHead}>
+        <div>
+          <p className={account.kicker}>读者账户</p>
+          <h1 id="profile-heading">个人资料</h1>
+        </div>
+      </header>
       <AccountNav current="profile" />
       <div className={styles.profile}>
         <ProfileForm initial={initial} />
-        <aside className="panel stack" aria-label="账户信息">
+        <aside className={`${styles.side} stack`} aria-label="账户信息">
           <h2>账户信息</h2>
           <AvatarForm initial={avatar} name={initial.displayName || initial.username || '读者'} />
           {user.phone && <p>登录手机号　{user.phone.slice(3, 6)} **** {user.phone.slice(-4)}</p>}

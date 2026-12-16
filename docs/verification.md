@@ -16,6 +16,12 @@ pnpm exec tsc --noEmit --incremental false
 
 [Vitest 配置](../vitest.config.mts)按 `tests/int/**/*.int.spec.ts` 发现测试，使用 Node 环境，按文件串行执行。[启动文件](../vitest.setup.ts)会读取环境配置。新增用例放进对应测试文件，先验证正常输入，再验证确实能拦住错误。示例见[会员笔记反例](#会员笔记反例)。维护测试检查本地文档链接、锚点、经验台账的守护引用和入口检查项，见[经验台账](#经验台账)和[复盘与更新](#复盘与更新)。
 
+改动发现页或运营后台样式后，在[已初始化的隔离预览](#扩大检查范围)中运行浏览器检查。目录流程覆盖搜索焦点、图片解码和窄屏布局。运营流程按可访问名称打开表单并提交处理原因。
+
+```sh
+pnpm run test:e2e tests/e2e/frontend.e2e.spec.ts tests/e2e/governance.e2e.spec.ts
+```
+
 ## 扩大检查范围
 
 本机想多测一些业务逻辑，又要避开持久的本地 D1 和 R2 数据时，运行以下命令。当前套件使用模拟对象、内存 SQLite 或不持久化的本地绑定。新增测试后先检查其数据来源。
@@ -26,7 +32,7 @@ pnpm run test:int --exclude tests/int/creator.int.spec.ts --exclude tests/int/me
 
 [创作测试](../tests/int/creator.int.spec.ts)中，完整创作流程要设 `OKB_LOCAL=1` 并写入已迁移的 D1，未开启时会跳过。[媒体测试](../tests/int/media.int.spec.ts)会按文件名清理探测数据。两者都应在独立副本中运行。按[本地运行](../README.md#本地运行)设置环境并完成迁移和初始化后，可在该副本运行 `pnpm run test:int`，检查是否有跳过项。
 
-需要跨页面、数据库或打包验收时，项目提供以下入口。它们从 Mac 经 [wf-ubuntu.sh](../scripts/wf-ubuntu.sh) 上传白名单内的工作区快照，包含未提交和未跟踪的源码和测试，不含这套 Markdown。先核对目标主机、上传范围和授权。保留输出的 `Source SHA-256`、`Ubuntu workspace` 和最终退出码。
+需要跨页面、数据库或打包验收时，项目提供以下入口。它们从 Mac 经 [wf-ubuntu.sh](../scripts/wf-ubuntu.sh) 上传白名单内的工作区快照，包含未提交和未跟踪的源码、测试及维护测试读取的 Markdown。先核对目标主机、上传范围和授权。保留输出的 `Source SHA-256`、`Ubuntu workspace` 和最终退出码。
 
 - `bash scripts/wf-ubuntu.sh check` 生成类型和后台导入表，迁移并初始化临时数据，运行 `pnpm lint`、`pnpm typecheck` 和 `pnpm test:int`。
 - `bash scripts/wf-ubuntu.sh ci` 继续构建和启动 Next.js，等待就绪，执行 [HTTP 检查](../scripts/verify-preview.mjs)和 [Playwright 浏览器测试](../playwright.config.ts)。单独运行 `pnpm test` 时，先启动已初始化的服务，准备可用的 Chromium，让 `PLAYWRIGHT_BASE_URL` 与站点地址一致。运行测试的终端也要设置 `OKB_LOCAL=1`、`OKB_SANDBOX=1` 和初始化时的 `OKB_SEED_PASSWORD`，供[登录步骤](../tests/helpers/login.ts)使用。浏览器测试会改订单等数据。
@@ -82,6 +88,8 @@ pnpm run test:int --exclude tests/int/creator.int.spec.ts --exclude tests/int/me
 | L4 | 2026-12-16 | 检查缺口 | 删除旧路由和文档后，人工检查链接和测试名容易漏。 | 用维护测试检查本地链接、锚点和台账里的守护引用，并列入快速检查。 | `tests/int/maintenance.int.spec.ts`「resolves local documentation links and anchors」 | 文档改用其他格式或生成器时，替换检查入口。 | [本次记录](#2026-12-16-经验台账与自动守护) |
 | L5 | 2026-12-16 | 交付遗漏 | 上一轮在 `tmp/` 创建验证副本和日志后未清理，偏好已要求交付前清理。 | 在[入口](../AGENTS.md)第 3 步加入交付清理检查。 | `tests/int/maintenance.int.spec.ts`「keeps delivery cleanup and learning loop in the entry」 | 更换工作流程或入口文件时保留等效检查。 | [本次记录](#2026-12-16-经验台账与自动守护) |
 | L6 | 2026-12-16 | 构建事故 | `pnpm deploy` 的 Next.js 构建收集页面数据时默认开 9 个 worker，多个 workerd 同时打开本地 D1 文件，报 `SQLITE_BUSY`，应用未上传。 | 在 [Next.js 配置](../next.config.ts)把 `experimental.cpus` 设为 1，让构建只开一个页面数据 worker。 | `tests/int/maintenance.int.spec.ts`「keeps the production build on one worker for the local D1 file」 | 构建不再在页面数据阶段访问共享的本地 D1 文件时移除。 | [部署记录](#2026-12-16-部署与单-worker-构建) |
+| L7 | 2026-12-16 | 无障碍回归 | 运营操作用 CSS 文本画展开符号，符号进入表单的可访问名称。把符号改为隐藏的文本节点后，精确文字匹配仍会包含它。 | 保留原生展开控件，用空元素绘制装饰图标，避免改变标题文字和表单名称。 | `tests/e2e/governance.e2e.spec.ts`「强制停售保留已购阅读权，解除停售后由创作者开售，阅读限制可独立恢复」 | 替换运营操作控件时，在新入口保留展开与表单名称检查。 | [浏览器检查](#快速检查) |
+| L8 | 2026-12-16 | 验收输入缺口 | Ubuntu 项目快照遗漏维护测试读取的 Markdown。 | 在项目上传清单中加入四个根目录文档及 `docs/` 中的 Markdown。 | `tests/int/maintenance.int.spec.ts`「resolves local documentation links and anchors」 | 文档测试迁移后，按其实际输入调整快照清单。 | [Ubuntu 快照修复](#2026-12-16-ubuntu-快照修复) |
 
 ## 复盘与更新
 
@@ -94,6 +102,22 @@ pnpm run test:int --exclude tests/int/creator.int.spec.ts --exclude tests/int/me
 5. 按[验收与恢复](#验收与恢复)在[维护记录](#维护记录)写下改动、命令、实际受测内容和未覆盖项。重复处理同一事件时，台账和记录保持原内容。
 
 ## 维护记录
+
+### 2026-12-16 Ubuntu 快照修复
+
+- `wf-ubuntu` 通用快照扫描器把登录表单 `autoComplete` 的 `new-password` 和 `current-password` 误判为凭据。扫描器只识别 JSX 属性里使用这两个标准值的字面量条件表达式。回归测试核对上传字节，并验证表达式内替换成疑似凭据或同文件另有疑似凭据时依然拒绝。
+- 审核 `src/app/(frontend)/_identity` 的三文件快照后，`dev.py run` 在 Ubuntu 隔离容器中确认 [登录表单源码](../src/app/(frontend)/_identity/Forms.tsx)存在，退出 0。任务 `6d1270ccf523489e839cf5960298cbe4`，快照 SHA-256 `1a02fb3f96bfc012b0835bfcfa5b259489bb71aeb88260c5f27fdf6f4d020870`。
+- `bash scripts/wf-ubuntu.sh ci` 在 Ubuntu 24.04 的隔离 Docker 容器中执行当前工作区快照，退出 0。迁移、初始化、类型检查和生产构建通过，ESLint 为 0 错误、4 个既有警告，17 个测试文件共 174 项集成测试、57 项 HTTP 检查及 15 项 Playwright 流程全部通过。单独的 Worker 检查未运行。
+- 项目快照 SHA-256 `ed69e648d07c7d3cf6cfca74465b0e36dd8847edc0f26db5f9da85fd59e7afab`。Ubuntu 工作目录为 `/home/wf-ubuntu/openknowbase-20261214/run.fcdoeDmp`，运行镜像 ID 为 `sha256:bce2be9023916d9a2b58e5959c76536cfbe841add2c39dcbc442494f1603d060`。
+
+### 2026-12-16 Clay 界面改造
+
+从 `main` 的 `87fbb3e` 和接手时未提交的术语调整继续。统一公共发现、阅读、账户、交易、创作、运营、法律、Payload 和 `/learn` 的界面。复用了原有页面、接口和表单动作。子站继续通过 [JSON 接口](subsystems.md#子站发布)提供内容。
+
+- 主导航搜索改为原生锚点。跨页打开时，搜索框能直接获得键盘焦点。搜索提交后跳转到目录结果。从 320px 到 1280px 检查导航，账户弹出层通过 Enter、Tab、Escape 和焦点返回检查。强制颜色模式隐藏首屏装饰背景，并给当前筛选项保留轮廓。[发现与阅读](subsystems.md#发现与阅读)
+- 第一次浏览器回归暴露了运营表单名称问题。隔离副本复现后改用从可访问树隐藏的无文字图标。停售、解除停售、阅读限制、恢复和退款专项用例均通过。[经验台账 L7](#经验台账)
+- 在 macOS 的隔离数据副本中运行 `pnpm build`、`pnpm run test:int`、`pnpm test:e2e` 和 `node scripts/verify-preview.mjs`。生产构建通过，17 个文件共 174 项集成测试、15 项浏览器流程、25 个业务路由模式和 57 个 HTTP 请求通过。Ubuntu 快照传输在测试开始前被拦截，验收证据来自本机隔离生产预览。Worker 和线上环境未验收。
+- 在 Chromium 的 1280px 和 375px 视口检查 27 个页面，页面无横向溢出，受测业务表单控件均有可访问名称。Payload 列表原有的逐行复选框缺少独立名称。首页另外在 320–1600px 的 13 种宽度验证三张 WebP 解码和首屏文字对比度。按截图中各行文字覆盖的背景像素保守估算，大标题最低 3.87:1，正文最低 11.99:1。手机 Payload 菜单验证了当前项高亮，`/learn/retired` 继续返回 HTTP 410。
 
 ### 2026-12-16 部署与单 Worker 构建
 

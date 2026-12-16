@@ -79,7 +79,7 @@ export function LoginForm({ returnTo }: { returnTo: string }) {
       <Password />
       <Consent />
       <Feedback state={state} />
-      <button type="submit" className="btn" disabled={pending}>{pending ? '登录中…' : '登录'}</button>
+      <button type="submit" className="btn primary" disabled={pending}>{pending ? '登录中…' : '登录'}</button>
     </form>
   )
 }
@@ -92,13 +92,13 @@ export function LookupForm() {
         <Phone />
         <Consent />
         <Feedback state={state} />
-        <button type="submit" className="btn" disabled={pending}>{pending ? '查询中…' : '查询订单'}</button>
+        <button type="submit" className="btn primary" disabled={pending}>{pending ? '查询中…' : '查询订单'}</button>
       </form>
       {!pending && state.orders && (
-        <section className="stack" aria-live="polite" aria-label="本机订单">
+        <section className={`${styles.resultList} stack`} aria-live="polite" aria-label="本机订单">
           {state.orders.length === 0 && <p className="notice">本浏览器没有匹配的订单凭证。请确认手机号，或登录后查看全部订单。</p>}
           {state.orders.map((order) => (
-            <article className="panel stack" key={order.reference}>
+            <article className={`${styles.resultCard} stack`} key={order.reference}>
               <h2>{order.title}</h2>
               <p>{order.termDays} 天 · {price(order.amount)} · {order.status === 'paid' ? '已支付' : '待支付'}</p>
               <p className="muted">{beijingTime(order.createdAt)}<br />订单号 <bdi>{order.reference}</bdi></p>
@@ -138,7 +138,7 @@ export function RecoveryForm({ returnTo, phone }: { returnTo: string; phone: str
         </>
       )}
       <Feedback state={state} />
-      <button type="submit" className="btn" disabled={pending}>
+      <button type="submit" className="btn primary" disabled={pending}>
         {pending ? '处理中…' : state.previewCode ? '设置新密码并登录' : '获取模拟验证码'}
       </button>
       {state.previewCode && <button type="submit" name="restart" value="yes" formNoValidate
@@ -153,16 +153,16 @@ export function DeleteAccount() {
   const [state, action, pending] = useActionState(closeAccount, {})
   return (
     <details>
-      <summary>注销账户</summary>
+      <summary>注销账户<span className="disclosure-icon" aria-hidden="true" /></summary>
       <form className="stack" action={action} aria-label="注销账户">
-        <p className="error">注销后将清除个人资料并退出所有设备，无法再访问原书架和订单。交易记录将按规定保留。此操作无法撤销。</p>
+        <p className="error">注销后将清除个人资料并退出所有设备，无法再访问已订阅的知识库和原有订单。交易记录将按规定保留。此操作无法撤销。</p>
         <Password />
         <div className={styles.consent}>
           <input type="checkbox" name="confirm" id="confirm" required />
           <label htmlFor="confirm">我确认永久注销此账户</label>
         </div>
         <Feedback state={state} />
-        <button type="submit" disabled={pending} className="btn secondary">
+        <button type="submit" disabled={pending} className={`btn ${styles.dangerBtn}`}>
           {pending ? '正在注销…' : '确认注销账户'}
         </button>
       </form>
@@ -181,7 +181,7 @@ export function ProfileForm({ initial }: { initial: ProfileFields }) {
     }
   }
   return (
-    <form action={action} aria-labelledby="profile-heading" className="panel stack">
+    <form action={action} aria-labelledby="profile-heading" className={`panel stack ${styles.profileForm}`}>
       <div className="field">
         <label htmlFor="displayName">显示名称</label>
         <input {...field('displayName')} autoComplete="nickname" maxLength={80} required />
@@ -200,7 +200,7 @@ export function ProfileForm({ initial }: { initial: ProfileFields }) {
       </div>
       <Feedback state={state} />
       <div className="row">
-        <button type="submit" className="btn" disabled={pending}>{pending ? '保存中…' : '保存资料'}</button>
+        <button type="submit" className="btn primary" disabled={pending}>{pending ? '保存中…' : '保存资料'}</button>
       </div>
     </form>
   )

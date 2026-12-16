@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { expect } from '@playwright/test'
 import { login, test } from '../helpers/login'
 
-test('管理后台四个入口进入对应业务页，普通读者只能回到书架', async ({ page, adminPage }) => {
+test('管理后台四个入口进入对应业务页，普通读者只能回到我的知识库', async ({ page, adminPage }) => {
   await login(page, 'reader')
   const navigation = adminPage.getByRole('navigation', { name: '管理后台' })
   for (const [path, heading] of [
@@ -16,7 +16,7 @@ test('管理后台四个入口进入对应业务页，普通读者只能回到�
     await expect(adminPage.getByRole('heading', { level: 1 })).toHaveText(heading)
     await page.goto(path)
     await expect(page).toHaveURL('/account/library')
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('我的书架')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('我的知识库')
   }
 })
 

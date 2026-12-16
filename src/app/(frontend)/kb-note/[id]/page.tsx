@@ -46,11 +46,11 @@ export default async function NotePage({ params }: Props) {
   if (!note) notFound()
   if (note.deliveryKind === 'temporarily_restricted') {
     return (
-      <main className={`wrap page stack ${styles.reading}`}>
+      <main className={`wrap page stack ${styles.reading} ${styles.unavailable}`}>
         <h1>内容暂时不可用</h1>
         <p>暂时无法阅读，请稍后再试。你的订阅和订单不受影响。</p>
-        <div className="row">
-          <Link className="btn" href="/account/library">我的书架</Link>
+        <div className={`row ${styles.actions}`}>
+          <Link className="btn primary" href="/account/library">我的知识库</Link>
           <Link className="btn secondary" href="/">返回首页</Link>
         </div>
       </main>
@@ -121,7 +121,7 @@ export default async function NotePage({ params }: Props) {
                     <li key={termDays}><span>{termDays} 天</span><strong>{priceFormat.format(amount / 100)}</strong></li>
                   ))}
                 </ul>
-                <Link className="btn" prefetch={false} href={`/checkout/${note.kb_id}?returnTo=${encodeURIComponent(path)}`}>
+                <Link className={`btn primary ${styles.offerCta}`} prefetch={false} href={`/checkout/${note.kb_id}?returnTo=${encodeURIComponent(path)}`}>
                   订阅知识库
                 </Link>
               </>
@@ -129,7 +129,7 @@ export default async function NotePage({ params }: Props) {
               <>
                 <h2 id="reading-status">暂不提供订阅</h2>
                 <p>已有有效订阅的读者仍可阅读。你也可以返回知识库查看目录。</p>
-                <Link className="btn secondary" href={profile}>查看目录</Link>
+                <Link className={`btn secondary ${styles.offerCta}`} href={profile}>查看目录</Link>
               </>
             )}
             {!user && <Link className={styles.login} href={`/login?returnTo=${encodeURIComponent(path)}`}>已订阅？登录阅读</Link>}

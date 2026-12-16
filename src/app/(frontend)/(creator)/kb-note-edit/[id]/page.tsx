@@ -63,8 +63,8 @@ export default async function NoteEditor({ params, searchParams }: {
       </>}
     </section>
     {live && !locked && <details className={`panel ${styles.withdraw}`}>
-      <summary>撤回笔记</summary>
-      <CreatorForm command={{ type: 'withdraw', id: note.id, updatedAt: note.updatedAt }} label="撤回笔记" primary="确认撤回">
+      <summary>撤回笔记<span className="disclosure-icon" aria-hidden="true" /></summary>
+      <CreatorForm command={{ type: 'withdraw', id: note.id, updatedAt: note.updatedAt }} label="撤回笔记" primary="确认撤回" tone="danger">
         <p>撤回后笔记将移出目录，不能再次发布。符合条件的已有订阅读者仍可阅读最后发布的内容。</p>
         <div className={styles.option}>
           <input name="confirm" value="yes" id="confirm" type="checkbox" required />

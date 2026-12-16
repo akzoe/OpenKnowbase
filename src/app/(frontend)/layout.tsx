@@ -22,7 +22,7 @@ export const metadata: Metadata = {
 function Brand() {
   return (
     <Link href="/" className="site-brand" lang="en">
-      <Image src="/openknowbase.svg" width={40} height={40} alt="" unoptimized />
+      <Image src="/openknowbase.svg" width={32} height={32} alt="" unoptimized />
       OpenKnowbase
     </Link>
   )
@@ -48,17 +48,24 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
               <Brand />
               <p>{slogan}</p>
             </div>
-            <nav aria-label="页脚导航">
-              <Link href="/#explore">浏览知识库</Link>
-              <Link href="/account">读者账户</Link>
-              <Link href="/orders/lookup">查询订单</Link>
-              <Link href="/creator-onboarding">创作者申请</Link>
-            </nav>
-            <nav aria-label="法律与协议">
-              {legalSections.map(({ id, label }) => (
-                <Link key={id} href={`/legal/${id}`}>{label}</Link>
-              ))}
-            </nav>
+            <div>
+              <h2 id="footer-discover">浏览与账户</h2>
+              <nav aria-labelledby="footer-discover">
+                <Link href="/#explore">浏览知识库</Link>
+                <Link href="/account">读者账户</Link>
+                <Link href="/orders/lookup">查询订单</Link>
+                <Link href="/creator-onboarding">创作者申请</Link>
+              </nav>
+            </div>
+            <div>
+              <h2 id="footer-legal">法律与协议</h2>
+              <nav aria-labelledby="footer-legal">
+                {legalSections.map(({ id, label }) => (
+                  <Link key={id} href={`/legal/${id}`}>{label}</Link>
+                ))}
+              </nav>
+            </div>
+            <small className="site-copyright" lang="en">© OpenKnowbase</small>
           </div>
         </footer>
       </body>

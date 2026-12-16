@@ -31,7 +31,7 @@ export function OrderFrame({ step, title, children }: {
 }) {
   return (
     <main className={`wrap page ${styles.frame}`}>
-      <section className="panel stack" aria-labelledby="order-heading">
+      <section className={`panel stack ${styles.sheet}`} aria-labelledby="order-heading">
         {step > 0 && (
           <ol className={styles.steps} aria-label="订阅进度">
             {steps.map((label, index) => (

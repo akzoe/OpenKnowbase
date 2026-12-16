@@ -167,7 +167,9 @@ export function Operation({ list, id, summary, explanation, action = governanceA
   const allDestructive = Object.keys(commands).every((command) => destructiveCommands.test(command))
   return (
     <details className={styles.operation}>
-      <summary id={key} className={allDestructive ? styles.dangerSummary : undefined}>{summary}</summary>
+      <summary id={key} className={allDestructive ? styles.dangerSummary : undefined}>
+        {summary}<span className="disclosure-icon" aria-hidden="true" />
+      </summary>
       <form action={action} className="stack" aria-labelledby={key}>
         <input type="hidden" name="id" value={id} />
         <input type="hidden" name="page" value={list.page} />

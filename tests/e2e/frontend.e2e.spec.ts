@@ -37,9 +37,13 @@ test('按分类、排序和关键词查找知识库，并能清除无结果的�
   await page.getByRole('link', { name: '最新更新' }).click()
   await expect(page).toHaveURL((url) => url.searchParams.get('sort') === 'latest')
 
+  await page.getByRole('link', { name: '打开知识库搜索' }).click()
+  await expect(page).toHaveURL((url) => url.hash === '#search-knowledge-bases')
   const search = page.getByRole('searchbox')
+  await expect(search).toBeFocused()
   await search.fill('做播客')
   await page.getByRole('button', { name: '搜索' }).click()
+  await expect(page).toHaveURL((url) => url.hash === '#explore')
   await expect(page.getByRole('heading', { name: '没有找到匹配的知识库' })).toBeVisible()
   await page.getByRole('link', { name: '清除搜索和筛选' }).click()
   await expect(search).toHaveValue('')

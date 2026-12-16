@@ -1,3 +1,4 @@
+import Image from 'next/image'
 import Link from 'next/link'
 import { viewer } from '@/lib/auth'
 import { CreatorForm } from '../CreatorForm'
@@ -7,9 +8,9 @@ export const metadata = { title: '申请成为创作者' }
 
 export default async function Onboarding() {
   const user = await viewer()
-  return <div className={styles.columns}>
-    <header className="stack">
-      <span className="eyebrow">创作中心</span>
+  return <div className={styles.onboard}>
+    <header className={`stack ${styles.onboardCopy}`}>
+      <span className="eyebrow">创作者</span>
       <h1>申请成为创作者</h1>
       <p>整理你的专业笔记，向读者开放一个持续更新的知识库。</p>
       <ol className={styles.steps}>
@@ -17,17 +18,21 @@ export default async function Onboarding() {
         <li><strong>创建知识库</strong><p>每篇笔记可选择免费公开，或仅供订阅读者阅读。</p></li>
         <li><strong>定价与开售</strong><p>为 30 天或 365 天订阅定价，商品审核通过后自行开售。</p></li>
       </ol>
+      <figure className={styles.onboardFigure}>
+        <Image src="/clay/publishing.webp" alt="叠放的书本与铅笔，象征整理并发布知识库"
+          width={1200} height={900} unoptimized />
+      </figure>
     </header>
-    <section className="panel stack">
+    <section className={`panel stack ${styles.apply}`}>
       {!user ? <>
         <h2>登录后申请</h2><p>请使用常用手机号登录，方便随时查看申请进度。</p>
-        <Link className="btn" href="/login?returnTo=/creator-onboarding">登录后申请</Link>
+        <Link className="btn primary" href="/login?returnTo=/creator-onboarding">登录后申请</Link>
       </> : user.role === 'creator' ? <>
-        <h2>你已是创作者</h2><Link className="btn" href="/creator-dashboard">进入工作台</Link>
+        <h2>你已是创作者</h2><Link className="btn primary" href="/creator-dashboard">进入工作台</Link>
       </> : user.role === 'admin' ? <>
-        <h2>管理员账户</h2><Link className="btn" href="/admin/users">查看创作者申请</Link>
+        <h2>管理员账户</h2><Link className="btn primary" href="/admin/users">查看创作者申请</Link>
       </> : user.creatorRequested ? <>
-        <h2>申请已提交</h2><p role="status">正在等待管理员审核。审核通过后，即可从创作中心进入工作台。</p>
+        <h2>申请已提交</h2><p role="status">正在等待管理员审核。审核通过后，即可从「创作者」进入工作台。</p>
         <Link href="/account/profile">查看账户资料</Link>
       </> : <>
         <h2>填写创作者申请</h2>

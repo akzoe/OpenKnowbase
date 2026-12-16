@@ -56,7 +56,7 @@ async function refund(admin: Page, reference: string) {
   )
 }
 
-test('读者支付后可继续阅读，管理员退款后书架与笔记同步失效', async ({ page, adminPage }) => {
+test('读者支付后可继续阅读，管理员退款后我的知识库和笔记页同步收回阅读权限', async ({ page, adminPage }) => {
   await login(page, 'reader')
   const path = await openMemberNote(page)
   await expectLocked(page)

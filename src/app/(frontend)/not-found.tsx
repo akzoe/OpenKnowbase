@@ -8,7 +8,7 @@ export default function NotFound() {
       <p className="muted">页面不存在或已被移除。</p>
       <div className="row">
         <Link className="btn" href="/">返回首页</Link>
-        <Link className="btn secondary" href="/account/library">我的书架</Link>
+        <Link className="btn secondary" href="/account/library">我的知识库</Link>
       </div>
     </main>
   )

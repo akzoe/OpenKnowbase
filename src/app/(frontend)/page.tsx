@@ -16,12 +16,12 @@ export const metadata: Metadata = {
 
 function Search({ options }: { options: DiscoveryOptions }) {
   return (
-    <form id="catalog-search" action="/" role="search" method="get" className={styles.search}>
+    <form id="catalog-search" action="/#explore" role="search" method="get" className={styles.search}>
       <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
         <circle cx="10.5" cy="10.5" r="7.5" />
         <path d="m16 16 5 5" strokeLinecap="round" />
       </svg>
-      <input key={options.q} type="search" name="q" maxLength={80} defaultValue={options.q}
+      <input id="search-knowledge-bases" key={options.q} type="search" name="q" maxLength={80} defaultValue={options.q}
         aria-label="搜索知识库名称或简介" placeholder="搜索知识库名称或简介" />
       {options.category && <input type="hidden" name="category" value={options.category} />}
       {options.sort === 'latest' && <input type="hidden" name="sort" value="latest" />}
@@ -99,20 +99,48 @@ async function Feed({ options }: { options: DiscoveryOptions }) {
 export default async function HomePage({ searchParams }: { searchParams: Promise<Query> }) {
   const options = optionsFor(await searchParams)
   return (
-    <main className={`wrap ${styles.home}`}>
+    <main className={styles.home}>
       <header className={styles.hero}>
-        <div className={styles.intro}>
-          <h1>找你想读的<span>知识库</span></h1>
-          <p>独立创作者按主题整理笔记。先读公开笔记，再决定是否订阅。</p>
+        <div className={styles.heroVisual}>
+          <Image src="/clay/hero.webp" alt="" fill unoptimized preload sizes="100vw" className={styles.art} />
+        </div>
+        <div className={`wrap ${styles.heroInner}`}>
+          <div className={styles.intro}>
+            <h1>找你想读的<span>知识库</span></h1>
+            <p>独立创作者按主题整理笔记。先读公开笔记，再决定是否订阅。</p>
+            <div className="row">
+              <a className={`btn primary ${styles.heroPrimary}`} href="#explore">浏览知识库</a>
+              <Link className={`btn secondary ${styles.heroSecondary}`} href="/creator-onboarding">成为创作者</Link>
+            </div>
+          </div>
+        </div>
+      </header>
+      <section id="explore" aria-label="浏览知识库" className={`wrap ${styles.feed}`}>
+        <div className={styles.searchBand}>
           <Search options={options} />
         </div>
-        <Image src="/covers/reading.svg" width={800} height={360} alt="" unoptimized preload className={styles.art} />
-      </header>
-      <section id="explore" aria-label="浏览知识库" className={styles.feed}>
         <Suspense fallback={<p role="status" className={styles.empty}>正在加载知识库目录…</p>}>
           <Feed options={options} />
         </Suspense>
       </section>
+      <div className={`wrap ${styles.features}`}>
+        <section className={`${styles.feature} ${styles.readFeature}`} aria-labelledby="read-feature">
+          <div className={styles.featureCopy}>
+            <h2 id="read-feature">先试读，<span>再订阅</span></h2>
+            <p>打开感兴趣的知识库，从公开笔记开始。订阅后可阅读会员笔记。可选期限以各知识库为准，到期不自动续费。</p>
+            <a className="btn" href="#explore">查找可试读的知识库</a>
+          </div>
+          <Image src="/clay/reading.webp" alt="" width={1200} height={900} unoptimized />
+        </section>
+        <section className={`${styles.feature} ${styles.writeFeature}`} aria-labelledby="write-feature">
+          <div className={styles.featureCopy}>
+            <h2 id="write-feature">把笔记写成<span>知识库</span></h2>
+            <p>按主题整理你的笔记，选出公开试读的篇目，发布一个可以持续更新的知识库。</p>
+            <Link className="btn" href="/creator-onboarding">申请成为创作者</Link>
+          </div>
+          <Image src="/clay/publishing.webp" alt="" width={1200} height={900} unoptimized />
+        </section>
+      </div>
     </main>
   )
 }

@@ -35,9 +35,9 @@ export default async function SuccessPage({ searchParams }: { searchParams: Prom
         </p>
       )}
       <div className="row">
-        <Link className="btn" href={destination} prefetch={false}>开始阅读</Link>
+        <Link className="btn primary" href={destination} prefetch={false}>开始阅读</Link>
         {user ? (
-          <Link className="btn secondary" href="/account/library">我的书架</Link>
+          <Link className="btn secondary" href="/account/library">我的知识库</Link>
         ) : (
           <Link className="btn secondary" href={`/recover?intent=setup&returnTo=${encodeURIComponent(destination)}`}>
             设置密码

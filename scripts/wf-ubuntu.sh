@@ -34,15 +34,18 @@ esac
 
 # Only project sources and manifests are build inputs. Git also lists removed
 # tracked paths, so check existence and exclude symlinks before archiving.
-archive=$(mktemp /tmp/okb-source.XXXXXXXX)
-trap '[[ $archive == /tmp/okb-source.???????? ]] && rm -f -- "$archive"' EXIT
+mkdir -p tmp
+source_tmp="$(pwd -P)/tmp"
+[[ ! -L "$source_tmp" ]] || { echo 'Refusing linked tmp directory' >&2; exit 1; }
+archive=$(mktemp "$source_tmp/okb-source.XXXXXXXX")
+trap '[[ $archive == "$source_tmp"/okb-source.???????? ]] && rm -f -- "$archive"' EXIT
 git ls-files -z --cached --others --exclude-standard | while IFS= read -r -d '' file; do
   [[ -f "$file" && ! -L "$file" ]] || continue
   case "/$file" in
     */.*|*/node_modules/*|*/test-results/*|*/coverage/*|*.env|*.env.*|*.pem|*.key|*.p12|*.pfx|*.tsbuildinfo|*/credentials*|*/secrets*) continue ;;
   esac
   case "$file" in
-    src/*|public/*|scripts/*|tests/*|patches/*.patch|*.config.*|vitest.setup.ts|wrangler.jsonc|tsconfig.json|cloudflare-env.d.ts|package.json|pnpm-lock.yaml|pnpm-workspace.yaml|Dockerfile.wf)
+    src/*|public/*|scripts/*|tests/*|patches/*.patch|*.config.*|vitest.setup.ts|wrangler.jsonc|tsconfig.json|cloudflare-env.d.ts|package.json|pnpm-lock.yaml|pnpm-workspace.yaml|Dockerfile.wf|AGENTS.md|README.md|project-context.md|preferences.md|docs/*.md)
       printf './%s\0' "$file" ;;
   esac
 done | COPYFILE_DISABLE=1 tar --no-xattrs -czf "$archive" --null -T -

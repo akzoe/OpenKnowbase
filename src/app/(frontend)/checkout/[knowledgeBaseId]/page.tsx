@@ -114,7 +114,7 @@ export default async function CheckoutPage({ params, searchParams }: {
           </div>
         </div>
         <div className="row">
-          <SubmitOrder label="提交订单" />
+          <SubmitOrder label="提交订单" primary />
           <Link className="btn secondary" prefetch={false} href={returnTo || profile}>返回查看</Link>
         </div>
       </form>

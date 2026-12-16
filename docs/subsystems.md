@@ -7,6 +7,7 @@
 [首页](../src/app/(frontend)/page.tsx)和 [GET /api/discovery](../src/app/(frontend)/api/discovery/route.ts) 调用 [discover](../src/app/(frontend)/_discovery/catalog.ts)。[listBases](../src/lib/catalog.ts) 取出有生效版本、在售、未受限且作者有效的知识库。没有匹配项时返回空列表。查询失败时，首页提供重新加载按钮，接口返回 500。
 
 - `q` 只搜索名称和简介。`category` 可用分类名或分类链接中的 `slug`。停用分类后，该分类筛选返回空列表，符合上架条件的知识库仍可在「全部」中出现。
+- 主导航的搜索入口跳到首页搜索框并聚焦。首页内跳转会保留当前筛选。提交搜索后，页面滚动到目录结果。用[浏览器目录流程](../tests/e2e/frontend.e2e.spec.ts)复查锚点、焦点、筛选和窄屏布局。
 - 默认按阅读人数排序，数据来自 `reading_history`。[首页展示和点击事件](../src/app/(frontend)/api/discovery/events/route.ts)写入 `discovery_events`，不参与排序。`sort=latest` 按更新时间排序。`page=2` 最多显示前 12 个，包含第 1 页的结果。每页增加 6 个名额，最多 50 页。
 - `cardsFor` 会按当前读者补充订阅和归属提示。目录接口返回 `private, no-store`。当前工作区的 `src/lib/catalog-cache.ts` 定义了 `invalidateCatalog`，还没有调用方。改缓存时要分开验证匿名读者、订阅读者和作者看到的卡片。
 
@@ -67,6 +68,8 @@
 
 `/api/v1/subsites` 管理成员、页面、导航和展示位。`/api/v1/public/subsites/[slug]` 读取已发布版本。[请求分派](../src/lib/subsite-api/http.ts)对写入检查同源，对管理接口检查登录，[请求字段](../src/lib/subsite-api/schemas.ts)定义各命令。[服务](../src/lib/subsites/service.ts)检查成员角色，站主或平台管理员可发布。
 
+当前仓库通过 JSON 接口交付子站内容。[公开路由](../src/app/api/v1/public/subsites/[...segments]/route.ts)由客户端调用，页面渲染由调用方负责。
+
 `POST /api/v1/subsites/{id}/publish` 带 `revision`，可附 `idempotencyKey`。[applyCommand](../src/lib/subsites/domain.ts) 校验草稿和引用资源，[executeCommand](../src/lib/subsites/d1-repository.ts) 保存当前状态、发布快照和审计。当前状态编码上限为 1,900,000 字节。恢复旧版只改草稿，重新发布后才影响公开内容。
 
 重试前会重新检查操作权限。同一用户在同一子站仍有权限时，重复相同操作并沿用原键、原请求版本号和参数，可取回原结果。换参数或版本号后复用旧键会冲突。发生 409 时核对原请求和最新版本，避免用旧表单覆盖新内容。子站订单查询依赖已有归属记录，主站结账不会自动写入归属。用[子站逻辑](../tests/int/subsite-domain.int.spec.ts)、[接口](../tests/int/subsite-api.int.spec.ts)和[浏览器流程](../tests/e2e/subsite.e2e.spec.ts)核对。
@@ -74,6 +77,7 @@
 ## 路由与存储
 
 - [Next.js 配置](../next.config.ts)保留部分 `.html` 旧链接、登录跳转和停用页面。`/search` 跳转到首页，旧 `GET /api/search` 和 `GET /api/comments` 经[停用处理器](../src/lib/retired-api.ts)返回 410。改路由时对照 [HTTP 检查](../scripts/verify-preview.mjs)。配置还把 `experimental.cpus` 设为 1。生产构建收集页面数据时，多个 worker 会同时打开本地 D1 文件并触发 `SQLITE_BUSY`，见[经验台账 L6](verification.md#经验台账)。
+- `/learn` 和其子路径由[独立停用页](../src/app/(frontend)/learn/[[...path]]/route.ts)返回 HTTP 410 的 HTML，继续提供首页、目录和账户入口。
 - [Payload 配置](../src/payload.config.ts)注册集合并关闭 GraphQL。通用集合[权限](../src/collections/access.ts)仅允许有效管理员读取，禁止直接增删改。业务服务另行核对调用人。用[集合权限测试](../tests/int/api.int.spec.ts)复查。
 - [数据模型](../src/collections/Domain.ts)与[迁移清单](../src/migrations/index.ts)共同决定 D1 结构。`push` 已关闭。子站、分类和评论等表也要检查迁移。改结构先查所有直接查询和写入，新增迁移并登记顺序。已执行过的迁移内容有变化时，先对照现有库和迁移记录，不能假定重跑会更新表。
 - 改绑定或集合后在隔离副本运行 `pnpm generate:types`，变更后台组件时运行 `pnpm generate:importmap`。核对生成差异和实际调用方，再按[扩大检查范围](verification.md#扩大检查范围)验证。

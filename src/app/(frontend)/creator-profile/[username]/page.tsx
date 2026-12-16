@@ -5,7 +5,7 @@ import { getCreatorByUsername, listBases } from '@/lib/catalog'
 import { siteOrigin } from '@/lib/site-origin'
 import { BackLink, CardGrid } from '../../_discovery/cards'
 import { cardsFor, creatorId } from '../../_discovery/catalog'
-import styles from '../../_discovery/discovery.module.css'
+import styles from './profile.module.css'
 
 type Props = { params: Promise<{ username: string }> }
 
@@ -32,19 +32,19 @@ export default async function AuthorPage({ params }: Props) {
   const cards = await cardsFor(bases)
   return (
     <main className={`wrap ${styles.profile}`}>
-      <BackLink />
+      <div className={styles.backRow}><BackLink /></div>
       <header className={styles.bio}>
         <span className={styles.seal} aria-hidden="true">{Array.from(author.displayName)[0]}</span>
-        <div>
-          <div className={styles.heading}>
+        <div className={styles.bioBody}>
+          <div className={styles.identity}>
             <h1>{author.displayName}</h1>
-            <span className="muted">@{author.username}</span>
+            <span className={styles.handle}>@{author.username}</span>
           </div>
-          {author.bio && <p>{author.bio}</p>}
+          {author.bio && <p className={styles.bioText}>{author.bio}</p>}
         </div>
       </header>
       <section className={styles.feed}>
-        <div className={styles.heading}><h2>知识库</h2><span className={styles.count}>共 {cards.length} 个</span></div>
+        <div className={styles.sectionHead}><h2>知识库</h2><span className={styles.count}>共 {cards.length} 个</span></div>
         {cards.length ? <CardGrid cards={cards} authorPage /> : (
           <div className={styles.empty}>
             <h3>还没有公开知识库</h3><p>这位创作者公开在售的知识库会显示在这里。</p>

@@ -70,17 +70,29 @@ function AccountActions({ path }: { path: string }) {
   )
 }
 
+function SearchLink({ onHome }: { onHome: boolean }) {
+  return (
+    <a className="site-nav-link site-search" href={onHome ? '#search-knowledge-bases' : '/#search-knowledge-bases'}
+      aria-label="打开知识库搜索">
+      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75">
+        <circle cx="10.5" cy="10.5" r="6.5" />
+        <path d="m15.5 15.5 4.5 4.5" strokeLinecap="round" />
+      </svg>
+    </a>
+  )
+}
+
 export function Navigation({ role }: { role?: User['role'] }) {
   const path = usePathname().replace(/\.html$/, '')
   const workspace = role === 'creator' ? '/creator-dashboard' : '/creator-onboarding'
   const links = [
-    { href: '/', label: '发现', active: /^\/(kb-profile|creator-profile)\//.test(path) },
-    { href: '/account/library', label: '我的书架' },
+    { href: '/', label: '发现', active: /^\/(kb-profile|kb-note|creator-profile)\//.test(path) },
+    { href: '/account/library', label: '我的知识库' },
     role === 'admin'
       ? { href: '/admin/orders', label: '管理后台', active: path.startsWith('/admin/') }
       : {
           href: workspace,
-          label: '创作中心',
+          label: '创作者',
           active: /^\/(creator-products|kb-create|kb-note-edit)(\/|$)/.test(path),
         },
   ]
@@ -89,7 +101,7 @@ export function Navigation({ role }: { role?: User['role'] }) {
     : '/login'
 
   return (
-    <nav className="site-nav" aria-label="主导航">
+    <nav className={path === '/' ? 'site-nav site-nav-home' : 'site-nav'} aria-label="主导航">
       {links.map(({ href, label, active }) => (
         <Link
           key={href}
@@ -100,6 +112,7 @@ export function Navigation({ role }: { role?: User['role'] }) {
           {label}
         </Link>
       ))}
+      <SearchLink onHome={path === '/'} />
       {role ? <AccountActions key={path} path={path} /> : (
         <div className="site-guest">
           <Link href="/orders/lookup" className="site-nav-link" aria-current={path === '/orders/lookup' ? 'page' : undefined}>

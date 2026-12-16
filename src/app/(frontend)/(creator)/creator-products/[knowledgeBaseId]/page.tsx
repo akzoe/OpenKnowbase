@@ -38,7 +38,10 @@ export default async function ProductPage({ params, searchParams }: {
   return <>
     <Back />
     <header className={styles.bar}>
-      <h1>{base.effectiveVersion ? base.title : draft.title}</h1>
+      <div>
+        <span className="eyebrow">知识库管理</span>
+        <h1>{base.effectiveVersion ? base.title : draft.title}</h1>
+      </div>
       <div className="row">
         {base.effectiveVersion && !base.restricted && <Link href={`/kb-profile/${id}`} className={styles.back}>查看读者页面</Link>}
         {!base.restricted && <Link className="btn" href={`/kb-note-edit/new?base=${id}`}>新建笔记</Link>}
@@ -47,13 +50,14 @@ export default async function ProductPage({ params, searchParams }: {
     {message && !noteMessage && <p role="status" className="notice">{message}</p>}
     <div className={styles.columns}>
       <div className="stack">
-        <section id="sale" className="panel stack">
+        <section id="sale" className={`panel stack ${styles.sale}`}>
           <div className={styles.bar}><h2>销售管理</h2><SaleState base={base} /></div>
           {base.effectiveVersion ? <>
             <p>当前生效 · {terms(base)}</p>
             {base.restricted || base.saleBlocked ? <p className="notice">平台限制解除后才能重新开售。</p> : <>
               <p className="muted">{active ? '停售只会关闭新订单，已订阅的读者可继续阅读。' : '审核通过后需手动开始销售。'}</p>
               <CreatorForm label="销售管理" primary={active ? '停止销售' : '开始销售'}
+                tone="ink"
                 command={{ type: 'sale', status: active ? 'stopped' : 'active', id, version: relationID(base.effectiveVersion) }} />
             </>}
           </> : <p className="muted">完成商品审核后，可以在这里开始销售。</p>}
@@ -98,7 +102,7 @@ export default async function ProductPage({ params, searchParams }: {
           <ul className={styles.list}>
             {versions.map(version => <li key={version.id} className={styles.bar}>
               <div><strong>{version.title}</strong><p className="muted">{terms(version)}</p></div>
-              <span className={styles.tag}>{{ pending: '待审核', approved: '已通过', rejected: '已退回' }[version.status]}</span>
+              <span className={styles.tag} data-state={version.status}>{{ pending: '待审核', approved: '已通过', rejected: '已退回' }[version.status]}</span>
             </li>)}
           </ul>
         </section>}

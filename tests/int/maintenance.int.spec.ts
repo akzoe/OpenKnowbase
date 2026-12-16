@@ -119,7 +119,7 @@ describe('maintenance documentation', () => {
     const testCommands = codeBlocks(section(verification, '## 快速检查'))
       .join('\n')
       .split('\n')
-      .filter((line) => line.includes('test:int'))
+      .filter((line) => /pnpm run test:(?:int|e2e)\b/.test(line))
       .join('\n')
     const guardPattern = /`(tests\/[^`]+\.spec\.ts)`「([^」]+)」/g
     const rows = lessonRows(verification)

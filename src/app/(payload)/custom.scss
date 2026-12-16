@@ -1,299 +1,201 @@
+@import url('../clay.css');
+
 /*
- * OpenKnowbase admin theme for Payload CMS 3.96.
- *
- * Restyles the admin to match the operations workspace redesign:
- * indigo accent (#4f46e5), slate neutrals (#0f172a / #64748b / #e2e8f0),
- * light surfaces. SCSS compiles in this project (sass 1.77 is installed and
- * Payload's Next integration wires .scss imports), but this file intentionally
- * uses plain CSS so it stays valid even without SCSS support.
- *
- * Variable references (verified against node_modules/@payloadcms/ui@3.96.0
- * dist/scss/colors.scss + app.scss and dist/styles.css):
- *   --color-base-0..1000        neutral gray scale consumed by --theme-elevation-*
- *   --theme-elevation-0..1000   surfaces, borders and text shades
- *                               (dark mode re-maps the same scale inverted in
- *                               terms of --color-base-*, so overriding the base
- *                               palette retints BOTH themes correctly)
- *   --theme-bg / --theme-text / --theme-input-bg / --theme-overlay
- *   --theme-success/warning/error-50..950   semantic scales
- *   --theme-border-color        default border token
- *
- * Payload ships its CSS inside `@layer payload-default` (see
- * node_modules/@payloadcms/ui/dist/scss/app.scss: `@layer payload-default, payload;`).
- * This file is unlayered and therefore wins the cascade; `!important` is not needed.
- * Theme selection: html[data-theme='light'|'dark'], toggled by the user via the
- * ThemeProvider cookie `payload-theme`, default 'light', OS `prefers-color-scheme`
- * fallback. payload.config.ts pins admin.theme to 'light' so the admin always
- * renders this light palette unless an integrator intentionally re-enables 'all'.
+ * Clay theme for the Payload admin. Shared tokens (paper, ink, line, lime,
+ * pastel blue/coral/sand, radii) come from ../clay.css; the variables below
+ * retint Payload's elevation and semantic scales. Payload's own rules live in
+ * @layer payload-default, so these unlayered overrides win without !important.
  */
 
-/* ------------------------------------------------------------------
- * 1. Neutral slate palette (base scale consumed by theme elevations)
- * ------------------------------------------------------------------ */
+/* Warm neutral elevation scale: ink text, paper canvas, hairline borders. */
 :root {
-  --color-base-0: #ffffff; /* pure white surfaces */
-  --color-base-50: #f8fafc;
-  --color-base-100: #f1f5f9; /* app light background tint */
-  --color-base-150: #e2e8f0; /* primary border color */
-  --color-base-200: #cbd5e1;
-  --color-base-250: #b8c2d2;
-  --color-base-300: #a3aec0;
-  --color-base-350: #8e99ad;
-  --color-base-400: #78849a;
-  --color-base-450: #64748b; /* muted slate text */
-  --color-base-500: #57637c;
-  --color-base-550: #4d586f;
-  --color-base-600: #475569;
-  --color-base-650: #3f4a5e;
-  --color-base-700: #374151;
-  --color-base-750: #303a4a;
-  --color-base-800: #1e293b;
-  --color-base-850: #17202e;
-  --color-base-900: #0f172a; /* slate ink / dark-mode surface */
-  --color-base-950: #0a0f1d;
-  --color-base-1000: #05070d;
+  --color-base-0: var(--surface);
+  --color-base-50: #faf9f6;
+  --color-base-100: var(--subtle);
+  --color-base-150: var(--line);
+  --color-base-200: #c2bcb4;
+  --color-base-250: #b1aba2;
+  --color-base-300: #9e9990;
+  --color-base-350: #8c877e;
+  --color-base-400: var(--tertiary);
+  --color-base-450: #6b6760;
+  --color-base-500: #5e5a54;
+  --color-base-550: var(--muted);
+  --color-base-600: #4d4a45;
+  --color-base-650: #45423d;
+  --color-base-700: #3c3934;
+  --color-base-750: #32302c;
+  --color-base-800: var(--ink);
+  --color-base-850: #171614;
+  --color-base-900: #121110;
+  --color-base-950: #0c0b0a;
+  --color-base-1000: #000000;
 }
 
-/* ------------------------------------------------------------------
- * 2. Indigo accent scale
- *
- * Payload 3.96 ships a --color-blue-* scale that the compiled admin CSS
- * never references (verified: zero occurrences of `--color-blue-` in the
- * dist stylesheets). We define --color-indigo-* for OUR overrides below
- * instead of relying on Payload internals.
- * ------------------------------------------------------------------ */
+/* Success reads as calm blue (blue-ink family). */
 :root {
-  --color-indigo-50: #eef2ff;
-  --color-indigo-100: #e0e7ff;
-  --color-indigo-200: #c7d2fe;
-  --color-indigo-300: #a5b4fc;
-  --color-indigo-400: #818cf8;
-  --color-indigo-500: #6366f1;
-  --color-indigo-600: #4f46e5; /* brand accent */
-  --color-indigo-700: #4338ca; /* hover */
-  --color-indigo-800: #3730a3;
-  --color-indigo-900: #312e81;
-  --color-indigo-950: #1e1b4b;
+  --color-success-50: #f0f8ff;
+  --color-success-100: #e3f3ff;
+  --color-success-150: #cfe9fb;
+  --color-success-200: #b3dcf7;
+  --color-success-250: #8cc8ee;
+  --color-success-300: #62afe1;
+  --color-success-350: #4194cd;
+  --color-success-400: #347db5;
+  --color-success-450: #2c6c9f;
+  --color-success-500: #285483;
+  --color-success-550: #234d7a;
+  --color-success-600: #1f446c;
+  --color-success-650: #1b3b5e;
+  --color-success-700: #173251;
+  --color-success-750: #142c46;
+  --color-success-800: #11263c;
+  --color-success-850: #0e2033;
+  --color-success-900: #0c1b2b;
+  --color-success-950: #07111d;
 }
 
-/* ------------------------------------------------------------------
- * 3. Semantic scales, harmonized (keep success/warning/error distinct)
- * ------------------------------------------------------------------ */
+/* Warning reads as sand with warm brown ink. */
 :root {
-  /* Success: emerald family */
-  --color-success-50: #ecfdf5;
-  --color-success-100: #d1fae5;
-  --color-success-150: #a7f3d0;
-  --color-success-200: #6ee7b7;
-  --color-success-250: #4ade80;
-  --color-success-300: #34d399;
-  --color-success-350: #2bbd85;
-  --color-success-400: #10b981;
-  --color-success-450: #0ca678;
-  --color-success-500: #059669;
-  --color-success-550: #04875f;
-  --color-success-600: #047857;
-  --color-success-650: #046c50;
-  --color-success-700: #065f46;
-  --color-success-750: #06543f;
-  --color-success-800: #064e3b;
-  --color-success-850: #064533;
-  --color-success-900: #064032;
-  --color-success-950: #022c22;
-
-  /* Warning: amber family */
-  --color-warning-50: #fffbeb;
-  --color-warning-100: #fef3c7;
-  --color-warning-150: #fde9a8;
-  --color-warning-200: #fde68a;
-  --color-warning-250: #fcd34d;
-  --color-warning-300: #fbbf24;
-  --color-warning-350: #f5a916;
-  --color-warning-400: #f59e0b;
-  --color-warning-450: #e08a08;
-  --color-warning-500: #d97706;
-  --color-warning-550: #c2680a;
-  --color-warning-600: #b45309;
-  --color-warning-650: #9a4a0f;
-  --color-warning-700: #92400e;
-  --color-warning-750: #7c3a11;
-  --color-warning-800: #78350f;
-  --color-warning-850: #632f12;
-  --color-warning-900: #552c12;
-  --color-warning-950: #451a03;
-
-  /* Error: red family */
-  --color-error-50: #fef2f2;
-  --color-error-100: #fee2e2;
-  --color-error-150: #fecaca;
-  --color-error-200: #fcb3b3;
-  --color-error-250: #fca5a5;
-  --color-error-300: #f87171;
-  --color-error-350: #f35555;
-  --color-error-400: #ef4444;
-  --color-error-450: #e03333;
-  --color-error-500: #dc2626;
-  --color-error-550: #c81e1e;
-  --color-error-600: #b91c1c;
-  --color-error-650: #a61b1b;
-  --color-error-700: #991b1b;
-  --color-error-750: #841a1a;
-  --color-error-800: #7f1d1d;
-  --color-error-850: #6d1c1c;
-  --color-error-900: #5f1b1b;
-  --color-error-950: #450a0a;
+  --color-warning-50: #fbf7ec;
+  --color-warning-100: #f6f0e3;
+  --color-warning-150: #f0e7d2;
+  --color-warning-200: #e8d9b8;
+  --color-warning-250: #dfc997;
+  --color-warning-300: #d4b672;
+  --color-warning-350: #c8a352;
+  --color-warning-400: #bb9038;
+  --color-warning-450: #ac7e2b;
+  --color-warning-500: #8f651c;
+  --color-warning-550: #7f5a19;
+  --color-warning-600: #745117;
+  --color-warning-650: #6b4b14;
+  --color-warning-700: #5e4112;
+  --color-warning-750: #523811;
+  --color-warning-800: #45300f;
+  --color-warning-850: #37260c;
+  --color-warning-900: #2a1d0a;
+  --color-warning-950: #1c1307;
 }
 
-/* ------------------------------------------------------------------
- * 4. Core theme tokens (light)
- * ------------------------------------------------------------------ */
+/* Error reads as clay coral with rust ink. */
 :root {
-  /* Thin blue-tinted borders matching the workspace redesign */
-  --theme-border-color: #e2e8f0;
+  --color-error-50: #fff3ed;
+  --color-error-100: #ffe7dc;
+  --color-error-150: #ffd4c2;
+  --color-error-200: #fbb8a0;
+  --color-error-250: #f39577;
+  --color-error-300: #e97658;
+  --color-error-350: #d95e42;
+  --color-error-400: #c84c32;
+  --color-error-450: #b3442d;
+  --color-error-500: #a13e28;
+  --color-error-550: #923723;
+  --color-error-600: #81301f;
+  --color-error-650: #712a1c;
+  --color-error-700: #602419;
+  --color-error-750: #511e15;
+  --color-error-800: #421811;
+  --color-error-850: #34130e;
+  --color-error-900: #26100a;
+  --color-error-950: #170905;
+}
 
-  /* Body chrome: keep page background pure white (#fff surfaces are
-     provided by elevation-0 cards). Input backgrounds stay white for
-     contrast against the subtle tinted fills of elevation-50/100 areas. */
-  --theme-bg: var(--theme-elevation-0);
-  --theme-input-bg: #ffffff;
-  --theme-text: #1e293b; /* AA on white; elevation-800 slate */
-  --theme-overlay: rgb(15 23 42 / 0.5);
-
-  /* Slightly softer radii for a modern SaaS feel (variable-driven,
-     consumed by inputs, buttons, cards, modals) */
-  --style-radius-s: 6px;
-  --style-radius-m: 8px;
-  --style-radius-l: 10px;
+:root {
+  --theme-border-color: var(--line);
+  --theme-bg: var(--paper);
+  --theme-input-bg: var(--surface);
+  --theme-text: var(--ink);
+  --theme-overlay: rgb(27 26 24 / 50%);
+  --style-radius-s: 8px;
+  --style-radius-m: var(--radius-control);
+  --style-radius-l: var(--radius);
+  --font-body: var(--sans);
+  --font-serif: var(--sans);
+  --accessibility-outline: 2px solid var(--blue-ink);
 }
 
 html[data-theme='dark'] {
-  --theme-border-color: #303a4a;
-  --theme-input-bg: #17202e;
-  --theme-overlay: rgb(2 6 23 / 0.75);
+  --theme-border-color: var(--theme-elevation-150);
+  --theme-input-bg: var(--theme-elevation-50);
+  --theme-bg: var(--theme-elevation-0);
+  --theme-text: var(--theme-elevation-1000);
+  --theme-overlay: rgb(12 11 10 / 75%);
 }
 
-/* ------------------------------------------------------------------
- * 5. Primary buttons: indigo instead of inverted-black
- *
- * The .btn--style-primary class consumes local component vars
- * (--bg-color, --hover-bg, --color); overriding them is enough —
- * no element selectors or !important required.
- * ------------------------------------------------------------------ */
+/* Lime fill, ink text: the one primary action on a Payload screen. */
 .btn--style-primary {
-  --bg-color: #4f46e5;
-  --hover-bg: #4338ca;
-  --color: #ffffff;
-  --hover-color: #ffffff;
+  --bg-color: var(--accent);
+  --hover-bg: var(--accent-strong);
+  --color: var(--ink);
+  --hover-color: var(--ink);
 }
 
 .btn--style-primary.btn--disabled {
-  --bg-color: #c7d2fe;
-  --color: #64748b;
+  --bg-color: var(--subtle);
+  --color: var(--tertiary);
   --hover-bg: var(--bg-color);
   --hover-color: var(--color);
 }
 
-/* Secondary buttons pick up a slate border instead of near-black,
-   keeping them visible but quieter. */
 .btn--style-secondary {
-  --color: #1e293b;
-  --btn-border: 1px solid #cbd5e1;
-  --hover-color: #4338ca;
-  --hover-btn-border: 1px solid #4f46e5;
+  --color: var(--ink);
+  --btn-border: 1px solid var(--control);
+  --hover-color: var(--ink);
+  --hover-btn-border: 1px solid var(--ink);
 }
 
-/* ------------------------------------------------------------------
- * 6. Navigation sidebar polish (light)
- *
- * The nav is text-on-light using theme elevations; these overrides only
- * deepen the accent usage. A fully dark sidebar is intentionally NOT
- * forced: nav internals (group toggles, collapse indicators, controls)
- * consume the global elevation scale, so a dark rail would require
- * overriding a dozen unrelated tokens per-theme and would break the
- * user's dark-mode switch. The light rail stays consistent either way.
- *
- * Selectors verified in node_modules/@payloadcms/next/dist/prod/styles.css:
- * .nav (border-right, sticky rail), .nav__link (padding-block 2.5px,
- * padding-inline-end 30px), .nav__link.active, .nav__link-indicator,
- * .nav-group__toggle.
- * ------------------------------------------------------------------ */
-
-/* Distinct slate-tinted surface for the rail (#f8fafc == color-base-50,
-   one step below the white content surface) with the brand border color. */
+/* Sand navigation rail with a lime selected pill and ink label. */
 .nav {
-  background-color: #f8fafc;
-  border-right-color: #e2e8f0;
+  background-color: var(--sand);
+  border-right-color: var(--line);
 }
 
 [dir='rtl'] .nav {
-  border-left-color: #e2e8f0;
+  border-left-color: var(--line);
 }
 
-/* Breathing room and hierarchy for nav entries; active item sits on a
-   soft indigo wash so the rail reads as a navigation system, not a list
-   of gray text on white. */
 .nav__link {
-  padding-block: 5px;
-  padding-inline-start: 8px;
-  padding-inline-end: 12px;
-  margin-inline-end: 10px;
-  border-radius: var(--style-radius-s);
+  padding-block: 0.375rem;
+  padding-inline-start: 0.625rem;
+  padding-inline-end: 0.75rem;
+  margin-inline-end: 0.625rem;
+  border-radius: var(--radius-control);
   text-decoration: none;
 }
 
 .nav__link:hover {
-  background-color: #eef2ff;
-  color: #4338ca;
+  background-color: var(--surface);
+  color: var(--ink);
   text-decoration: none;
 }
 
-.nav__link.active {
-  color: #4338ca;
-  background-color: #e0e7ff;
+.nav__link:has(> .nav__link-indicator) {
+  background-color: var(--accent);
+  color: var(--ink);
+  font-weight: 650;
 }
 
-/* Active-page indicator bar (Payload uses --theme-text; recolor to indigo) */
 .nav__link-indicator {
-  background: #4f46e5;
+  background: var(--ink);
 }
 
 .nav-group__toggle:hover,
 .nav-group__toggle:focus-visible {
-  color: #4338ca;
+  color: var(--ink);
 }
 
 .nav-group__toggle:hover .stroke,
 .nav-group__toggle:focus-visible .stroke {
-  stroke: #4338ca;
+  stroke: var(--ink);
 }
 
-/* ------------------------------------------------------------------
- * 7. Focus rings: indigo for keyboard navigation
- * ------------------------------------------------------------------ */
-:root {
-  --accessibility-outline: 2px solid #4f46e5;
-}
-
-/* ------------------------------------------------------------------
- * 8. Brand replacement (login page + wherever the default SVG logo renders)
- *
- * Verified structure: the Payload logo is an inline <svg class="graphic-logo">
- * (see node_modules/@payloadcms/ui/dist/graphics/Logo/index.js) with an
- * EMBEDDED <style> setting `.graphic-logo path { fill: var(--theme-elevation-1000) }`.
- * The SVG carries fixed width/height attributes (193.38 x 43.5).
- *
- * CSS-only swap: collapse the SVG drawing itself (width/height/padding-clip on
- * the element — attributes lose to author CSS), then render the product name
- * through ::before/::after positioned inside the element's box. `content` on
- * pseudo-elements of replaced elements like svg is unreliable across browsers,
- * so the text is injected on the PARENT containers instead where available,
- * and the svg is shrunk to zero. `.login__brand` is the login-page wrapper
- * (verified in prod/styles.css).
- * ------------------------------------------------------------------ */
+/*
+ * Brand replacement: collapse Payload's inline SVG logo and render the product
+ * name on the login wrapper instead. Structure verified against
+ * @payloadcms/ui graphics/Logo and the compiled login styles.
+ */
 svg.graphic-logo {
-  /* Take the artwork out of flow entirely so flex/grid parents do not keep
-     a gap for it, and collapse any residual box. The fill override below
-     still keeps the upstream artwork on-brand if it is ever restored. */
   position: absolute;
   width: 0;
   height: 0;
@@ -301,15 +203,10 @@ svg.graphic-logo {
   pointer-events: none;
 }
 
-/* Recolor fill in case the zero-size trick is ever defeated — indigo keeps
-   the upstream artwork visible but on-brand rather than hidden. */
 svg.graphic-logo path {
-  fill: #4f46e5 !important;
+  fill: var(--ink);
 }
 
-/* Login page brand area: render the product name in place of the logo.
-   The container is `display: flex` row by default, so ::before/::after would
-   sit side by side — force a column so the subtitle lands under the wordmark. */
 .login__brand {
   position: relative;
   min-height: 40px;
@@ -321,22 +218,25 @@ svg.graphic-logo path {
   content: 'OpenKnowbase';
   display: block;
   width: 100%;
-  text-align: center;
+  color: var(--ink);
+  font-family: var(--font-body);
   font-size: 26px;
   font-weight: 700;
-  letter-spacing: -0.02em;
-  color: #0f172a;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  text-align: center;
 }
 
-/* The brand wordmark needs an accent: tint the second half via ::after. */
 .login__brand::after {
   content: '后台';
   display: block;
   width: 100%;
-  text-align: center;
+  margin-top: 2px;
+  color: var(--muted);
+  font-family: var(--font-body);
   font-size: 12px;
   font-weight: 500;
+  line-height: 1.4;
   letter-spacing: 0.35em;
-  color: #4f46e5;
-  margin-top: 2px;
+  text-align: center;
 }

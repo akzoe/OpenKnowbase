@@ -16,6 +16,10 @@
 
 ## Tracker
 
+2026-12-16 的 [Clay 界面改造](docs/verification.md#2026-12-16-clay-界面改造)覆盖主站页面、创作者工作区、运营后台、Payload 和 `/learn`。使用[发现与阅读](docs/subsystems.md#发现与阅读)和[验收入口](docs/verification.md#快速检查)复查搜索焦点、图片和运营表单。
+
+2026-12-16 的 [Ubuntu 快照修复](docs/verification.md#2026-12-16-ubuntu-快照修复)解决通用凭据扫描误报和项目快照缺少文档的问题。当前 Clay 工作区已通过 Ubuntu Docker 的构建、集成、HTTP 和浏览器检查。
+
 2026-12-16 的[经验台账与自动守护](docs/verification.md#2026-12-16-经验台账与自动守护)由当前会话负责，范围是经验台账、复盘流程和文档守护测试。上次[文档维护](docs/verification.md#2026-12-16-初始化与目录复查)记录了本地初始化、失败恢复和目录行为，[重建维护入口](docs/verification.md#2026-12-16-重建维护入口)保留了会员笔记回归测试的依据。未提供外部任务编号。
 
 接手示例。要改会员笔记时，从入口进入[写入接口](docs/subsystems.md#写入接口)，查看 `createNote` 和 `readNote`。按[会员笔记反例](docs/verification.md#会员笔记反例)找到测试，再对照上次记录。修改前后都检查回执和存储值。
@@ -26,7 +30,7 @@
 
 2026-12-16 接手时，`main` 在 `feab339`，比本地记录的 `origin/main` 多 4 次提交，暂存区为空。下次先用 `git status --short --branch` 核实现场。
 
-- 当前 `main` 包含 `ba485d8` 和其后的部署修复，已推送到 `origin/main`。工作区干净。
+- 本次界面改造基于 `main` 的 `87fbb3e`。工作区同时包含接手时未提交的「我的知识库」「创作者」术语调整和本次 Clay 改动。
 - 2026-12-16 已运行 `pnpm deploy` 发布 Worker，版本编号 `eab3ee7f-55eb-449d-ad38-be8d559eedfb`。构建只开一个页面数据 worker，避免多个 worker 争用本地 D1，见[部署记录](docs/verification.md#2026-12-16-部署与单-worker-构建)。
 - `tmp/` 下还有早先会话留下的 `doc-seed-*` 副本和日志，归属未确认前保留。
 - 本次没有启动常驻服务或安排定时任务。复查时使用当前工作区，单独检出 `feab339` 会缺少新路由、新测试和维护测试。
