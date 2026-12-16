@@ -175,6 +175,16 @@ describe('maintenance documentation', () => {
     expect(entry).toMatch(/清理[^。\n]*tmp\//)
   })
 
+  it('checks the stable Ubuntu host alias and key before transferring a snapshot', () => {
+    const script = read('scripts/wf-ubuntu.sh')
+    expect(script).toContain('hostname wf-ubuntu-node')
+    expect(script).toContain('hostkeyalias wf-ubuntu-node')
+    expect(script).toContain('hostkeyalgorithms ssh-ed25519')
+    expect(script).toContain('StrictHostKeyChecking=yes')
+    expect(script.indexOf("remote 'whoami && hostname'")).toBeGreaterThan(script.indexOf('hostkeyalias wf-ubuntu-node'))
+    expect(script.indexOf('/usr/bin/scp')).toBeGreaterThan(script.indexOf("remote 'whoami && hostname'"))
+  })
+
   it('keeps the production build on one worker for the local D1 file', () => {
     const config = read('next.config.ts')
     expect(config).toMatch(/experimental:\s*\{[^}]*\bcpus:\s*1\b[^}]*\}/s)

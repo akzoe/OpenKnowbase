@@ -64,7 +64,7 @@ export async function readerOrders(buyer: number, page: number, status?: Order['
       paidAt: order.paidAt,
       updatedAt: order.updatedAt,
       baseId: Number(order.base),
-      canContinuePay: order.status === 'pending' && available.get(Number(order.base)) === order.version,
+      canContinuePay: order.status === 'pending' && order.provider !== 'stripe' && available.get(Number(order.base)) === order.version,
     })),
     pagination: {
       page,

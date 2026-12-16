@@ -2,10 +2,16 @@ import 'server-only'
 import { cms } from '@/lib/cms'
 import { resolveGuestBuyer } from '@/lib/guest'
 import { phoneEmail } from '@/lib/identity'
+import { siteOrigin } from '@/lib/site-origin'
 
 export const sandboxPhone = '+8613800000099'
-export const sandboxRecoveryEnabled = () =>
-  process.env.OKB_LOCAL === '1' && process.env.OKB_SANDBOX === '1'
+export function sandboxRecoveryEnabled() {
+  const origin = siteOrigin()
+  return (!process.env.OKB_ENV || process.env.OKB_ENV === 'local') &&
+    process.env.OKB_LOCAL === '1' && process.env.OKB_SANDBOX === '1' &&
+    !!process.versions?.node && !process.versions?.workerd && globalThis.navigator?.userAgent !== 'Cloudflare-Workers' &&
+    !!origin && ['localhost', '127.0.0.1', '[::1]'].includes(new URL(origin).hostname)
+}
 
 // One disposable local reader, one pending challenge. The Payload reset token
 // stays on this process and disappears on restart, expiry or an attempted use.
@@ -13,7 +19,7 @@ const lifetime = 5 * 60 * 1000
 let pending: { id: number; code: string; token: string; expires: number } | undefined
 
 export async function requestSandboxCode(phone: string): Promise<string> {
-  if (!sandboxRecoveryEnabled() || phone !== sandboxPhone) throw new Error('暂不支持短信验证。')
+  if (!sandboxRecoveryEnabled() || phone !== sandboxPhone) throw new Error('演示验证暂不可用。')
   const id = await resolveGuestBuyer(phone)
   const payload = await cms()
   const email = phoneEmail(phone)

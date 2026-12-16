@@ -47,6 +47,16 @@ afterAll(async () => {
 })
 
 describe('media storage through the r2 plugin', () => {
+  it('shares local D1 and R2 when separate bundles load the Payload configuration', async () => {
+    const first = await import('@payload-config')
+    vi.resetModules()
+    const second = await import('@payload-config')
+    expect(second).not.toBe(first)
+    expect(second.d1 === first.d1).toBe(true)
+    expect(second.r2 === first.r2).toBe(true)
+    await second.default
+  })
+
   it('writes the row and the object bytes, then removes both on delete', async () => {
     const doc = await payload.create({
       collection: 'media',

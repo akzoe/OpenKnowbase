@@ -36,6 +36,22 @@ beforeEach(() => {
     CREATE TABLE grants(id, buyer_id, base_id, order_id, starts_at, ends_at, revoked_at, created_at);
     CREATE TABLE reading_history(reader_id, base_id, note_id, opened_at);
     CREATE TABLE audit_events(action);
+    CREATE TABLE payment_ledger(refund_status,retry_count,retry_at,refund_busy_until,channel_scope);
+    CREATE TABLE email_challenges(id);
+    CREATE TABLE email_limits(id);
+    CREATE TABLE email_sandbox_users(id);
+    CREATE TABLE social_identities(id);
+    CREATE TABLE social_flows(id);
+    CREATE TABLE creator_terms(id);
+    CREATE TABLE order_shares(id);
+    CREATE TABLE revenue_entries(id);
+    CREATE TABLE creator_settlements(id);
+    CREATE TABLE reconciliation_runs(id,provider);
+    CREATE TABLE reconciliation_items(id);
+    CREATE TABLE reconciliation_reviews(id);
+    CREATE TABLE order_support(id);
+    CREATE TABLE support_replies(id);
+    CREATE TABLE payment_events(event_id);
     INSERT INTO users VALUES(5, 0);
     INSERT INTO knowledge_bases VALUES(1, 5, 10, 'active', 0, 0, null), (2, 5, 20, 'active', 0, 0, null);
     INSERT INTO product_versions VALUES(10, 1, 'approved', '第一册', 990, 0), (20, 2, 'approved', '第二册', 100, 1200);
@@ -106,7 +122,15 @@ describe('account APIs', () => {
     expect(await live().json()).toEqual({ status: 'alive' })
     expect(database).not.toHaveBeenCalled()
     expect(await (await ready()).json()).toEqual({ status: 'ready' })
-    db.exec('DROP TABLE grants')
+    db.exec('ALTER TABLE reconciliation_runs DROP COLUMN provider')
+    expect((await ready()).status).toBe(503)
+    db.exec('ALTER TABLE reconciliation_runs ADD COLUMN provider; ALTER TABLE payment_ledger DROP COLUMN channel_scope')
+    expect((await ready()).status).toBe(503)
+    db.exec('DROP TABLE payment_ledger')
+    expect((await ready()).status).toBe(503)
+    db.exec('CREATE TABLE payment_ledger(refund_status,retry_count,retry_at,refund_busy_until,channel_scope); DROP TABLE revenue_entries')
+    expect((await ready()).status).toBe(503)
+    db.exec('CREATE TABLE revenue_entries(id); DROP TABLE grants')
     const response = await ready()
     expect(response.status).toBe(503)
     expect(response.headers.get('cache-control')).toBe('no-store')
@@ -166,7 +190,12 @@ describe('account APIs', () => {
     expect(await (await status(request)).json()).toEqual({ status: 'pending' })
     expect(await (await cancel(post(site))).json()).toEqual({ success: true, status: 'CANCELED' })
     expect(cancelOrder).toHaveBeenCalledWith('ref-5')
-    buyerReceipt.mockResolvedValue({ status: 'paid', baseId: 1, startsAt: day(-30), endsAt: null })
+    const missingGrant = { status: 'paid', baseId: 1, startsAt: day(-30), endsAt: null }
+    for (const provider of ['airwallex', 'stripe']) {
+      buyerReceipt.mockResolvedValue({ ...missingGrant, provider })
+      expect((await status(request)).status).toBe(503)
+    }
+    buyerReceipt.mockResolvedValue({ ...missingGrant, provider: 'sandbox' })
     expect(await (await status(request)).json()).toEqual({ status: 'completed', returnTo: '/orders/lookup' })
   })
 })

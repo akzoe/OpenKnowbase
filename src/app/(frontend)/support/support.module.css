@@ -1,0 +1,49 @@
+.shell {
+  max-inline-size: 48rem;
+}
+
+.shell header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.shell h3 {
+  min-inline-size: 0;
+  flex: 1 1 15rem;
+}
+
+.shell :is(button, select, .choice) {
+  min-block-size: 3rem;
+}
+
+.choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding-inline-end: 1rem;
+  cursor: pointer;
+}
+
+.details {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  white-space: pre-wrap;
+}
+
+.details time, .details code {
+  font-size: 0.875rem;
+}
+
+.reply {
+  padding: 1rem;
+  border-radius: var(--radius-control);
+  background: var(--blue);
+}
+
+.reply p + p {
+  margin-block-start: 0.5rem;
+}

@@ -1,3 +1,4 @@
+import { reportTransactionFailure } from '@/lib/transaction-log'
 import { revalidatePath } from 'next/cache'
 import { buyerReceipt, cancelOrder, OrderError } from '@/lib/commerce'
 import { sameOrigin } from '@/lib/site-origin'
@@ -19,6 +20,7 @@ export async function POST(request: Request) {
     revalidatePath('/payment/qr')
     return orderResponse({ success: true, status: 'CANCELED' })
   } catch (error) {
+    reportTransactionFailure('cancel', reference)
     return orderResponse({ error: '订单当前无法取消' }, error instanceof OrderError ? 409 : 500)
   }
 }

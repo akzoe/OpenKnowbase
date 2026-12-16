@@ -2,30 +2,45 @@
 
 import Link from 'next/link'
 import { useActionState, useEffect, useRef, useState } from 'react'
-import { closeAccount, login, lookupOrders, recover, saveProfile, type AuthState } from '@/lib/auth-actions'
+import { bindEmail, closeAccount, login, lookupOrders, recover, saveProfile, type AuthState } from '@/lib/auth-actions'
 import { beijingTime, price } from '../account/format'
+import { legalVersion } from '../legal/version'
+import { registerReader } from '../login/register'
 import styles from './identity.module.css'
 
-function Feedback({ state }: { state: AuthState }) {
+function Feedback({ state, id }: { state: AuthState; id?: string }) {
   const error = useRef<HTMLParagraphElement>(null)
   useEffect(() => { if (state.error) error.current?.focus() }, [state])
   if (state.error) {
-    return <p className="error" role="alert" ref={error} tabIndex={-1}>{state.error}</p>
+    return <p id={id} className="error" role="alert" ref={error} tabIndex={-1}>{state.error}</p>
   }
   return state.saved ? <p className="notice" role="status">资料已保存。</p> : null
 }
 
-function Phone({ initial = '' }: { initial?: string }) {
+function Phone({ initial = '', locked = false }: { initial?: string; locked?: boolean }) {
   const [phone, setPhone] = useState(initial)
   return (
     <div className="field">
       <label htmlFor="phone">手机号</label>
       <input
         id="phone" name="phone" type="tel" inputMode="tel" autoComplete="username"
-        value={phone} onChange={(event) => setPhone(event.target.value)}
+        value={phone} readOnly={locked && !!phone} onChange={(event) => setPhone(event.target.value)}
         autoCapitalize="none" autoCorrect="off" spellCheck={false} enterKeyHint="next"
         placeholder="输入中国大陆手机号" maxLength={32} required
       />
+    </div>
+  )
+}
+
+function Email({ locked = false }: { locked?: boolean }) {
+  const [email, setEmail] = useState('')
+  return (
+    <div className="field">
+      <label htmlFor="email">邮箱</label>
+      <input id="email" name="email" type="email" inputMode="email" autoComplete="username"
+        value={email} readOnly={locked} onChange={(event) => setEmail(event.target.value)}
+        autoCapitalize="none" autoCorrect="off" spellCheck={false} enterKeyHint="next"
+        placeholder="输入邮箱地址" maxLength={254} required />
     </div>
   )
 }
@@ -48,7 +63,7 @@ function Password({ setup = false }: { setup?: boolean }) {
           {visible ? '隐藏' : '显示'}
         </button>
       </div>
-      {setup && <small id="password-hint" className="muted">8 至 128 个字符，请勿使用真实账户密码。</small>}
+      {setup && <small id="password-hint" className="muted">8 至 128 个字符，请勿与其他账户共用密码。</small>}
     </div>
   )
 }
@@ -70,16 +85,18 @@ function Consent() {
   )
 }
 
-export function LoginForm({ returnTo }: { returnTo: string }) {
+export function LoginForm({ returnTo, legacy }: { returnTo: string; legacy: boolean }) {
   const [state, action, pending] = useActionState(login, {})
   return (
     <form className="stack" aria-labelledby="auth-heading" action={action}>
       <input type="hidden" name="returnTo" value={returnTo} />
-      <Phone />
+      {legacy ? <Phone /> : <Email />}
       <Password />
       <Consent />
       <Feedback state={state} />
-      <button type="submit" className="btn primary" disabled={pending}>{pending ? '登录中…' : '登录'}</button>
+      <button type="submit" className="btn primary" disabled={pending}>
+        {pending ? '登录中…' : '登录'}
+      </button>
     </form>
   )
 }
@@ -113,36 +130,48 @@ export function LookupForm() {
   )
 }
 
-export function RecoveryForm({ returnTo, phone }: { returnTo: string; phone: string }) {
-  const [state, action, pending] = useActionState(recover, {})
+export function VerificationForm({ returnTo, purpose, sandbox, phone = '' }: {
+  returnTo: string; purpose: 'register' | 'recover' | 'bind'; sandbox: boolean; phone?: string
+}) {
+  const binding = purpose === 'bind'
+  const register = purpose === 'register'
+  const [state, action, pending] = useActionState(binding ? bindEmail : register ? registerReader : recover, {})
+  const verifying = !!state.challenge
+  const codeInput = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    if (state.challenge && !state.error) codeInput.current?.focus()
+  }, [state])
+  const submit = verifying ? (binding ? '确认绑定' : register ? '注册并登录' : '设置新密码并登录')
+    : (sandbox ? '获取模拟验证码' : '获取邮箱验证码')
   return (
-    <form className="stack" aria-labelledby="auth-heading" action={action}>
+    <form className="stack" aria-labelledby={binding ? 'bind-heading' : 'auth-heading'} action={action}
+      aria-describedby={state.error ? 'verification-error' : undefined}>
       <input type="hidden" name="returnTo" value={returnTo} />
-      <input type="hidden" name="step" value={state.previewCode ? 'verify' : 'request'} />
-      {state.previewCode ? (
+      {register && <input type="hidden" name="legalVersion" value={legalVersion} />}
+      <input type="hidden" name="step" value={verifying ? 'verify' : 'request'} />
+      {phone ? <Phone initial={phone} locked={verifying || pending} /> : <Email locked={verifying || pending} />}
+      {verifying && (
         <>
+          <input type="hidden" name="challenge" value={state.challenge} />
           <p className="notice" role="status" id="code-hint">
-            模拟验证码 <strong>{state.previewCode}</strong>，5 分钟内有效，仅可使用一次。
+            {state.previewCode ? <>模拟验证码 <strong>{state.previewCode}</strong></>
+              : sandbox ? '请输入刚才的模拟验证码' : '请输入邮件中的 6 位验证码'}，5 分钟内有效，仅可使用一次。
           </p>
           <div className="field">
             <label htmlFor="code">验证码</label>
-            <input id="code" name="code" type="text" inputMode="numeric" autoComplete="one-time-code"
+            <input ref={codeInput} id="code" name="code" type="text" inputMode="numeric" autoComplete="one-time-code"
               aria-describedby="code-hint" pattern="[0-9]{6}" maxLength={6} required />
           </div>
-          <Password setup />
-        </>
-      ) : (
-        <>
-          <Phone initial={phone} />
-          <Consent />
+          {!binding && <Password setup />}
         </>
       )}
-      <Feedback state={state} />
+      {verifying ? <input type="hidden" name="consent" value="on" /> : <Consent />}
+      <Feedback state={state} id="verification-error" />
       <button type="submit" className="btn primary" disabled={pending}>
-        {pending ? '处理中…' : state.previewCode ? '设置新密码并登录' : '获取模拟验证码'}
+        {pending ? '处理中…' : submit}
       </button>
-      {state.previewCode && <button type="submit" name="restart" value="yes" formNoValidate
-        className="btn secondary" disabled={pending}>返回验证手机号</button>}
+      {verifying && <button type="submit" name="restart" value="yes" formNoValidate
+        className="btn secondary" disabled={pending}>返回修改或重新获取验证码</button>}
     </form>
   )
 }
@@ -156,6 +185,7 @@ export function DeleteAccount() {
       <summary>注销账户<span className="disclosure-icon" aria-hidden="true" /></summary>
       <form className="stack" action={action} aria-label="注销账户">
         <p className="error">注销后将清除个人资料并退出所有设备，无法再访问已订阅的知识库和原有订单。交易记录将按规定保留。此操作无法撤销。</p>
+        <p>请用当前密码确认。用 Google 或 Apple 登录且还没有密码的读者，请先退出并用登录邮箱找回密码。</p>
         <Password />
         <div className={styles.consent}>
           <input type="checkbox" name="confirm" id="confirm" required />

@@ -22,6 +22,23 @@ export async function fillPrivate(field: Locator, value: string) {
   }
 }
 
+export async function verifyEmail(device: Page, email: string, password: string | null, action: string) {
+  const main = device.getByRole('main')
+  const send = main.getByRole('button', { name: '获取模拟验证码' })
+  await expect(send).toBeVisible()
+  const form = main.locator('form').filter({ has: device.getByRole('button', { name: '获取模拟验证码' }) })
+  await fillPrivate(form.getByLabel('邮箱', { exact: true }), email)
+  await form.getByRole('checkbox').check()
+  await send.click()
+  await expect(main.locator('#code-hint strong').or(main.getByRole('alert'))).toBeVisible()
+  await expect(main.getByRole('alert')).toHaveCount(0)
+  const code = await main.locator('#code-hint strong').innerText()
+  if (!/^\d{6}$/.test(code)) throw new Error('Invalid preview code')
+  await fillPrivate(main.getByLabel('验证码', { exact: true }), code)
+  if (password) await fillPrivate(main.getByLabel('新密码', { exact: true }), password)
+  await main.getByRole('button', { name: action, exact: true }).click()
+}
+
 export async function phoneLogin(page: Page, phone: string, passphrase: string) {
   requireSandbox()
   if (!passphrase) {
@@ -30,8 +47,16 @@ export async function phoneLogin(page: Page, phone: string, passphrase: string) 
     )
   }
 
-  const form = page.getByRole('main')
-  await form.getByLabel('手机号', { exact: true }).fill(phone)
+  if (new URL(page.url()).searchParams.get('mode') !== 'phone') {
+    await page.getByRole('link', { name: '手机号登录', exact: true }).click()
+  }
+  await loginWithPassword(page, '手机号', phone, passphrase)
+}
+
+export async function loginWithPassword(page: Page, label: '手机号' | '邮箱', value: string, passphrase: string) {
+  requireSandbox()
+  const form = page.getByRole('main').locator('form').filter({ has: page.getByLabel('密码', { exact: true }) })
+  await fillPrivate(form.getByLabel(label, { exact: true }), value)
   await fillPrivate(form.getByLabel('密码', { exact: true }), passphrase)
   await form.getByRole('checkbox').check()
   await form.getByRole('button', { name: '登录', exact: true }).click()
@@ -42,7 +67,7 @@ export async function signIn(page: Page, role: keyof typeof phones) {
 }
 
 export async function login(page: Page, role: keyof typeof phones, returnTo = '/account/library') {
-  await page.goto(`/login?returnTo=${encodeURIComponent(returnTo)}`)
+  await page.goto(`/login?mode=phone&returnTo=${encodeURIComponent(returnTo)}`)
   await signIn(page, role)
   await expect(page).toHaveURL((url) => url.pathname === returnTo)
 }

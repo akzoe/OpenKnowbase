@@ -4,16 +4,6 @@ import styles from './payment.module.css'
 
 export type Query = Record<string, string | string[] | undefined>
 
-export function notePath(input: unknown) {
-  return typeof input === 'string' && /^\/kb-note\/[1-9]\d{0,14}$/.test(input) ? input : ''
-}
-
-export function paymentUrl(step: 'qr' | 'success', reference: string, returnTo: string) {
-  const query = new URLSearchParams({ order: reference })
-  if (notePath(returnTo)) query.set('returnTo', returnTo)
-  return `/payment/${step}?${query}`
-}
-
 export const money = (fen: number) => `¥${(fen / 100).toFixed(2)}`
 
 export function localDate(date: string) {
@@ -48,11 +38,14 @@ export function OrderFrame({ step, title, children }: {
   )
 }
 
-export function Unavailable() {
+export function Unavailable({ loginTo, retry }: { loginTo?: string; retry?: string }) {
   return (
     <OrderFrame step={0} title="暂时无法查看订单">
-      <p>请在下单时使用的浏览器中打开，或登录购买账户查看订单。</p>
+      <p>{retry ? '暂时无法核对订单和阅读权限。请勿重复付款，稍后重新查询。'
+        : '请在下单时使用的浏览器中打开，或登录购买账户查看订单。'}</p>
       <div className="row">
+        {retry && <a className="btn primary" href={retry}>重新查询</a>}
+        {loginTo && <Link className="btn primary" href={`/login?returnTo=${encodeURIComponent(loginTo)}`}>登录</Link>}
         <Link className="btn" href="/orders/lookup">查询订单</Link>
         <Link className="btn secondary" href="/account/orders">我的订单</Link>
       </div>

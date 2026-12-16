@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { legalVersion } from '@/app/(frontend)/legal/version'
 import { GET } from '@/app/(frontend)/api/v1/creator/dashboard/route'
 import { cms, database } from '@/lib/cms'
 import {
@@ -83,10 +84,18 @@ describe.skipIf(process.env.OKB_LOCAL !== '1')('creator workflow on migrated D1'
   it('keeps reader applications separate from creator privileges', async () => {
     actor = reader
     await expect(createBase(product)).rejects.toThrow('forbidden')
-    await expect(requestCreator('测试', 'login', '测试简介')).rejects.toThrow('用户名')
-    await requestCreator('测试', `writer_test_${reader.id}`, '测试简介')
+    await expect(requestCreator('测试', 'login', '测试简介', 1)).rejects.toThrow('用户名')
+    const submit = (id: number) => requestCreator('测试', `writer_test_${reader.id}`, '测试简介', id)
+    await expect(submit(1)).rejects.toThrow('邀请')
+    const created = await db.prepare(`INSERT INTO creator_terms(creator_id,actor_id,share_bps,reason)
+      VALUES (?,?,8000,'测试邀请')`).bind(reader.id, admin.id).run()
+    await expect(submit(created.meta.last_row_id + 1)).rejects.toThrow('邀请')
+    await submit(created.meta.last_row_id)
     const result = await db.prepare('SELECT role, creator_requested FROM users WHERE id = ?').bind(reader.id).first()
     expect(result).toEqual({ role: 'reader', creator_requested: 1 })
+    const accepted = await db.prepare("SELECT reason FROM audit_events WHERE action='creator.requested' AND actor_id=? ORDER BY id DESC LIMIT 1")
+      .bind(reader.id).first('reason')
+    expect(accepted).toBe(`邀请 #${created.meta.last_row_id} · 创作者协议 ${legalVersion}`)
   })
 
   it('preserves version facts, rejects stale forms and separates approval from sale', async () => {

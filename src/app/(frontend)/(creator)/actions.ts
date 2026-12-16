@@ -7,7 +7,7 @@ import {
 } from '@/lib/creator'
 
 export type Command =
-  | { type: 'apply' }
+  | { type: 'apply'; invitation: number }
   | { type: 'create' }
   | { type: 'product'; id: number; updatedAt: string }
   | { type: 'sale'; id: number; version: number; status: 'active' | 'stopped' }
@@ -24,7 +24,7 @@ async function run(command: Command, data: FormData) {
   switch (command.type) {
     case 'apply':
       if (value('agree') !== 'yes') throw new CreatorError('请先阅读并同意创作者协议。')
-      await requestCreator(value('displayName'), value('username'), value('bio'))
+      await requestCreator(value('displayName'), value('username'), value('bio'), command.invitation)
       revalidatePath('/admin/users')
       return '/creator-onboarding'
     case 'create':

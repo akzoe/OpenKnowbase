@@ -22,6 +22,16 @@ pnpm exec tsc --noEmit --incremental false
 pnpm run test:e2e tests/e2e/frontend.e2e.spec.ts tests/e2e/governance.e2e.spec.ts
 ```
 
+交易变更还需核对[收款与退款操作手册](payments.md)。在已迁移并初始化的隔离副本中运行下列检查。媒体测试会写入 D1 和 R2。交易流程使用替代渠道响应和可丢弃的读者及订单。
+
+```sh
+pnpm run test:int tests/int/commerce.int.spec.ts tests/int/airwallex.int.spec.ts tests/int/payment-pages.int.spec.ts tests/int/admin.int.spec.ts tests/int/account.int.spec.ts
+pnpm run test:int tests/int/social.int.spec.ts tests/int/legal.int.spec.ts
+OKB_LOCAL=1 pnpm run test:int tests/int/media.int.spec.ts -t 'shares local D1 and R2'
+pnpm run test:int tests/int/pilot-acceptance.int.spec.ts tests/int/earnings.int.spec.ts tests/int/operations.int.spec.ts tests/int/phone.int.spec.ts tests/int/reconciliation.int.spec.ts tests/int/support.int.spec.ts
+pnpm run test:e2e tests/e2e/buyer-journey.e2e.spec.ts tests/e2e/commerce.e2e.spec.ts tests/e2e/phone.e2e.spec.ts tests/e2e/admin.e2e.spec.ts
+```
+
 ## 扩大检查范围
 
 本机想多测一些业务逻辑，又要避开持久的本地 D1 和 R2 数据时，运行以下命令。当前套件使用模拟对象、内存 SQLite 或不持久化的本地绑定。新增测试后先检查其数据来源。
@@ -38,7 +48,7 @@ pnpm run test:int --exclude tests/int/creator.int.spec.ts --exclude tests/int/me
 - `bash scripts/wf-ubuntu.sh ci` 继续构建和启动 Next.js，等待就绪，执行 [HTTP 检查](../scripts/verify-preview.mjs)和 [Playwright 浏览器测试](../playwright.config.ts)。单独运行 `pnpm test` 时，先启动已初始化的服务，准备可用的 Chromium，让 `PLAYWRIGHT_BASE_URL` 与站点地址一致。运行测试的终端也要设置 `OKB_LOCAL=1`、`OKB_SANDBOX=1` 和初始化时的 `OKB_SEED_PASSWORD`，供[登录步骤](../tests/helpers/login.ts)使用。浏览器测试会改订单等数据。
 - `bash scripts/wf-ubuntu.sh worker` 另走 [Worker 检查](../scripts/wf-worker.sh)，用 OpenNext 打包，在本地 Worker 中检查登录、文件、阅读和重启。模拟支付关闭，阅读授权由脚本写入测试库。此命令跳过上面的静态检查和集成套件。
 
-[容器脚本](../scripts/wf-run.sh)准备依赖时可联网，以上三种模式的应用容器断开外网。[执行脚本](../scripts/wf-check.sh)定义具体顺序。`pnpm deploy` 会先迁移远程库再发布应用，[发布脚本](../scripts/release-cloudflare.sh)也会改远端。日常验收无需发布。
+[容器脚本](../scripts/wf-run.sh)准备依赖时可联网，以上三种模式的应用容器断开外网。[执行脚本](../scripts/wf-check.sh)定义具体顺序。`pnpm deploy` 先执行[生产准入检查](operations.md#版本准入与回滚)，通过后会迁移远程库再发布应用，[发布脚本](../scripts/release-cloudflare.sh)也会改远端。日常验收无需发布。
 
 ## 失败恢复
 
@@ -90,6 +100,12 @@ pnpm run test:int --exclude tests/int/creator.int.spec.ts --exclude tests/int/me
 | L6 | 2026-12-16 | 构建事故 | `pnpm deploy` 的 Next.js 构建收集页面数据时默认开 9 个 worker，多个 workerd 同时打开本地 D1 文件，报 `SQLITE_BUSY`，应用未上传。 | 在 [Next.js 配置](../next.config.ts)把 `experimental.cpus` 设为 1，让构建只开一个页面数据 worker。 | `tests/int/maintenance.int.spec.ts`「keeps the production build on one worker for the local D1 file」 | 构建不再在页面数据阶段访问共享的本地 D1 文件时移除。 | [部署记录](#2026-12-16-部署与单-worker-构建) |
 | L7 | 2026-12-16 | 无障碍回归 | 运营操作用 CSS 文本画展开符号，符号进入表单的可访问名称。把符号改为隐藏的文本节点后，精确文字匹配仍会包含它。 | 保留原生展开控件，用空元素绘制装饰图标，避免改变标题文字和表单名称。 | `tests/e2e/governance.e2e.spec.ts`「强制停售保留已购阅读权，解除停售后由创作者开售，阅读限制可独立恢复」 | 替换运营操作控件时，在新入口保留展开与表单名称检查。 | [浏览器检查](#快速检查) |
 | L8 | 2026-12-16 | 验收输入缺口 | Ubuntu 项目快照遗漏维护测试读取的 Markdown。 | 在项目上传清单中加入四个根目录文档及 `docs/` 中的 Markdown。 | `tests/int/maintenance.int.spec.ts`「resolves local documentation links and anchors」 | 文档测试迁移后，按其实际输入调整快照清单。 | [Ubuntu 快照修复](#2026-12-16-ubuntu-快照修复) |
+| L9 | 2026-12-17 | 检查缺口 | 原退款测试覆盖成功和重复操作，未验证撤权写入失败时会不会留下已退款的订单。 | 在隔离 D1 中让撤权失败，检查原授权仍有效、退款停在处理中，再恢复并对账。 | `tests/int/commerce.int.spec.ts`「rolls back failed revocation and blocks a stale direct refund during review」 | 退款不再和授权共用数据库事务时，用等效的中断恢复测试替换。 | [本次验收](#2026-12-17-试读购买与审核退款) |
+| L10 | 2026-12-17 | 交易漏报 | 异步失败后人工查单仍未付，旧逻辑清除异常，未满 30 分钟的订单从队列消失。 | 未确认终态时保留问题和人工核对入口，停止自动重试。最终确认已付后只授权一次。 | `tests/int/pilot-acceptance.int.spec.ts`「keeps an asynchronous failure visible until a final channel result is known」 | 渠道状态模型或队列替换时带入失败、迟到通知和人工查单测试。 | [试运营验收](pilot-acceptance.md) |
+| L11 | 2026-12-17 | 结算误报 | D1 把触发器追加的审计也计入写入数。邀请和结算成功时返回 2，原判断只接受 1。内存 SQLite 没有暴露差异。 | 单目标写入按变更数大于零判断。用完整迁移和一次性 D1 验证并发登记只能成功一次。 | `tests/int/earnings.int.spec.ts`「拦截测试环境、退款中、重复凭证、并发登记及过期余额」 | 更换驱动或审计方式时保留写入结果和重复操作检查。 | [邀请制试运营](#2026-12-17-邀请制试运营) |
+| L12 | 2026-12-17 | 测试不稳定 | 切换注册和找回页面时，旧表单也有手机号输入框。填错表单会等不到验证码。进入验证码步骤后，同意框已隐藏。 | 统一使用[验证步骤](../tests/helpers/login.ts)，先等发送按钮，再在对应表单填邮箱。只在请求时勾选。 | `tests/e2e/phone.e2e.spec.ts`「新读者模拟邮箱验证后换机找回原账户，旧设备须用新密码登录」 | 验证流程变化时更新两个浏览器用例共用的步骤。 | [邀请制试运营](#2026-12-17-邀请制试运营) |
+| L13 | 2026-12-17 | 验收中断 | 验收脚本固定局域网地址。主机切换稳定别名后，脚本在传输前退出。 | 按当前环境核对主机别名、密钥算法和远端身份。 | `tests/int/maintenance.int.spec.ts`「checks the stable Ubuntu host alias and key before transferring a snapshot」 | 执行主机或传输方式变化时复查。 | [渠道切换](#2026-12-17-登录和支付渠道切换) |
+| L14 | 2026-12-17 | 预览中断 | 浏览器测试读者订单时本地 SQLite 报锁冲突。多个路由包可重复初始化同一个库的代理。 | 在 Node 进程内共享本地 Wrangler 代理。远程迁移与原生 Worker 单独取绑定。 | `tests/int/media.int.spec.ts`「shares local D1 and R2 when separate bundles load the Payload configuration」 | 替换本地存储时用隔离订单验证跨路由读写。 | [渠道切换](#2026-12-17-登录和支付渠道切换) |
 
 ## 复盘与更新
 
@@ -102,6 +118,35 @@ pnpm run test:int --exclude tests/int/creator.int.spec.ts --exclude tests/int/me
 5. 按[验收与恢复](#验收与恢复)在[维护记录](#维护记录)写下改动、命令、实际受测内容和未覆盖项。重复处理同一事件时，台账和记录保持原内容。
 
 ## 维护记录
+
+### 2026-12-17 登录和支付渠道切换
+
+首轮 Ubuntu 脚本因固定局域网地址与现行 SSH 配置不符而在传输前停止。改用已核验的稳定别名后，检测到并行迁移期间旧支付路由仍在引用已移除的处理函数。移除旧路由后，347 项测试通过，2 项失败。账户用例没有指明模拟渠道，文档还有四处旧链接。补齐渠道并新增真实订单缺少授权时返回 503 的断言，更新链接。
+
+再次验收时 357 项集成测试和 57 项 HTTP 请求通过，浏览器 17 项通过。读者购买流程遇到本地 D1 锁冲突。使用 L14 的修复和新建的隔离数据库重跑，不对原付款流程做自动重试。
+
+- 在 `ef092fc` 加工作区改动上，`bash scripts/wf-ubuntu.sh ci` 与 `bash scripts/wf-ubuntu.sh worker` 均退出 0。两次上传的快照 SHA-256 相同，为 `a71d128537a5211e90bd9a96eb7714fbbad06520c29b884a91a0d68acaf19590`。镜像 `local/openknowbase:d0ac69b43adf0dcb0b61`。工作目录分别为 `/home/wf-ubuntu/openknowbase-20261214/run.mju4wWPy` 和 `/home/wf-ubuntu/openknowbase-20261214/run.d3cvj9RE`。
+- 复查应用、脚本与测试使用 `git ls-files -z -co --exclude-standard src public tests scripts | xargs -0 git hash-object | shasum -a 256`，结果为 `15181bc05817e8c4548903b20bfc5d5a02f2dc26fb4b30f44b95aa84cb29820f`。验收后只补文档记录。
+- 迁移、初始化、类型检查、生产构建、27 个文件共 358 项集成测试、57 项 HTTP 检查及 18 条 Chromium 流程通过。复查邮箱注册、购买、换机找回、续读、售后、审核退款、撤权和收益冲销。旧号绑定用隔离测试，第三方授权与商户响应使用替代数据。
+- Worker 用一次性数据库注入阅读授权和绑定后的邮箱。核对邮箱和旧手机号登录均能读原订阅，另验媒体权限、访客限制和重启。未通过此步骤发送邮件或实付。断网环境下 Wrangler 获取 `Request.cf` 报 `EAI_AGAIN`，使用默认值。ESLint 零错误，初始迁移有四个既有未使用参数警告。构建报告警告。
+- 未发送真实邮件，未操作线上身份提供商、商户、资金或生产数据，未部署或设置定时器。新版本按[现场清单](pilot-acceptance.md)验收。[云资源清单](launch.md)区分已确认缺失、已存在和待核实的配置。
+
+### 2026-12-17 邀请制试运营
+
+- 在 `ef092fc` 和已有交易改动上继续工作。基线 39 项通过。新增手机验证、补偿、渠道对账、工单、收益五组迁移。独立验收复现异步失败漏报，修复及守护见 L10。新增[旧订单检查](../tests/int/pilot-acceptance.int.spec.ts)，缺少分成快照时不发起 Stripe 收款。
+- 首轮 284 项集成和 57 项 HTTP 检查通过。浏览器购买流程切换注册方式后，等待验证码超时。调整为先等待模拟短信表单可用，再填手机号。第二轮类型检查发现发布脚本测试的子进程缺少环境字段，补上测试环境和一次性值。用 [运维测试](../tests/int/operations.int.spec.ts)验证缺少证据时的退出码。生产入口不会因查询部署失败而自动换掉账户签名密钥。
+- 后续浏览器检查定位到验证码提交时重复等待已隐藏的同意框，修复见 L12。另用非持久 D1 复现 L11。按 75% 分成，990 分订单入账 743 分，并发登记一笔，退款后余额为负 743 分。将[收益测试](../tests/int/earnings.int.spec.ts)切换到实际 D1 绑定后，三项通过。
+- 最终应用以 `git ls-files -z -co --exclude-standard src public tests scripts | xargs -0 git hash-object | shasum -a 256` 核对。两次运行前和结束时均为 `f8641cf5eac0c3f9495f096bff895bb3f1dd6635d03a08d37ec8f2b2ada5a086`。运行后仅补验收文档。两份 Ubuntu 快照包含项目文档和配置。
+- `bash scripts/wf-ubuntu.sh ci` 退出 0。快照 SHA-256 为 `ca927e85a115f93b72aec4f8a33aaa8ba38b9e38109c42bd64a8fe0af468ff58`，工作目录为 `/home/wf-ubuntu/openknowbase-20261214/run.XDVBqVLs`。迁移、初始化、类型检查、25 个文件 297 项集成测试、生产构建、57 项 HTTP 检查及 18 条 Chromium 流程通过。ESLint 为 0 错误，初始迁移文件仍有 4 个未使用参数警告。构建提示有警告。浏览器验证了邀请审核、换机找回和旧会话失效、续读、退款审核、售后办结以及创作者收益冲销。使用模拟短信和模拟付款。独立交易测试使用替代渠道响应。
+- `bash scripts/wf-ubuntu.sh worker` 退出 0。快照 SHA-256 为 `d179b69a6c89ddb5618ce89d1ed96c004e47d250a460eec5a1583629f181b65f`，工作目录为 `/home/wf-ubuntu/openknowbase-20261214/run.yHJoRxYo`。OpenNext 打包、本地 Worker 就绪、登录、媒体权限、阅读权限和重启复查通过。容器断网，Wrangler 获取 `Request.cf` 时出现 `EAI_AGAIN`，使用默认占位数据。测试授权直接写入临时库。另由运维测试在一次性 D1 和 R2 上验证简化的导出、恢复和副本撤权。
+- [现场清单](pilot-acceptance.md)记录真实短信和资金验收边界。未执行云端迁移、发布、真实短信、真实商户操作或外部调度。
+
+### 2026-12-17 试读购买与审核退款
+
+- 基于本地 `main` 的 `ef092fc`。改动前，交易、账户和阅读三个文件 49 项通过。新增[交易迁移](../src/migrations/20261216_160000_transactions.ts)后，旧测试库缺表，就绪检查返回 503。同步建表并保留缺表反例。首轮 Ubuntu 检查发现后台操作测试仍用旧交易接口，补齐服务替身和审核、对账分流断言。
+- 在隔离 D1 使用实际迁移、实际 Stripe 适配器和替代的网络响应，核对人民币分、签名、重复通知、三天后的续读数据及退款结果。另测金额和流水不符、退款超时、过期审核表单、权限回滚与重试。详见[交易测试](../tests/int/commerce.int.spec.ts)和原 Stripe 适配器测试（现已替换为 [Airwallex 测试](../tests/int/airwallex.int.spec.ts)）。
+- `bash scripts/wf-ubuntu.sh ci` 快照 SHA-256 为 `1ede3e37c89016fb71a9c3880bf64b923549e47090decc41f21fb200aae2727c`，工作目录为 `/home/wf-ubuntu/openknowbase-20261214/run.FhbsPjjT`。迁移、初始化、类型检查及 19 个文件 219 项集成测试通过。ESLint 为 0 错误、4 个既有警告。生产构建、57 项 HTTP 检查、16 条 Chromium 流程通过，退出 0。[新读者流程](../tests/e2e/buyer-journey.e2e.spec.ts)在第二个空白浏览器环境登录，并检查退款后两个环境都无法再获取会员正文。未操作真实商户、部署或执行生产迁移。
+- 补充服务端脱敏日志和[支付页异常断言](../tests/int/payment-pages.int.spec.ts)后，再次运行 `bash scripts/wf-ubuntu.sh ci`，退出 0。最终应用快照 SHA-256 为 `a7984b7c9a0e818b317df12f0150692c031139bec3ab47ce84c488bc309e1f49`，工作目录为 `/home/wf-ubuntu/openknowbase-20261214/run.3sYe17oi`。生产构建、219 项集成测试、57 项 HTTP 检查和 16 条 Chromium 流程通过。ESLint 仍有 4 个既有警告，构建提示有警告。运行前后 `git ls-files -z -co --exclude-standard src public tests scripts | xargs -0 git hash-object | shasum -a 256` 均为 `ce89f1860141e65d22eb14f32113f5dd34eca6e0c7c499bdd88a5ecadffa792b`。随后仅更新文档并单独复查维护测试。未运行 Worker 专项检查。
 
 ### 2026-12-16 Ubuntu 快照修复
 

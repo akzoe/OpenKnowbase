@@ -120,6 +120,31 @@ async function deliveryFor(id: number, baseId: number, updatedAt: string, kind: 
   return { content, navigation: listed ? navigation : null }
 }
 
+export async function publicNoteOffer(baseId: number) {
+  const user = await viewer()
+  const grant = user ? await activeGrant(user.id, baseId) : await guestGrant(baseId)
+  if (grant) return null
+
+  const db = await database()
+  const row = await db.prepare(`
+    SELECT n.id, n.title, v.price30, v.price365
+    FROM knowledge_bases b
+    JOIN product_versions v ON v.id = b.effective_version_id AND v.base_id = b.id
+    JOIN users u ON u.id = b.creator_id AND u.disabled = 0 AND u.role = 'creator' AND u.username <> ''
+    JOIN notes n ON n.base_id = b.id
+    WHERE b.id = ? AND b.creator_id <> ? AND b.restricted = 0 AND b.sale_status = 'active'
+      AND b.sale_blocked = 0 AND v.status = 'approved'
+      AND n.status = 'published' AND n.restricted = 0 AND n.audience = 'members'
+    ORDER BY n.position, n.id LIMIT 1
+  `).bind(baseId, user?.id ?? -1).first<{ id: number; title: string; price30: number; price365: number }>()
+  if (!row) return null
+  const offers = [
+    { termDays: 30, amount: row.price30 },
+    { termDays: 365, amount: row.price365 },
+  ].filter(({ amount }) => Number.isSafeInteger(amount) && amount > 0)
+  return offers.length ? { offers, id: row.id, title: row.title } : null
+}
+
 // The only note projection used by the page and the public read endpoint.
 export async function readNote(id: number) {
   const access = await noteAccess(id)

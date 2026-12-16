@@ -107,6 +107,13 @@ export default buildConfig({
 
 // Adapted from https://github.com/opennextjs/opennextjs-cloudflare/blob/d00b3a13e42e65aad76fba41774815726422cc39/packages/cloudflare/src/api/cloudflare-context.ts#L328C36-L328C46
 function getCloudflareContextFromWrangler(): Promise<CloudflareContext> {
+  if (remoteMigration) return createContext()
+  // Next can load this config in multiple bundles. A second local workerd can lock the same SQLite file.
+  const local = globalThis as typeof globalThis & { openKnowbaseLocalContext?: Promise<CloudflareContext> }
+  return local.openKnowbaseLocalContext ??= createContext()
+}
+
+function createContext(): Promise<CloudflareContext> {
   return import(/* webpackIgnore: true */ `${'__wrangler'.replaceAll('_', '')}`).then(
     ({ getPlatformProxy }) =>
       getPlatformProxy({

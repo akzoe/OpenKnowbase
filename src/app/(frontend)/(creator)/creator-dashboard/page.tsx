@@ -11,7 +11,10 @@ export default async function Dashboard() {
   return <>
     <header className={styles.bar}>
       <div><span className="eyebrow">创作者</span><h1>创作工作台</h1></div>
-      <Link href="/kb-create" className="btn primary">创建知识库</Link>
+      <div className="row">
+        <Link href="/creator-earnings" className="btn secondary">我的收益</Link>
+        <Link href="/kb-create" className="btn primary">创建知识库</Link>
+      </div>
     </header>
     <dl className={styles.stats} aria-label="知识库统计">
       <div><dt>全部知识库</dt><dd>{bases.length}</dd></div>

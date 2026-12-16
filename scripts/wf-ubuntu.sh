@@ -9,10 +9,10 @@ case "$mode" in
 esac
 
 options=(-o BatchMode=yes -o PreferredAuthentications=publickey -o ConnectionAttempts=1
-  -o ConnectTimeout=5 -o StrictHostKeyChecking=yes -o ForwardAgent=no)
+  -o ConnectTimeout=16 -o StrictHostKeyChecking=yes -o ForwardAgent=no)
 remote() { /usr/bin/ssh -S none "${options[@]}" wf-ubuntu "$@"; }
-config=$(/usr/bin/ssh -T -G wf-ubuntu | awk '/^(hostname|port|user|identityfile) / {print}')
-if [[ $config != $'user wf-ubuntu\nhostname 192.168.2.56\nport 22\nidentityfile ~/.ssh/wf-ubuntu' ]]; then
+config=$(/usr/bin/ssh -T -G wf-ubuntu | awk '/^(hostname|port|user|identityfile|hostkeyalias|hostkeyalgorithms|proxyusefdpass) / {print}')
+if [[ $config != $'user wf-ubuntu\nhostname wf-ubuntu-node\nport 22\nproxyusefdpass yes\nhostkeyalgorithms ssh-ed25519\nhostkeyalias wf-ubuntu-node\nidentityfile ~/.ssh/wf-ubuntu' ]]; then
   echo 'Unexpected SSH configuration for wf-ubuntu' >&2; exit 1
 fi
 identity=$(remote 'whoami && hostname')

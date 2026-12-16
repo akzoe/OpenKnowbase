@@ -1,8 +1,11 @@
+import { reportTransactionFailure } from '@/lib/transaction-log'
 import { createHmac } from 'node:crypto'
 import { orderResponse } from '@/lib/account-api'
 import { viewer } from '@/lib/auth'
-import { checkoutOffer, createOrder, OrderError, sandboxEnabled } from '@/lib/commerce'
+import { checkoutOffer, createOrder, OrderError } from '@/lib/commerce'
 import { sameOrigin } from '@/lib/site-origin'
+import { paymentProvider } from '../../../payment/receipt'
+import { paymentResponse } from '../orders/payment'
 
 const fields = new Set(['knowledgeBaseId', 'versionId', 'termDays', 'acceptedTerms', 'provider'])
 
@@ -32,7 +35,8 @@ export async function POST(request: Request) {
   if (request.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !== 'application/json') {
     return failure(415, '请使用 JSON 提交订单')
   }
-  if (!sandboxEnabled()) return failure(503, '模拟支付未开放')
+  const provider = paymentProvider()
+  if (!provider) return failure(503, '支付服务未开放')
   const buyer = await viewer()
   if (!buyer) return failure(401, '请先登录')
 
@@ -41,7 +45,7 @@ export async function POST(request: Request) {
   if (!isJsonObject(body) ||
       Object.keys(body).some((field) => !fields.has(field)) ||
       (key !== null && !/^[\w.:-]{1,128}$/.test(key)) ||
-      (body.provider !== undefined && body.provider !== 'sandbox') ||
+      (body.provider !== undefined && body.provider !== provider) ||
       body.acceptedTerms !== true || (body.termDays !== 30 && body.termDays !== 365)) {
     return failure(400, '请确认期限并同意相关协议')
   }
@@ -49,23 +53,22 @@ export async function POST(request: Request) {
   const versionId = positiveId(body.versionId)
   if (!baseId || !versionId) return failure(400, '知识库编号或版本无效')
 
+  let reference: string | undefined
   try {
     const offer = await checkoutOffer(baseId)
     if (!offer || offer.versionId !== versionId) return failure(409, '请重新确认订阅选项')
+    reference = newReference(buyer.id, key)
     const orderNumber = await createOrder({
-      reference: newReference(buyer.id, key),
+      reference,
       buyerId: buyer.id,
       baseId,
       versionId,
       termDays: body.termDays,
       consent: true,
     })
-    return orderResponse({
-      ok: true,
-      checkout: { orderNumber, provider: 'sandbox' },
-      paymentUrl: `/payment/qr?order=${orderNumber}`,
-    }, 201)
+    return paymentResponse(orderNumber, 201)
   } catch (error) {
+    reportTransactionFailure('create', reference)
     return error instanceof OrderError ? failure(409, '请重新确认订单') : failure(500, '暂时无法提交订单')
   }
 }

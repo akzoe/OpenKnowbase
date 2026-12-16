@@ -4,17 +4,26 @@ import { POST as login } from '@/app/(frontend)/api/auth/login/route'
 import { POST as logout } from '@/app/(frontend)/api/auth/logout/route'
 import { DELETE, GET, PATCH } from '@/app/(frontend)/api/v1/account/profile/route'
 import { requireRole, viewer } from '@/lib/auth'
-import { lookupOrders } from '@/lib/auth-actions'
+import { registerReader } from '@/app/(frontend)/login/register'
+import { login as loginReader, lookupOrders } from '@/lib/auth-actions'
 import { resolveGuestBuyer } from '@/lib/guest'
-import { normalizePhone, phoneEmail, safeReturnTo } from '@/lib/identity'
+import { normalizeEmail, normalizePhone, phoneEmail, safeReturnTo } from '@/lib/identity'
+import { signInVerifiedUser } from '@/lib/identity-operations'
 import { requestSandboxCode, resetSandboxPassword, sandboxPhone } from '@/lib/sandbox-recovery'
 
 const { payload, jar, endSession, provenOrders, deleteAvatar } = vi.hoisted(() => ({
   payload: {
     auth: vi.fn(), login: vi.fn(), find: vi.fn(), findByID: vi.fn(), create: vi.fn(),
     update: vi.fn(), forgotPassword: vi.fn(), resetPassword: vi.fn(),
-    collections: { users: { config: { auth: { cookies: { secure: true }, tokenExpiration: 7200 } } } },
-    config: { cookiePrefix: 'app' },
+    collections: { users: { config: {
+      slug: 'users', fields: [], hooks: { beforeLogin: [vi.fn()] },
+      auth: { cookies: { secure: true }, tokenExpiration: 7200, useSessions: true },
+    } } },
+    config: {
+      cookiePrefix: 'app', auth: { jwtOrder: ['Bearer'] },
+      i18n: { fallbackLanguage: 'en', supportedLanguages: { en: { translations: {} } } },
+    },
+    secret: crypto.randomUUID(), db: { updateOne: vi.fn() },
   },
   jar: { set: vi.fn(), delete: vi.fn() },
   endSession: vi.fn(),
@@ -35,7 +44,7 @@ vi.mock('next/headers', () => ({
 }))
 vi.mock('next/navigation', () => ({ redirect: (path: string) => { throw new Error(path) } }))
 
-const site = 'https://reader.example'
+const site = 'http://127.0.0.1:3451'
 const password = crypto.randomUUID()
 const reader = {
   id: 17, collection: 'users', role: 'reader', phone: sandboxPhone,
@@ -52,6 +61,7 @@ function request(body: unknown, origin = site) {
 beforeEach(() => {
   vi.resetAllMocks()
   vi.stubEnv('OKB_SITE_URL', site)
+  vi.stubEnv('PAYLOAD_SECRET', crypto.randomUUID())
   vi.stubEnv('OKB_LOCAL', '1')
   vi.stubEnv('OKB_SANDBOX', '1')
   payload.auth.mockResolvedValue({ user: reader })
@@ -108,6 +118,86 @@ describe('phone login and navigation', () => {
     await expect(requireRole('admin')).rejects.toThrow('/account/library')
     payload.auth.mockResolvedValueOnce({ user: null })
     await expect(requireRole('creator')).rejects.toThrow('/login?returnTo=%2Fcreator-dashboard')
+  })
+})
+
+describe('reader registration and checkout', () => {
+  const checkout = '/checkout/7?termDays=365&returnTo=%2Fkb-note%2F8'
+  function form() {
+    const data = new FormData()
+    data.set('phone', '138 0000 0099')
+    data.set('password', password)
+    data.set('consent', 'on')
+    data.set('returnTo', checkout)
+    return data
+  }
+
+  beforeEach(() => {
+    payload.auth.mockResolvedValue({ user: null })
+    payload.create.mockResolvedValue(reader)
+  })
+
+  it('keeps phone login and the checkout target but rejects unverified phone registration', async () => {
+    const data = form()
+    data.set('role', 'admin')
+    expect((await registerReader({}, data)).error).toBeTruthy()
+    expect(payload.create).not.toHaveBeenCalled()
+    await expect(loginReader({}, data)).rejects.toThrow(checkout)
+    expect(jar.set).toHaveBeenCalledOnce()
+    data.set('returnTo', 'https://other.example')
+    await expect(loginReader({}, data)).rejects.toThrow('/account/library')
+  })
+
+  it('accepts normalized public email only and rejects mixed credentials or internal aliases', async () => {
+    const email = 'reader+mail@example.com'
+    expect(normalizeEmail(' Reader+Mail@EXAMPLE.COM ')).toBe(email)
+    for (const address of [reader.email, 'a@deleted.openknowbase.INVALID', 'a@site.invalid',
+      'a@site.invalid.', 'a@@example.com', 'a@localhost', 'a\\n@example.org', 'a@site.com,other@site.com']) {
+      expect(normalizeEmail(address)).toBeNull()
+      expect((await login(request({ email: address, password, consent: true }))).status).toBe(400)
+    }
+    expect((await login(request({ ...input, email }))).status).toBe(400)
+    expect(payload.login).not.toHaveBeenCalled()
+    payload.login.mockResolvedValueOnce({ token: 'fixture', user: { ...reader, email, phone: null } })
+    expect((await login(request({ email: email.toUpperCase(), password, consent: true }))).status).toBe(200)
+    expect(payload.login).toHaveBeenCalledWith({ collection: 'users', data: { email, password }, depth: 0 })
+    expect(jar.set).toHaveBeenCalledOnce()
+  })
+})
+
+describe('verified social login', () => {
+  const social = { ...reader, email: 'reader@example.com', phone: null }
+  it.each(['reader', 'creator'])('uses a Payload session that can be revoked for a %s', async role => {
+    const { JWTAuthentication } = await import('payload')
+    const user = { ...social, role, sessions: [{ id: crypto.randomUUID(), expiresAt: new Date(Date.now() + 60000) }] }
+    payload.findByID.mockImplementation(async () => ({ ...user }))
+    let written: string[] = []
+    payload.db.updateOne.mockImplementation(async ({ data }) => {
+      written = Object.keys(data).sort()
+      user.sessions = data.sessions
+    })
+    expect(await signInVerifiedUser(user.id)).toBe(true)
+    expect(payload.collections.users.config.hooks.beforeLogin[0]).toHaveBeenCalledOnce()
+    expect(payload.login).not.toHaveBeenCalled()
+    expect(payload.update).not.toHaveBeenCalled()
+    expect(user.sessions).toHaveLength(2)
+    expect(written).toEqual(['id', 'sessions', 'updatedAt'])
+    const headers = new Headers({ authorization: `Bearer ${jar.set.mock.calls[0][1]}` })
+    const verify = () => JWTAuthentication({ headers, payload } as unknown as Parameters<typeof JWTAuthentication>[0])
+    expect((await verify()).user?.id).toBe(user.id)
+    user.sessions = []
+    expect((await verify()).user).toBeNull()
+  })
+
+  it('refuses missing, locked, disabled, closed and administrative accounts', async () => {
+    for (const candidate of [null, { ...social, role: 'admin' }, { ...social, disabled: true },
+      { ...social, lockUntil: new Date(Date.now() + 60000).toISOString() },
+      { ...social, email: 'gone@deleted.openknowbase.invalid' }]) {
+      payload.findByID.mockResolvedValueOnce(candidate)
+      expect(await signInVerifiedUser(reader.id)).toBe(false)
+    }
+    expect(payload.db.updateOne).not.toHaveBeenCalled()
+    expect(jar.set).not.toHaveBeenCalled()
   })
 })
 
@@ -183,6 +273,19 @@ describe('self-service profile', () => {
     expect(await response.json()).not.toHaveProperty('data.user.email')
     payload.auth.mockResolvedValueOnce({ user: null })
     expect((await GET(request({}))).status).toBe(401)
+  })
+
+  it('closes an email-only reader in place after password verification', async () => {
+    const emailReader = { ...reader, email: 'new@example.org', phone: null }
+    payload.auth.mockResolvedValue({ user: emailReader })
+    payload.login.mockResolvedValue({ token: 'fixture', user: emailReader })
+    payload.update.mockResolvedValue({ ...emailReader, disabled: true })
+    expect((await DELETE(request({ password, confirm: true }))).status).toBe(200)
+    expect(payload.login.mock.calls[0][0].data.email).toBe(emailReader.email)
+    expect(payload.update.mock.calls[0][0]).toMatchObject({
+      id: reader.id, data: { email: expect.stringMatching(/@deleted\.openknowbase\.invalid$/), disabled: true, sessions: [] },
+    })
+    expect(jar.delete).toHaveBeenCalledWith('app-token')
   })
 
   it('requires confirmation and reauthentication before anonymizing a reader in place', async () => {

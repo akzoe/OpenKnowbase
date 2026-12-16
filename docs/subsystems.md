@@ -9,6 +9,7 @@
 - `q` 只搜索名称和简介。`category` 可用分类名或分类链接中的 `slug`。停用分类后，该分类筛选返回空列表，符合上架条件的知识库仍可在「全部」中出现。
 - 主导航的搜索入口跳到首页搜索框并聚焦。首页内跳转会保留当前筛选。提交搜索后，页面滚动到目录结果。用[浏览器目录流程](../tests/e2e/frontend.e2e.spec.ts)复查锚点、焦点、筛选和窄屏布局。
 - 默认按阅读人数排序，数据来自 `reading_history`。[首页展示和点击事件](../src/app/(frontend)/api/discovery/events/route.ts)写入 `discovery_events`，不参与排序。`sort=latest` 按更新时间排序。`page=2` 最多显示前 12 个，包含第 1 页的结果。每页增加 6 个名额，最多 50 页。
+- 在售知识库的目录卡片会显示首篇已发布且未受限的公开笔记。未订阅读者打开试读页后，[订阅入口](../src/lib/reading.ts)指向同库首篇可购买的会员笔记。打开公开笔记不会覆盖可用的会员笔记续读记录。在新设备登录同一账户后，从[我的知识库](../src/app/(frontend)/account/library/page.tsx)继续阅读。
 - `cardsFor` 会按当前读者补充订阅和归属提示。目录接口返回 `private, no-store`。当前工作区的 `src/lib/catalog-cache.ts` 定义了 `invalidateCatalog`，还没有调用方。改缓存时要分开验证匿名读者、订阅读者和作者看到的卡片。
 
 调整 `listBases` 时还要检查[创作者主页](../src/app/(frontend)/creator-profile/[username]/page.tsx)、[创作者公开接口](../src/app/(frontend)/api/creator-public/[username]/route.ts)和[站点地图](../src/app/sitemap.ts)。前两处会先取完整列表再按作者筛选。站点地图从这些知识库中只收录已发布、公开且未受限的笔记。用 [HTTP 检查](../scripts/verify-preview.mjs)核对目录、旧创作者链接和站点地图。
@@ -23,7 +24,9 @@
 
 ## 账户与文件
 
-`/login` 的[表单操作](../src/lib/auth-actions.ts)与 `/api/auth/login` 的[请求处理](../src/lib/identity-http.ts)共用 [signIn](../src/lib/identity-operations.ts)。浏览器接口用 [sameOrigin](../src/lib/site-origin.ts) 核对来源。[viewer](../src/lib/auth.ts) 读取当前有效账户。`requireRole` 限制角色，具体业务还要检查资源归属。找回密码的[本地模拟流程](../src/lib/sandbox-recovery.ts)只支持指定测试号码，验证码保存在当前进程，五分钟过期。
+[新读者注册](../src/app/(frontend)/login/register.ts)使用 `/login?mode=register`，阅读协议后经[邮箱验证](email.md)创建读者并登录。读者和创作者可验证原邮箱重设密码并清除旧会话。旧手机号账户登录后可以绑定邮箱，保留原编号和订单。支持 [Google 和 Apple](social.md) 注册和登录。同邮箱需登录原账户再绑定。登录、注册和找回都通过 `safeReturnTo` 返回原站结账页或笔记。
+
+`/login` 的[表单操作](../src/lib/auth-actions.ts)与 `/api/auth/login` 的[请求处理](../src/lib/identity-http.ts)共用 [signIn](../src/lib/identity-operations.ts)。浏览器接口用 [sameOrigin](../src/lib/site-origin.ts) 核对来源。[viewer](../src/lib/auth.ts) 读取当前有效账户。`requireRole` 限制角色，具体业务还要检查资源归属。[本地模拟流程](../src/lib/sandbox-recovery.ts)保留指定演示号码。回环地址可模拟邮箱注册和找回。验证码有效期五分钟，数据库保存校验摘要。
 
 [头像接口](../src/app/(frontend)/api/v1/account/avatar/route.ts)只操作本人 R2 对象 `avatars/{用户编号}`。接受 JPG、PNG、WebP，最大 5 MiB。文件校验在[独立上传模块](../src/modules/raster-upload.ts)。Payload 的 [Media 集合](../src/collections/Media.ts)走另一个存储路径，由官方 R2 插件管理。
 
@@ -32,6 +35,8 @@
 验收用[身份](../tests/int/identity.int.spec.ts)、[账户](../tests/int/account.int.spec.ts)、[头像](../tests/int/avatar.int.spec.ts)、[图片格式](../tests/int/raster-upload.int.spec.ts)和[媒体存储](../tests/int/media.int.spec.ts)测试。升级 Payload 还要核对[登录修复](verification.md#登录修复)。
 
 ## 创作与运营
+
+管理员通过[创作者结算](../src/app/(frontend)/admin/finance/page.tsx)给读者账户登记邀请和分成比例。读者进入 `/creator-onboarding` 确认后提交，后台审核通过才有创作权限。审核中不改约。详见[邀请和结算](earnings.md)。
 
 创作者从 `/kb-create` 建库，在 `/creator-products/[knowledgeBaseId]` 编辑商品，在 `/kb-note-edit/[id]` 编辑笔记。[创作表单](../src/app/(frontend)/(creator)/actions.ts)调用[创作服务](../src/lib/creator.ts)。
 
@@ -43,14 +48,21 @@
 
 ## 订单与授权
 
-`/checkout/[knowledgeBaseId]`、`/payment/qr` 和 `/admin/orders` 共用[交易逻辑](../src/lib/commerce.ts)。`sandboxEnabled` 要求本地和模拟开关同时开启，Worker 中关闭模拟支付。真实扣款和退款未在这条路径实现。
+`/checkout/[knowledgeBaseId]`、`/payment/qr` 和 `/admin/orders` 共用[交易逻辑](../src/lib/commerce.ts)。`sandboxEnabled` 要求本地和模拟开关同时开启，Worker 中关闭模拟支付。真实支付使用 [Airwallex 托管收银台](../src/lib/airwallex.ts)。原 Stripe 订单和对账批次保留历史标签。[收款与退款操作手册](payments.md)列出部署配置、渠道通知、对账与异常处理。
 
 - `createOrder` 从当前审核通过的版本读取价格，以人民币分保存。相同订单号、买家、知识库、版本和期限可重查原单。独立的[结账接口](../src/app/(frontend)/api/knowledge-base-products/checkout/route.ts)要求同源、已登录的 JSON 请求。重试时沿用原 `idempotency-key` 请求头和参数。未设置该头时，每次请求会生成新订单号。
 - `confirmSandboxOrder` 复核购买时的条款和价格，在 D1 同批记录审计、发放授权并将订单从 `pending` 改为 `paid`。续购接在已有有效期后。取消和付款只允许一个成功。结果不明时先查原单。
-- `refundOrder` 要求管理员填写原因。退款只撤销本单授权，写入审计并改为 `refunded`。重复退款失败。读者的 [activeGrant](../src/lib/catalog.ts) 同时核对付款、账户和授权，起点包含，终点不包含。
+- [真实支付](../src/lib/transactions.ts)只接受已登录买家。结账前检查商品、价格和购买确认记录。支付返回页、[签名通知](../src/app/api/payments/airwallex/webhook/route.ts)和管理员对账都向渠道查原单。核对订单、金额、币种和支付流水后，按已接受的订单快照发放授权。已建单后停售不取消已收款订单。内容限制和账户状态仍由阅读端检查。续购与模拟支付共用同一套授权写入。
+- [继续支付](../src/app/(frontend)/api/knowledge-base-products/orders/payment-intent/route.ts)使用同源 POST，JSON 只传 `orderNumber`。用 `GET /api/payments/status?orderNumber=…` 查询本人订单。查询只同步原单。服务端不会因返回链接或浏览器声称成功而授权。
+- 读者从[我的订单](../src/app/(frontend)/account/orders/page.tsx)申请全额退款。管理员在[订单管理](../src/app/(frontend)/admin/orders/page.tsx)核对申请编号并审核。拒绝后可重新申请。批准后进入处理中，等待渠道确认。[交易迁移](../src/migrations/20261216_160000_transactions.ts)用触发器在同一事务中写入退款结果、审计和撤权。[交易明细](../src/lib/transaction-history.ts)合并审计与渠道事件。未完成的退款、异常和已开始结账超过 30 分钟的待付单进入核对队列。
+- 仅未申请过退款的本地模拟订单允许管理员直接调用 `refundOrder`，要求填写原因。退款只撤销本单授权，写入审计并改为 `refunded`。重复退款失败。读者的 [activeGrant](../src/lib/catalog.ts) 同时核对付款、账户和授权，起点包含，终点不包含。
 - [访客订单凭证](../src/lib/order-proof.ts)只关联单笔订单。手机号用于筛选当前浏览器已经持有的订单。访客凭证不会变成账户登录状态。
 
-验收用[交易测试](../tests/int/commerce.int.spec.ts)和[浏览器购买流程](../tests/e2e/commerce.e2e.spec.ts)。检查重复下单、续购、退款后重新阅读和其他订单能否继续用。
+- [定期核对](payments.md#定期核对)处理超时支付和已批准的退款。结果不明时先查渠道，失败记录在问题解决前保留。[渠道对账](reconciliation.md)按北京时间核对已结束的结算日，不修改交易。
+- [收益迁移](../src/migrations/20261217_050000_revenue.ts)保存订单分成。真实支付必须有原约定。付款记收入，退款冲销，结算后退款的差额从后续收益抵扣。管理员登记已完成的线下付款。详见[收益服务](../src/lib/earnings.ts)和[分成测试](../tests/int/earnings.int.spec.ts)。
+- 读者可从订单发起售后或申诉，从可见笔记举报。运营在 `/admin/support` 回复。工单处理不自动退款、撤权或下架。见[售后与举报](support.md)。
+
+验收用[交易测试](../tests/int/commerce.int.spec.ts)、[新读者换机和审核退款流程](../tests/e2e/buyer-journey.e2e.spec.ts)和[浏览器购买流程](../tests/e2e/commerce.e2e.spec.ts)。检查重复下单、续购、退款后重新阅读和其他订单能否继续用。
 
 ## 写入接口
 
@@ -58,7 +70,7 @@
 
 `POST` 成功返回 201、`type` 和新记录 `id`。JSON 或字段无效、指定的评论作者不存在或已禁用时返回 400。写笔记时找不到知识库、写评论时找不到笔记，返回 404。写入失败返回 500 时先核实是否已保存。重复提交笔记或评论可能生成多条记录。
 
-- `user` 提交 `phone`、`password` 和可选 `displayName`。固定创建读者，已有手机号返回 409。
+- 旧脚本账户接口 `user` 提交 `phone`、`password` 和可选 `displayName`。固定创建读者，已有手机号返回 409。
 - `note` 提交 `knowledgeBaseId`、`title`、`body`。`audience` 默认 `public`。会员笔记要传 `members`，并明确填写可公开的 `summary`。省略摘要时会从正文开头截取最多 160 个字符。`createNote` 直接保存为 `published`。响应 `visibility` 依次考虑无生效版本、受限、公开或会员。知识库状态改变时，实际阅读仍由 [readNote](../src/lib/reading.ts) 判断。
 - `comment` 提交 `noteId`、`body` 和可选 `authorId`、`authorName`。`GET ?noteId=1` 按编号升序返回最多 200 条。[评论表](../src/migrations/20261214_120000_comments.ts)有隐藏状态，当前查询没有按状态过滤。不要把此结果直接用作公开评论列表。
 
@@ -76,8 +88,10 @@
 
 ## 路由与存储
 
+[就绪检查](../src/lib/account-api.ts)检查核心表及补偿字段。它不验证商户、邮件、第三方授权或 R2。发布脚本先核对候选提交、预生产版本、回退版本、审批和备份证据。部署、告警和恢复见[运维操作](operations.md)。
+
 - [Next.js 配置](../next.config.ts)保留部分 `.html` 旧链接、登录跳转和停用页面。`/search` 跳转到首页，旧 `GET /api/search` 和 `GET /api/comments` 经[停用处理器](../src/lib/retired-api.ts)返回 410。改路由时对照 [HTTP 检查](../scripts/verify-preview.mjs)。配置还把 `experimental.cpus` 设为 1。生产构建收集页面数据时，多个 worker 会同时打开本地 D1 文件并触发 `SQLITE_BUSY`，见[经验台账 L6](verification.md#经验台账)。
 - `/learn` 和其子路径由[独立停用页](../src/app/(frontend)/learn/[[...path]]/route.ts)返回 HTTP 410 的 HTML，继续提供首页、目录和账户入口。
-- [Payload 配置](../src/payload.config.ts)注册集合并关闭 GraphQL。通用集合[权限](../src/collections/access.ts)仅允许有效管理员读取，禁止直接增删改。业务服务另行核对调用人。用[集合权限测试](../tests/int/api.int.spec.ts)复查。
+- [Payload 配置](../src/payload.config.ts)注册集合并关闭 GraphQL。Node 预览进程内复用一个 Wrangler 本地 D1 和 R2 代理，避免不同路由包争用同一数据库。远端迁移和线上 Worker 不复用本地代理。通用集合[权限](../src/collections/access.ts)仅允许有效管理员读取，禁止直接增删改。业务服务另行核对调用人。用[集合权限测试](../tests/int/api.int.spec.ts)复查。
 - [数据模型](../src/collections/Domain.ts)与[迁移清单](../src/migrations/index.ts)共同决定 D1 结构。`push` 已关闭。子站、分类和评论等表也要检查迁移。改结构先查所有直接查询和写入，新增迁移并登记顺序。已执行过的迁移内容有变化时，先对照现有库和迁移记录，不能假定重跑会更新表。
 - 改绑定或集合后在隔离副本运行 `pnpm generate:types`，变更后台组件时运行 `pnpm generate:importmap`。核对生成差异和实际调用方，再按[扩大检查范围](verification.md#扩大检查范围)验证。

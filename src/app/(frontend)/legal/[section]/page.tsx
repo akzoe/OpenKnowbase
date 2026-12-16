@@ -16,8 +16,8 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   const { label, text, id } = await currentDocument(props)
   const origin = siteOrigin()
   return {
-    title: label,
-    description: text,
+    title: `${label}（上线前草案）`,
+    description: `尚未生效。${text}`,
     alternates: origin ? { canonical: `${origin}/legal/${id}` } : undefined,
   }
 }

@@ -1,3 +1,14 @@
+import { z } from 'zod'
+
+const emailFormat = z.email().max(254)
+
+export function normalizeEmail(input: unknown): string | null {
+  if (typeof input !== 'string' || input.length > 320) return null
+  const email = input.trim().toLowerCase()
+  if (email.endsWith('.invalid') || email.indexOf('@') > 64 || !emailFormat.safeParse(email).success) return null
+  return email
+}
+
 export function normalizePhone(input: unknown): string | null {
   if (typeof input !== 'string' || input.length > 32) return null
   const number = input.trim().replace(/[ -]/g, '').replace(/^\+?86/, '')
@@ -22,8 +33,8 @@ const destinations = [
   /^\/(?:checkout|kb-note-edit|creator-products)\/\d+$/,
   /^\/(?:kb-profile|kb-note)\/\d+(?:\.html)?$/,
   /^\/creator-profile\/[\w-]+(?:\.html)?$/,
-  /^\/(?:creator-dashboard|creator-onboarding|kb-create)$/,
-  /^\/admin\/(?:orders|kbs|content-review|users)$/,
+  /^\/(?:creator-dashboard|creator-onboarding|creator-earnings|kb-create|support)$/,
+  /^\/admin\/(?:orders|kbs|content-review|users|support|finance|reconciliation)$/,
   /^\/payment\/(?:qr|success)$/,
   /^\/legal(?:\/(?:terms|privacy|creator|payment))?$/,
 ]

@@ -16,6 +16,10 @@
 
 ## Tracker
 
+2026-12-17 邀请制试运营已改用[邮箱验证](docs/email.md)、[Google 和 Apple 登录](docs/social.md)、[Airwallex 支付和补偿](docs/payments.md)、[渠道对账](docs/reconciliation.md)、[创作者分成](docs/earnings.md)、[售后与举报](docs/support.md)和[发布与恢复检查](docs/operations.md)。主线是验证同一读者从注册、购买、换机到退款的完整过程，以及创作者的收入与冲销。先看[资源缺口](docs/launch.md)、[法律草案](docs/legal.md)和[本地检查记录](docs/verification.md#2026-12-17-登录和支付渠道切换)，再按[现场验收](docs/pilot-acceptance.md)核对。实际商户收退款、邮件送达、第三方授权、预生产与云端灾备仍待授权和验证。未启用定时补偿、远端告警或生产发布。
+
+历史版本曾在本地接入新读者注册、试读、Stripe 支付、跨设备续读、退款申请与审核。见[订单与授权](docs/subsystems.md#订单与授权)、[收款与退款操作手册](docs/payments.md)和[验收记录](docs/verification.md#2026-12-17-试读购买与审核退款)。真实商户扣款、退款与银行入账未验证。
+
 2026-12-16 的 [Clay 界面改造](docs/verification.md#2026-12-16-clay-界面改造)覆盖主站页面、创作者工作区、运营后台、Payload 和 `/learn`。使用[发现与阅读](docs/subsystems.md#发现与阅读)和[验收入口](docs/verification.md#快速检查)复查搜索焦点、图片和运营表单。
 
 2026-12-16 的 [Ubuntu 快照修复](docs/verification.md#2026-12-16-ubuntu-快照修复)解决通用凭据扫描误报和项目快照缺少文档的问题。当前 Clay 工作区已通过 Ubuntu Docker 的构建、集成、HTTP 和浏览器检查。
@@ -24,7 +28,7 @@
 
 接手示例。要改会员笔记时，从入口进入[写入接口](docs/subsystems.md#写入接口)，查看 `createNote` 和 `readNote`。按[会员笔记反例](docs/verification.md#会员笔记反例)找到测试，再对照上次记录。修改前后都检查回执和存储值。
 
-后续改动按影响范围补证据。退回后修改再送审的浏览器流程、退款中途失败的回滚和两个请求同时发布子站，尚未找到对应的专项测试。现有子站测试覆盖并发编辑，不能直接证明并发发布。
+后续改动按影响范围补证据。退回后修改再送审的浏览器流程和两个请求同时发布子站，尚未找到对应的专项测试。现有子站测试覆盖并发编辑，不能直接证明并发发布。
 
 ## Local
 

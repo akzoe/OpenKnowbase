@@ -39,7 +39,14 @@ export function CardGrid({ cards, authorPage = false }: { cards: CardData[]; aut
             <h3><Link href={`/kb-profile/${card.id}`} data-base-id={card.id} prefetch={false}>{card.title}</Link></h3>
             <span className={styles.topic}>{card.category}</span>
           </div>
-          <p className={styles.excerpt}>{card.description}</p>
+          <div className={styles.cardCopy}>
+            <p className={styles.excerpt}>{card.description}</p>
+            {!authorPage && card.publicNote && (
+              <Link className={styles.sample} href={`/kb-note/${card.publicNote.id}`} data-base-id={card.id} prefetch={false}>
+                免费试读《{card.publicNote.title}》
+              </Link>
+            )}
+          </div>
           <div className={styles.cardFoot}>
             {authorPage ? <span className={styles.noteCount}>{card.noteCount} 篇笔记</span> : <CreatorLink author={card.user} />}
             <span className={styles.price}>

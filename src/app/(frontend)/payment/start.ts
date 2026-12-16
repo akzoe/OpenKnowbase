@@ -1,0 +1,41 @@
+import { reportTransactionFailure } from '@/lib/transaction-log'
+import 'server-only'
+import { cookies } from 'next/headers'
+import { redirect } from 'next/navigation'
+import { siteOrigin } from '@/lib/site-origin'
+import { startCheckout } from '@/lib/transactions'
+import { checkPayment, paymentProvider, paymentUrl } from './receipt'
+
+export async function beginPayment(reference: string, returnTo = '') {
+  const payment = paymentUrl('qr', reference, returnTo)
+  try {
+    const { order, uncertain } = await checkPayment(reference)
+    if (!order) return { status: 401, error: '无法访问此订单' }
+    const checkout = { orderNumber: reference, provider: order.provider }
+    if (order.status === 'paid' && order.startsAt && order.endsAt) {
+      return { checkout, paymentUrl: paymentUrl('success', reference, returnTo) }
+    }
+    if (uncertain || order.status !== 'pending' || order.provider !== paymentProvider()) {
+      return { status: uncertain ? 503 : 409, error: '请核对原订单状态', paymentUrl: payment }
+    }
+    if (order.provider === 'sandbox') return { checkout, paymentUrl: payment }
+    const url = await startCheckout(reference)
+    if (returnTo) {
+      const jar = await cookies()
+      jar.set(`okb-note-${reference}`, returnTo, {
+        path: '/payment/success', maxAge: 86400, httpOnly: true, sameSite: 'lax',
+        secure: siteOrigin()?.startsWith('https://'),
+      })
+    }
+    return { checkout, paymentUrl: url }
+  } catch {
+    reportTransactionFailure('start', reference)
+    return { status: 503, error: '暂时无法支付，请查询原订单，勿重复下单', paymentUrl: payment }
+  }
+}
+
+export async function redirectToAirwallex(reference: string, returnTo: string) {
+  const result = await beginPayment(reference, returnTo)
+  if (result.checkout) redirect(result.paymentUrl)
+  redirect(`${paymentUrl('qr', reference, returnTo)}&error=payment`)
+}

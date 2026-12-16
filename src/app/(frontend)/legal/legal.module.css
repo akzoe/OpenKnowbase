@@ -47,18 +47,32 @@
   color: var(--ink);
   font-size: clamp(2.5rem, 1.8rem + 2.8vw, 3.75rem);
   font-weight: 575;
-  line-height: 1.02;
+  line-height: 1.2;
   letter-spacing: -0.045em;
 }
 
-.document header p.muted {
+.document section {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.document h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 1.25rem;
+  line-height: 1.45;
+}
+
+.document header p:global(.muted) {
   margin: 0;
   font-size: 0.9375rem;
   line-height: 1.65;
 }
 
-.document > p {
-  max-inline-size: 66ch;
+.document section p,
+.document header p {
+  max-inline-size: 42em;
+  overflow-wrap: anywhere;
   margin: 0;
   color: var(--ink);
   font-size: 1.0625rem;
@@ -66,7 +80,23 @@
   text-wrap: pretty;
 }
 
+.document ul {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding-inline-start: 1.5rem;
+  line-height: 1.65;
+}
+
+.document a {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
 .document footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
   margin: 0;
   padding-block-start: 1.25rem;
   border-block-start: 1px solid var(--line);
@@ -178,7 +208,8 @@
     border-radius: var(--radius);
   }
 
-  .document > p {
+  .document section p,
+  .document header p {
     font-size: 1rem;
     line-height: 1.85;
   }

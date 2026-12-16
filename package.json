@@ -8,8 +8,8 @@
   "scripts": {
     "build": "cross-env NODE_OPTIONS=\"--no-deprecation --max-old-space-size=8000\" next build --webpack",
     "deploy": "pnpm run deploy:database && pnpm run deploy:app",
-    "deploy:app": "opennextjs-cloudflare build --env=$CLOUDFLARE_ENV && opennextjs-cloudflare deploy --env=$CLOUDFLARE_ENV",
-    "deploy:database": "node -e \"if (process.env.OKB_LOCAL === '1') throw Error('Cannot deploy from local mode')\" && cross-env NODE_ENV=production OKB_REMOTE_MIGRATE=1 PAYLOAD_SECRET=ignore payload migrate && wrangler d1 execute D1 --command 'PRAGMA optimize' --remote",
+    "deploy:app": "node scripts/ops-release.mjs production && opennextjs-cloudflare build --env= && node scripts/ops-release.mjs production && opennextjs-cloudflare deploy --env= --keep-vars --var OKB_ENV:production --var \"OKB_SITE_URL:$OKB_SITE_URL\"",
+    "deploy:database": "node scripts/ops-release.mjs production && cross-env NODE_ENV=production OKB_REMOTE_MIGRATE=1 PAYLOAD_SECRET=ignore payload migrate && wrangler d1 execute D1 --command 'PRAGMA optimize' --remote",
     "dev": "cross-env NODE_OPTIONS=--no-deprecation next dev",
     "devsafe": "rm -rf .next && rm -rf .open-next && cross-env NODE_OPTIONS=--no-deprecation next dev",
     "generate:importmap": "cross-env NODE_OPTIONS=--no-deprecation payload generate:importmap",
@@ -30,6 +30,7 @@
   },
   "dependencies": {
     "@opennextjs/cloudflare": "1.20.1",
+    "@payloadcms/db-d1-sqlite": "3.96.0",
     "@payloadcms/next": "3.96.0",
     "@payloadcms/richtext-lexical": "3.96.0",
     "@payloadcms/storage-r2": "3.96.0",
@@ -37,11 +38,11 @@
     "cross-env": "^7.0.3",
     "dotenv": "16.4.7",
     "graphql": "^16.8.1",
+    "jose": "6.3.1",
     "next": "16.4.6",
     "payload": "3.96.0",
     "react": "19.2.9",
     "react-dom": "19.2.9",
-    "@payloadcms/db-d1-sqlite": "3.96.0",
     "zod": "4.6.7"
   },
   "devDependencies": {

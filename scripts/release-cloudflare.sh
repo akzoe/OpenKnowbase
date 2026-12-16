@@ -17,13 +17,18 @@
 #
 # Required environment:
 #   CLOUDFLARE_ACCOUNT_ID   target account
-# Optional:
 #   OKB_SITE_URL            canonical origin, e.g. https://openknowbase.<sub>.workers.dev
+#   EVIDENCE                approved release directory
+#   OKB_ENV                 production
+# Optional:
 #   WRANGLER                path to wrangler binary (default: repo-local)
 set -euo pipefail
+repo=$(cd "$(dirname "$0")/.." && pwd -P)
+(cd "$repo" && node scripts/ops-release.mjs production)
 cd "${1:-$PWD}"
 test -f .open-next/worker.js || { echo 'missing .open-next build output' >&2; exit 1; }
-test -f wrangler.jsonc || cp "$(dirname "$0")/../wrangler.jsonc" .
+test -f wrangler.jsonc || cp "$repo/wrangler.jsonc" .
+cmp -s wrangler.jsonc "$repo/wrangler.jsonc" || exit 1
 
 handler=.open-next/server-functions/default/handler.mjs
 node --input-type=module <<'JS'
@@ -49,7 +54,7 @@ for (const rel of [
 console.log('binary modules resolve correctly');
 JS
 
-WRANGLER_BIN=${WRANGLER:-/Users/wfwf/projects/OpenKnowbase/node_modules/.bin/wrangler}
+WRANGLER_BIN=${WRANGLER:-$repo/node_modules/.bin/wrangler}
 export WRANGLER_SEND_METRICS=false OPEN_NEXT_DEPLOY=true
 : "${CLOUDFLARE_ACCOUNT_ID:?set CLOUDFLARE_ACCOUNT_ID}"
 export CLOUDFLARE_ACCOUNT_ID
@@ -59,10 +64,9 @@ secrets=$(mktemp ./.deploy-secrets.XXXXXX)
 trap 'rm -f "$secrets"' EXIT
 
 # PAYLOAD_SECRET signs user sessions and guest-order credentials. Rotating it on
-# every redeploy would silently invalidate both, so it is only generated for a
-# first-time deploy unless ROTATE_PAYLOAD_SECRET=1 is passed explicitly.
-args=(deploy --env="" --keep-vars)
-if [[ ${ROTATE_PAYLOAD_SECRET:-0} == 1 ]] || ! "$WRANGLER_BIN" deployments list --name openknowbase >/dev/null 2>&1; then
+# every redeploy would silently invalidate both. Rotate only on explicit request.
+args=(deploy --config wrangler.jsonc --env="" --keep-vars --var OKB_ENV:production)
+if [[ ${ROTATE_PAYLOAD_SECRET:-0} == 1 ]]; then
   node -p '"PAYLOAD_SECRET=" + require("node:crypto").randomBytes(32).toString("hex")' > "$secrets"
   args+=(--secrets-file "$secrets")
   echo 'uploading a new PAYLOAD_SECRET with this version'

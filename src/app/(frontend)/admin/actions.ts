@@ -1,11 +1,13 @@
 'use server'
 
+import { reportTransactionFailure } from '@/lib/transaction-log'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { requireRole } from '@/lib/auth'
 import { database } from '@/lib/cms'
 import { refundOrder } from '@/lib/commerce'
 import { reviewVersion } from '@/lib/creator'
+import { reconcileOrder, reviewRefund } from '@/lib/transactions'
 
 type Section = 'users' | 'kbs' | 'orders' | 'content-review'
 
@@ -21,11 +23,14 @@ function finish(section: Section, data: FormData, result: 'saved' | 'invalid' | 
     const value = field(data, name)
     if (value && value.length <= 100) query.set(name, value)
   }
-  if (result === 'saved') {
+  if (result === 'saved' || (section === 'orders' && result === 'failed')) {
     revalidatePath(path)
     if (section !== 'content-review') revalidatePath('/admin/content-review')
     if (section === 'orders' || section === 'kbs') revalidatePath('/account/library')
-    if (section === 'orders') revalidatePath('/account/orders')
+    if (section === 'orders') {
+      revalidatePath('/account/orders')
+      revalidatePath('/payment/qr')
+    }
     if (section === 'kbs' || section === 'content-review') revalidatePath('/')
   }
   redirect(`${path}?${query}`)
@@ -35,10 +40,16 @@ function finish(section: Section, data: FormData, result: 'saved' | 'invalid' | 
 // the mutation inside a single D1 transaction, so duplicate or stale submissions do neither.
 const applicant = "role = 'reader' AND disabled = 0 AND creator_requested = 1"
 const changes = {
-  'creator.approved': ['users', 'user', applicant, "role = 'creator', creator_requested = 0"],
+  'creator.approved': ['users', 'user', `${applicant} AND EXISTS (
+    SELECT 1 FROM creator_terms WHERE creator_id=users.id)`, "role = 'creator', creator_requested = 0"],
   'creator.rejected': ['users', 'user', applicant, 'creator_requested = 0'],
   'user.disabled': ['users', 'user', "role <> 'admin' AND disabled = 0", 'disabled = 1'],
-  'user.enabled': ['users', 'user', "role <> 'admin' AND disabled = 1 AND phone IS NOT NULL AND phone <> ''", 'disabled = 0'],
+  'user.enabled': ['users', 'user', `role <> 'admin' AND disabled = 1
+    AND email NOT LIKE '%@deleted.openknowbase.invalid'
+    AND (COALESCE(phone,'') <> '' OR (email NOT LIKE '%.invalid' AND EXISTS (
+      SELECT 1 FROM audit_events a WHERE a.actor_id=users.id AND a.target='user:' || users.id
+        AND a.action IN ('account.register.email','account.register.google','account.register.apple')
+    )))`, 'disabled = 0'],
   'sale.blocked': ['knowledge_bases', 'knowledge-base', 'sale_blocked = 0', "sale_blocked = 1, sale_status = 'stopped'"],
   'sale.unblocked': ['knowledge_bases', 'knowledge-base', 'sale_blocked = 1', 'sale_blocked = 0'],
   'base.restricted': ['knowledge_bases', 'knowledge-base', 'restricted = 0', 'restricted = 1'],
@@ -107,12 +118,31 @@ export async function refundAction(data: FormData) {
   await requireRole('admin')
   const reference = field(data, 'id')
   const reason = field(data, 'reason')
-  if (field(data, 'command') !== 'refund' || !/^[a-zA-Z0-9-]{1,128}$/.test(reference) || !reason || reason.length > 500) {
+  const command = field(data, 'command')
+  if ((command !== 'refund' && command !== 'approve' && command !== 'reject') ||
+      !/^[a-zA-Z0-9-]{1,128}$/.test(reference) || !reason || reason.length > 500) {
     finish('orders', data, 'invalid')
   }
   try {
-    await refundOrder(reference, reason)
+    if (command === 'refund') await refundOrder(reference, reason)
+    else await reviewRefund(reference, command, reason, Number(field(data, 'requestId')))
   } catch {
+    reportTransactionFailure('refund_review', reference)
+    finish('orders', data, 'failed')
+  }
+  finish('orders', data, 'saved')
+}
+
+export async function reconcileAction(data: FormData) {
+  await requireRole('admin')
+  const reference = field(data, 'id')
+  if (field(data, 'command') !== 'reconcile' || !/^[a-zA-Z0-9-]{1,128}$/.test(reference)) {
+    finish('orders', data, 'invalid')
+  }
+  try {
+    await reconcileOrder(reference)
+  } catch {
+    reportTransactionFailure('reconcile', reference)
     finish('orders', data, 'failed')
   }
   finish('orders', data, 'saved')

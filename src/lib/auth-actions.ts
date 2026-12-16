@@ -2,12 +2,12 @@
 
 import { redirect } from 'next/navigation'
 import { requireUser, viewer } from '@/lib/auth'
+import { emailFlow } from '@/lib/email-flow'
 import { normalizePhone, safeReturnTo } from '@/lib/identity'
-import { consentRequired, deleteReader, setSession, signIn, signOut, updateProfile } from '@/lib/identity-operations'
+import { consentRequired, deleteReader, signIn, signOut, updateProfile } from '@/lib/identity-operations'
 import { provenOrders } from '@/lib/order-proof'
-import { requestSandboxCode, resetSandboxPassword, sandboxRecoveryEnabled } from '@/lib/sandbox-recovery'
 
-export type AuthState = { error?: string; saved?: boolean; previewCode?: string }
+export type AuthState = { error?: string; saved?: boolean; challenge?: string; previewCode?: string }
 
 export type LookupState = { error?: string; orders?: Awaited<ReturnType<typeof provenOrders>> }
 
@@ -28,8 +28,10 @@ export async function lookupOrders(_: LookupState, form: FormData): Promise<Look
 
 export async function login(_: AuthState, form: FormData): Promise<AuthState> {
   const result = await signIn({
-    consent: form.get('consent') === 'on', phone: form.get('phone'), password: form.get('password'),
-  })
+    consent: form.get('consent') === 'on', email: form.get('email'),
+    phone: form.get('phone'), password: form.get('password'),
+  }).catch(() => null)
+  if (!result) return { error: '账户服务暂不可用，请稍后再试。' }
   if ('error' in result) return { error: result.error }
   redirect(safeReturnTo(form.get('returnTo')))
 }
@@ -57,28 +59,9 @@ export async function closeAccount(_: AuthState, form: FormData): Promise<AuthSt
 }
 
 export async function recover(_: AuthState, form: FormData): Promise<AuthState> {
-  if (!sandboxRecoveryEnabled()) return { error: '短信验证暂不可用。' }
-  if (form.get('restart') === 'yes') return {}
-  if (form.get('step') === 'request') {
-    if (form.get('consent') !== 'on') return { error: consentRequired }
-    const phone = normalizePhone(form.get('phone'))
-    if (!phone) return { error: '请输入 11 位中国大陆手机号。' }
-    try {
-      return { previewCode: await requestSandboxCode(phone) }
-    } catch {
-      return { error: '无法获取验证码，请确认使用的是预览专用手机号。' }
-    }
-  }
-  const code = form.get('code')
-  const password = form.get('password')
-  if (typeof code !== 'string' || !/^\d{6}$/.test(code) || typeof password !== 'string' ||
-      password.length < 8 || password.length > 128) {
-    return { error: '需要 6 位验证码和 8 至 128 位新密码，请重新获取验证码。' }
-  }
-  try {
-    await setSession(await resetSandboxPassword(code, password))
-  } catch {
-    return { error: '验证失败或验证码已过期，请重新获取验证码。' }
-  }
-  redirect(safeReturnTo(form.get('returnTo'), '/account/orders'))
+  return emailFlow('recover', form)
+}
+
+export async function bindEmail(_: AuthState, form: FormData): Promise<AuthState> {
+  return emailFlow('bind', form)
 }

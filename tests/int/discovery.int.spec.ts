@@ -28,13 +28,21 @@ beforeAll(async () => {
       REFERENCES knowledge_bases(id), result_count INTEGER, created_at INTEGER)`,
     `CREATE TABLE orders (id INTEGER, status TEXT, buyer_id INTEGER, base_id INTEGER, paid_at TEXT)`,
     `CREATE TABLE grants (buyer_id INTEGER, base_id INTEGER, order_id INTEGER, starts_at TEXT, ends_at TEXT, revoked_at TEXT)`,
-    `CREATE TABLE notes (base_id INTEGER, status TEXT, restricted INTEGER)`,
+    `CREATE TABLE product_versions (id INTEGER PRIMARY KEY, base_id INTEGER, status TEXT, price30 INTEGER, price365 INTEGER)`,
+    `CREATE TABLE notes (id INTEGER PRIMARY KEY, base_id INTEGER, status TEXT, restricted INTEGER,
+      position INTEGER, title TEXT, audience TEXT)`,
     `CREATE TABLE reading_history (base_id INTEGER)`,
     `INSERT INTO users VALUES (1, 'creator', '创作者', 'creator', 0)`,
     `INSERT INTO knowledge_bases VALUES (1, 1, 11, 'active', 0, 0), (2, 1, 12, 'active', 0, 0),
       (3, 1, 13, 'active', 0, 0), (4, 1, 14, 'active', 0, 0), (5, 1, 15, 'active', 1, 0)`,
     `INSERT INTO reading_history VALUES (2)`,
-    `INSERT INTO notes VALUES (1, 'published', 0), (1, 'published', 1), (1, 'draft', 0)`,
+    `INSERT INTO product_versions VALUES (11, 1, 'approved', 990, 0), (12, 2, 'approved', 0, 9900),
+      (13, 3, 'pending', 990, 0), (14, 4, 'approved', 0, 0)`,
+    `INSERT INTO notes VALUES (1, 1, 'published', 0, 1, '仅会员', 'members'),
+      (2, 1, 'published', 1, 1, '受限', 'public'), (3, 1, 'draft', 0, 1, '草稿', 'public'),
+      (4, 2, 'withdrawn', 0, 0, '已撤回', 'public'), (5, 2, 'published', 0, 2, '第二篇', 'public'),
+      (6, 2, 'published', 0, 1, '第一篇', 'public'), (7, 2, 'published', 0, 1, '同序', 'public'),
+      (8, 3, 'published', 0, 1, '待审商品', 'public'), (9, 4, 'published', 0, 1, '无价格', 'public')`,
   ].map((sql) => db.prepare(sql)))
 }, 30000)
 
@@ -119,6 +127,17 @@ describe('catalog categories', () => {
     expect(feed.knowledgeBases[0].id).toBe('2')
     expect(feed.knowledgeBases[1]).toMatchObject({ id: '1', versionId: 11, noteCount: 1 })
     expect(JSON.stringify(feed)).not.toContain('不可见')
+  })
+
+  it('selects the first public note by position and id only for approved priced products', async () => {
+    const feed = await catalog()
+    expect(feed.knowledgeBases).toMatchObject([
+      { id: '2', publicNote: { id: 6, title: '第一篇' } },
+      { id: '1', publicNote: null },
+      { id: '3', publicNote: null },
+      { id: '4', publicNote: null },
+    ])
+    expect(JSON.stringify(feed)).not.toMatch(/仅会员|受限|草稿|已撤回|待审商品|无价格/)
   })
 
   it('orders used active metadata and keeps old category links, without reviving disabled entries', async () => {

@@ -1,9 +1,13 @@
+import { reportTransactionFailure } from '@/lib/transaction-log'
 import { revalidatePath } from 'next/cache'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { orderStatuses, parseOrderPage, readerOrders } from '@/lib/account-orders'
 import { requireUser } from '@/lib/auth'
-import { cancelOrder } from '@/lib/commerce'
+import { cancelOrder, sandboxEnabled } from '@/lib/commerce'
+import { buyerRefunds, requestRefund } from '@/lib/transactions'
+import { SubmitOrder } from '../../payment/SubmitOrder'
+import { refundStatuses } from './refund-status'
 import { AccountNav } from '../AccountNav'
 import { beijingTime, price } from '../format'
 import styles from '../account.module.css'
@@ -18,8 +22,9 @@ function isFilter(value: unknown): value is Filter {
   return typeof value === 'string' && Object.hasOwn(filters, value)
 }
 
-function ordersHref(filter: Filter, page = 1) {
+function ordersHref(filter: Filter, page = 1, result?: string) {
   const params = new URLSearchParams()
+  if (result) params.set('result', result)
   if (filter !== 'all') params.set('status', filter)
   if (page > 1) params.set('page', String(page))
   return params.size ? `${path}?${params}` : path
@@ -35,6 +40,7 @@ async function cancel(form: FormData) {
   try {
     await cancelOrder(reference)
   } catch {
+    reportTransactionFailure('cancel', reference)
     redirect(`${path}?result=error`)
   }
   revalidatePath(path)
@@ -51,6 +57,28 @@ export default async function OrdersPage({ searchParams }: {
   const user = await requireUser(ordersHref(filter, page))
   const { orders, pagination } = await readerOrders(user.id, page, filter === 'all' ? undefined : filter)
   if (page > pagination.totalPages) redirect(ordersHref(filter, pagination.totalPages))
+  const refunds = await buyerRefunds(orders.map((order) => order.reference))
+  const rows = orders.map((order) => ({ ...order, refund: refunds.get(order.reference) }))
+
+  async function applyForRefund(form: FormData) {
+    'use server'
+    await requireUser(ordersHref(filter, page))
+    const reference = form.get('reference')
+    const reason = form.get('reason')
+    if (typeof reference !== 'string' || !/^[a-zA-Z0-9-]{1,128}$/.test(reference) ||
+        typeof reason !== 'string' || !reason.trim() || reason.trim().length > 500) {
+      redirect(ordersHref(filter, page, 'invalid-refund'))
+    }
+    try {
+      await requestRefund(reference, reason.trim())
+    } catch {
+      reportTransactionFailure('refund_request', reference)
+      redirect(ordersHref(filter, page, 'refund-error'))
+    }
+    revalidatePath(path)
+    revalidatePath('/admin/orders')
+    redirect(ordersHref(filter, page, 'requested'))
+  }
 
   return (
     <main className={`wrap page ${styles.shell} stack`}>
@@ -62,10 +90,18 @@ export default async function OrdersPage({ searchParams }: {
         <p className={`muted ${styles.headNote}`}>共 {pagination.total} 笔 · 北京时间</p>
       </header>
       <AccountNav current="orders" />
+      <Link href="/support">查看售后与举报记录</Link>
       {query.result === 'error' && (
         <p className="error" role="alert">未能取消订单，请核对最新的支付状态后重试。</p>
       )}
       {query.result === 'cancelled' && <p className="notice" role="status">订单已取消。</p>}
+      {query.result === 'invalid-refund' && (
+        <p className="error" role="alert">请核对订单号，并填写 1 至 500 字的退款原因。</p>
+      )}
+      {query.result === 'refund-error' && (
+        <p className="error" role="alert">未能确认申请结果。请先查看订单的退款进度，再决定是否重试。</p>
+      )}
+      {query.result === 'requested' && <p className="notice" role="status">退款申请已提交。</p>}
       <nav aria-label="按订单状态筛选" className={styles.filters}>
         {(Object.keys(filters) as Filter[]).map((key) => (
           <Link key={key} href={ordersHref(key)} aria-current={filter === key ? 'page' : undefined}>
@@ -88,7 +124,7 @@ export default async function OrdersPage({ searchParams }: {
       )}
       {orders.length > 0 && (
         <div className={styles.orders}>
-          {orders.map((order) => (
+          {rows.map((order) => (
             <article className={styles.order} key={order.id}>
               <div className={styles.orderHead}>
                 <h2>{order.title}</h2>
@@ -102,6 +138,8 @@ export default async function OrdersPage({ searchParams }: {
                     <td>
                       {order.termDays} 天 · <strong>{price(order.amount)}</strong>
                       {order.provider === 'sandbox' && ' · 模拟支付'}
+                      {order.provider === 'airwallex' && ' · Airwallex'}
+                      {order.provider === 'stripe' && ' · Stripe（历史订单）'}
                     </td>
                   </tr>
                   <tr>
@@ -118,9 +156,33 @@ export default async function OrdersPage({ searchParams }: {
                       <td><time dateTime={order.paidAt}>{beijingTime(order.paidAt)}</time></td>
                     </tr>
                   )}
+                  {order.refund && (
+                    <>
+                      <tr>
+                        <th scope="row">退款进度</th>
+                        <td>
+                          <strong>{refundStatuses[order.refund.status]}</strong>
+                          {['requested', 'processing', 'failed'].includes(order.refund.status) &&
+                            '。退款成功前，本单的阅读权限按原期限保留。'}
+                        </td>
+                      </tr>
+                      <tr>
+                        <th scope="row">申请原因</th>
+                        <td>{order.refund.reason}</td>
+                      </tr>
+                      {order.refund.reviewNote && (
+                        <tr>
+                          <th scope="row">审核意见</th>
+                          <td>{order.refund.reviewNote}</td>
+                        </tr>
+                      )}
+                    </>
+                  )}
                 </tbody>
               </table>
-              {order.status === 'pending' && (
+              <Link prefetch={false} href={`/support?order=${encodeURIComponent(order.reference)}`}>订单售后与申诉</Link>
+              {order.provider === 'stripe' && <p>旧渠道订单如需核账或退款，请提交售后申请。</p>}
+              {order.status === 'pending' && order.provider !== 'stripe' && (
                 <div className={styles.orderActions}>
                   {order.canContinuePay ? (
                     <Link className="btn" prefetch={false} href={`/payment/qr?order=${encodeURIComponent(order.reference)}`}>
@@ -140,6 +202,25 @@ export default async function OrdersPage({ searchParams }: {
               {order.status === 'paid' && (
                 <div className={styles.orderActions}>
                   <Link className="btn secondary" href={`/account/library#base-${order.baseId}`}>在我的知识库查看</Link>
+                  {order.paidAt && (!order.refund || order.refund.status === 'rejected') &&
+                    (order.provider === 'airwallex' || (order.provider === 'sandbox' && sandboxEnabled())) && (
+                      <details className={styles.cancel}>
+                        <summary id={`refund-${order.id}`}>
+                          {order.refund ? '重新申请退款' : '申请退款'}<span className="disclosure-icon" aria-hidden="true" />
+                        </summary>
+                        <form action={applyForRefund} className={styles.refundForm} aria-labelledby={`refund-${order.id}`}>
+                          <input type="hidden" name="reference" value={order.reference} />
+                          <p id={`refund-help-${order.id}`}>
+                            申请退回 {price(order.amount)}。退款成功后，平台将收回这笔订单的阅读权限。
+                          </p>
+                          <label className="field" htmlFor={`refund-reason-${order.id}`}>退款原因（必填）
+                            <textarea id={`refund-reason-${order.id}`} name="reason" rows={3} required
+                              maxLength={500} aria-describedby={`refund-help-${order.id}`} />
+                          </label>
+                          <SubmitOrder label="提交退款申请" />
+                        </form>
+                      </details>
+                    )}
                 </div>
               )}
             </article>

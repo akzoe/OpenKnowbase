@@ -76,7 +76,10 @@ export default async function ProductPage({ params, searchParams }: Props) {
   const terms = termsFor(base)
   const self = `/kb-profile/${base.id}`
   const returnTo = safeReturnTo(query.returnTo, self)
-  const firstNote = notes.find((note) => returnTo.split(/[?#]/, 1)[0] === `/kb-note/${note.id}`) ?? notes[0]
+  const requested = notes.find((note) => returnTo.split(/[?#]/, 1)[0] === `/kb-note/${note.id}`)
+  const memberNote = notes.find((note) => note.audience === 'members')
+  const firstNote = requested ?? memberNote ?? notes[0]
+  const destination = requested?.audience === 'members' ? returnTo : memberNote ? `/kb-note/${memberNote.id}` : self
   return (
     <main className={`wrap ${styles.profile}`}>
       <div className={styles.backRow}><BackLink /></div>
@@ -116,7 +119,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
                 ))}
               </dl>
               <p>订阅期间可阅读本知识库的订阅笔记。到期即止，不自动续费。</p>
-              <Link className={`btn primary ${styles.cta}`} prefetch={false} href={`/checkout/${base.id}?returnTo=${encodeURIComponent(returnTo)}`}>订阅此知识库</Link>
+              <Link className={`btn primary ${styles.cta}`} prefetch={false} href={`/checkout/${base.id}?returnTo=${encodeURIComponent(destination)}`}>订阅此知识库</Link>
               {!user && <Link href={`/login?returnTo=${encodeURIComponent(self)}`} className={styles.login}>已订阅？登录查看</Link>}
             </>
           ) : (

@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { viewer } from '@/lib/auth'
-import { noteMetadata, parseNoteId, readNote } from '@/lib/reading'
+import { noteMetadata, parseNoteId, publicNoteOffer, readNote } from '@/lib/reading'
 import { siteOrigin } from '@/lib/site-origin'
 import { RecentReading } from './RecentReading'
 import styles from './reading.module.css'
@@ -66,6 +66,9 @@ export default async function NotePage({ params }: Props) {
     : `/kb-profile/${note.kb_id}`
   const { navigation } = note
   const locked = note.deliveryKind === 'locked_preview'
+  const sample = !locked && !note.isOwner && meta?.indexable ? await publicNoteOffer(note.kb_id) : null
+  const offers = locked ? note.offers : sample?.offers
+  const destination = sample ? `/kb-note/${sample.id}` : path
   const label = locked ? '需订阅' : note.status === 'draft' ? '草稿' : note.status === 'withdrawn'
     ? '已撤回' : note.accessLevel === 'public' ? '公开阅读' : '已解锁'
   const article = meta?.indexable && {
@@ -106,22 +109,23 @@ export default async function NotePage({ params }: Props) {
               {note.content ? note.content.split(/\r?\n\s*\r?\n/).map((paragraph, index) => (
                 <p key={index}>{paragraph}</p>
               )) : <p>这篇笔记还没有正文。</p>}
-              {user && !note.isOwner && <RecentReading id={id} />}
             </div>
           )}
+          {!locked && user && !note.isOwner && <RecentReading key={id} id={id} />}
+          {(locked || note.status !== 'draft') && <Link href={`/support?note=${id}`} prefetch={false}>举报笔记</Link>}
         </article>
-        {locked && (
+        {offers && (
           <aside className={`panel stack ${styles.offer}`} aria-labelledby="reading-status">
-            {note.offers.length ? (
+            {offers.length ? (
               <>
-                <h2 id="reading-status">订阅后阅读全文</h2>
-                <p>订阅《{note.kb.title}》即可阅读本篇和库内其他订阅笔记。到期即止，不自动续费。</p>
+                <h2 id="reading-status">{sample ? `接着读《${sample.title}》` : '订阅后阅读全文'}</h2>
+                <p>订阅《{note.kb.title}》即可阅读库内会员笔记。到期即止，不自动续费。</p>
                 <ul>
-                  {note.offers.map(({ termDays, amount }) => (
+                  {offers.map(({ termDays, amount }) => (
                     <li key={termDays}><span>{termDays} 天</span><strong>{priceFormat.format(amount / 100)}</strong></li>
                   ))}
                 </ul>
-                <Link className={`btn primary ${styles.offerCta}`} prefetch={false} href={`/checkout/${note.kb_id}?returnTo=${encodeURIComponent(path)}`}>
+                <Link className={`btn primary ${styles.offerCta}`} prefetch={false} href={`/checkout/${note.kb_id}?returnTo=${encodeURIComponent(destination)}`}>
                   订阅知识库
                 </Link>
               </>
@@ -132,7 +136,7 @@ export default async function NotePage({ params }: Props) {
                 <Link className={`btn secondary ${styles.offerCta}`} href={profile}>查看目录</Link>
               </>
             )}
-            {!user && <Link className={styles.login} href={`/login?returnTo=${encodeURIComponent(path)}`}>已订阅？登录阅读</Link>}
+            {!user && <Link className={styles.login} href={`/login?returnTo=${encodeURIComponent(destination)}`}>已订阅？登录阅读</Link>}
           </aside>
         )}
       </div>

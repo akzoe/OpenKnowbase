@@ -1,21 +1,34 @@
+import { reportTransactionFailure } from '@/lib/transaction-log'
+import { cookies } from 'next/headers'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { viewer } from '@/lib/auth'
 import { listNotes } from '@/lib/catalog'
 import { buyerReceipt } from '@/lib/commerce'
-import { localDate, money, notePath, OrderFrame, paymentUrl, type Query, Unavailable } from '../flow'
+import { orderReference, notePath, paymentUrl } from '../receipt'
+import { localDate, money, OrderFrame, type Query, Unavailable } from '../flow'
 import styles from '../payment.module.css'
 
 export const metadata = { title: '支付结果', robots: { index: false } }
 
 export default async function SuccessPage({ searchParams }: { searchParams: Promise<Query> }) {
   const query = await searchParams
-  const reference = typeof query.order === 'string' ? query.order : ''
-  const returnTo = notePath(query.returnTo)
-  const order = await buyerReceipt(reference)
-  if (!order) return <Unavailable />
-  if (order.status !== 'paid') redirect(paymentUrl('qr', reference, returnTo))
-  if (!order.startsAt || !order.endsAt) return <Unavailable />
+  const reference = orderReference(query.reference, query.order)
+  if (!reference) return <Unavailable />
+  const payment = paymentUrl('qr', reference, notePath(query.returnTo))
+  const order = await buyerReceipt(reference).catch(() => {
+    reportTransactionFailure('receipt', reference)
+    return undefined
+  })
+  if (order === undefined) return <Unavailable retry={payment} />
+  if (!order) return <Unavailable loginTo={await viewer() ? undefined : payment} />
+  if (order.status !== 'paid') redirect(payment)
+  if (!order.startsAt || !order.endsAt) return <Unavailable retry={payment} />
+
+  const sandbox = order.provider === 'sandbox'
+  const channel = order.provider === 'airwallex' ? 'Airwallex 支付' : 'Stripe 历史支付'
+  const returnTo = notePath(query.returnTo) ||
+    (!sandbox ? notePath((await cookies()).get(`okb-note-${reference}`)?.value) : '')
 
   const user = await viewer()
   const notes = returnTo ? await listNotes(order.baseId) : []
@@ -25,7 +38,7 @@ export default async function SuccessPage({ searchParams }: { searchParams: Prom
     <OrderFrame step={3} title="支付成功">
       <div className={styles.product}>
         <h2>{order.title}</h2>
-        <p>模拟支付 {money(order.amount)} · {order.termDays} 天 · 未实际扣款</p>
+        <p>{sandbox ? '模拟支付' : channel} {money(order.amount)} · {order.termDays} 天{sandbox && ' · 未实际扣款'}</p>
         {user && <p>{localDate(order.startsAt)} 至 {localDate(order.endsAt)}（北京时间）</p>}
         <p className="muted">订单号　{order.reference}</p>
       </div>

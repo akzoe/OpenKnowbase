@@ -1,3 +1,4 @@
+import { legalVersion } from '@/app/(frontend)/legal/version'
 import { requireRole, requireUser } from '@/lib/auth'
 import { cms, database } from '@/lib/cms'
 import { isUsernameAvailableFormat } from '@/lib/identity'
@@ -83,7 +84,7 @@ function transitionEvent(db: D1Database, actor: number, action: string, target: 
     SELECT ?, ?, ?, ? WHERE changes() = 1`).bind(actor, action, target, reason || null)
 }
 
-export async function requestCreator(displayName: string, username: string, bio: string) {
+export async function requestCreator(displayName: string, username: string, bio: string, invitation: number) {
   const user = await requireUser('/creator-onboarding')
   check(user.role === 'reader' && !user.creatorRequested, '当前账户无需重复提交申请。')
   const handle = user.username || username.trim().toLowerCase()
@@ -94,14 +95,18 @@ export async function requestCreator(displayName: string, username: string, bio:
     where: { username: { equals: handle }, id: { not_equals: user.id } },
   })
   check(!taken.totalDocs, '用户名已被使用，请换一个。')
-  await payload.update({
-    collection: 'users', id: user.id,
-    data: {
-      creatorRequested: true, displayName: text(displayName, '展示名称', 40), username: handle,
-      bio: text(bio, '创作者简介', 300),
-    },
-  })
-  await audit(user.id, 'creator.requested', `user:${user.id}`)
+  check(Number.isSafeInteger(invitation) && invitation > 0, '请先取得创作者邀请。')
+  const db = await database()
+  const [result] = await db.batch([
+    db.prepare(`UPDATE users SET creator_requested=1,display_name=?,username=?,bio=?,updated_at=?
+      WHERE id=? AND role='reader' AND disabled=0 AND creator_requested=0
+        AND (username IS NULL OR username=?)
+        AND (SELECT MAX(id) FROM creator_terms WHERE creator_id=users.id)=?`)
+      .bind(text(displayName, '展示名称', 40), handle, text(bio, '创作者简介', 300),
+        new Date().toISOString(), user.id, handle, invitation),
+    transitionEvent(db, user.id, 'creator.requested', `user:${user.id}`, `邀请 #${invitation} · 创作者协议 ${legalVersion}`),
+  ])
+  check(result.meta.changes === 1, '邀请已变更或已提交，请刷新后核对。')
 }
 
 export async function myBases() {

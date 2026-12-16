@@ -3,7 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { GET } from '@/app/(frontend)/api/knowledge-notes/[id]/route'
 import { recordOpening } from '@/app/(frontend)/kb-note/[id]/actions'
 import { activeGrant, getBase, getCreator, listBases, listNotes } from '@/lib/catalog'
-import { noteMetadata, readNote } from '@/lib/reading'
+import { readerLibrary } from '@/lib/account-library'
+import { noteMetadata, publicNoteOffer, readNote } from '@/lib/reading'
 import type { KnowledgeBase, Note } from '@/payload-types'
 
 const { viewer, guestGrant, database, find, findByID } = vi.hoisted(() => ({
@@ -44,6 +45,9 @@ beforeEach(() => {
   db.exec(`
     CREATE TABLE knowledge_bases (id INTEGER PRIMARY KEY, restricted INTEGER, effective_version_id INTEGER,
       title TEXT, creator_id INTEGER, sale_status TEXT, sale_blocked INTEGER, price30 NUMERIC, price365 NUMERIC);
+    CREATE TABLE product_versions (id INTEGER PRIMARY KEY, base_id INTEGER, status TEXT, title TEXT,
+      price30 INTEGER, price365 INTEGER);
+    INSERT INTO product_versions VALUES (6, 2, 'approved', '写作', 1200, 0);
     CREATE TABLE notes (id INTEGER PRIMARY KEY, base_id INTEGER, title TEXT, position NUMERIC,
       status TEXT, restricted INTEGER, summary TEXT, body TEXT, audience TEXT, published_at TEXT,
       withdrawn_at TEXT, updated_at TEXT);
@@ -69,6 +73,7 @@ beforeEach(() => {
     prepare: (sql: string) => ({
       bind: (...values: SQLInputValue[]) => ({
         first: () => db.prepare(sql).get(...values) ?? null,
+        all: () => ({ results: db.prepare(sql).all(...values) }),
         run: () => db.prepare(sql).run(...values),
       }),
     }),
@@ -135,6 +140,37 @@ describe('public catalog and audience-safe reads', () => {
     expect(prepare).toHaveBeenCalledTimes(2)
     expect(find).not.toHaveBeenCalled()
     expect(findByID).not.toHaveBeenCalled()
+  })
+
+  it('offers the approved price and first visible member note after a public sample', async () => {
+    db.exec(`UPDATE knowledge_bases SET price30 = 1;
+      INSERT INTO notes (id, base_id, status, restricted, position, audience) VALUES
+        (1, 2, 'published', 1, 0, 'members'), (2, 2, 'draft', 0, 0, 'members'),
+        (3, 2, 'withdrawn', 0, 0, 'members'), (4, 9, 'published', 0, 0, 'members')`)
+    const prepare = vi.spyOn(db, 'prepare')
+    expect(await publicNoteOffer(2)).toEqual({
+      id: 11, title: '修改', offers: [{ termDays: 30, amount: 1200 }],
+    })
+    expect(prepare.mock.calls[0][0]).not.toMatch(/\bbody\b/)
+    guestGrant.mockResolvedValueOnce({ id: 4 })
+    expect(await publicNoteOffer(2)).toBeNull()
+    viewer.mockResolvedValue(reader)
+    expect(await publicNoteOffer(2)).toBeNull()
+    viewer.mockResolvedValue({ id: 8, role: 'creator' })
+    expect(await publicNoteOffer(2)).toBeNull()
+  })
+
+  it.each([
+    "UPDATE knowledge_bases SET sale_status = 'stopped'",
+    'UPDATE knowledge_bases SET sale_blocked = 1',
+    'UPDATE knowledge_bases SET restricted = 1',
+    "UPDATE product_versions SET status = 'pending'",
+    'UPDATE product_versions SET price30 = 0',
+    'UPDATE users SET disabled = 1',
+    "UPDATE notes SET audience = 'public'",
+  ])('hides the public sample purchase link after %s', async (change) => {
+    db.exec(change)
+    expect(await publicNoteOffer(2)).toBeNull()
   })
 
   it('uses position and ID for navigation and skips hidden notes and other bases', async () => {
@@ -271,6 +307,29 @@ describe('delivery period and reading history', () => {
     expect(database).not.toHaveBeenCalled()
     viewer.mockResolvedValue({ id: 9, role: 'reader' })
     expect(await readNote(11)).toMatchObject({ deliveryKind: 'locked_preview' })
+  })
+
+  it('resumes the last member note on another device after a public sample, until a refund', async () => {
+    db.exec('ALTER TABLE knowledge_bases ADD COLUMN cover TEXT; ALTER TABLE orders ADD COLUMN title TEXT')
+    viewer.mockResolvedValue(reader)
+    await recordOpening(11)
+    vi.setSystemTime('2026-10-11T00:00:00.000Z')
+    expect(await recordOpening(12)).toBe(true)
+    vi.setSystemTime('2026-10-12T00:00:00.000Z')
+    await recordOpening(10)
+    viewer.mockResolvedValue(null)
+    expect(await recordOpening(10)).toBe(false)
+    expect(await readNote(12)).toMatchObject({ deliveryKind: 'locked_preview' })
+    vi.setSystemTime('2026-10-15T00:00:00.000Z')
+    viewer.mockResolvedValue({ ...reader })
+    const [entry] = await readerLibrary(reader.id)
+    expect(entry.recent).toEqual({ id: 12, title: '结尾', openedAt: '2026-10-11T00:00:00.000Z' })
+    expect(await readNote(entry.recent!.id)).toMatchObject({ deliveryKind: 'full', content: note.body })
+    expect(await readerLibrary(9)).toEqual([])
+    db.exec("UPDATE orders SET status = 'refunded'")
+    expect(await recordOpening(12)).toBe(false)
+    expect(await readerLibrary(reader.id)).toMatchObject([{ readable: false, recent: null }])
+    expect(await readNote(12)).toMatchObject({ deliveryKind: 'locked_preview' })
   })
 
   it('updates a single resume point per reader and base on actual opens only', async () => {

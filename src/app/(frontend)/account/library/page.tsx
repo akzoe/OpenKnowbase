@@ -46,13 +46,13 @@ export default async function LibraryPage() {
       ) : null}
       <div className={styles.books}>
         {entries.map((entry) => (
-          <article className={styles.book} key={entry.baseId} id={`base-${entry.baseId}`}>
+          <article className={styles.book} key={entry.baseId} id={`base-${entry.baseId}`} aria-labelledby={`book-${entry.baseId}`}>
             {entry.cover && (
               <Image alt="" src={entry.cover} className={styles.cover} width={720} height={324} unoptimized />
             )}
             <div className={styles.bookBody}>
               <div className={styles.titleRow}>
-                <h2>{entry.title}</h2>
+                <h2 id={`book-${entry.baseId}`}>{entry.title}</h2>
                 <span className={styles.state} data-state={entry.state}>{labels[entry.state]}</span>
               </div>
               {entry.state === 'restricted' ? (
@@ -69,17 +69,22 @@ export default async function LibraryPage() {
                 <p key={start}>下一期从 {beijingTime(start)} 至 {beijingTime(end)}</p>
               ))}
               {entry.recent && (
-                <p>最近阅读《{entry.recent.title}》 · <time dateTime={entry.recent.openedAt}>{beijingTime(entry.recent.openedAt)}</time></p>
+                <p id={`recent-${entry.baseId}`}>最近阅读《{entry.recent.title}》 · <time dateTime={entry.recent.openedAt}>{beijingTime(entry.recent.openedAt)}</time></p>
               )}
               {entry.updates > 0 && <p className={styles.updates}>新增 {entry.updates} 篇笔记</p>}
               {(entry.readable || entry.terms.length > 0) && (
                 <div className={styles.actions}>
                   {entry.readable && (
                     <div className="row">
-                      <Link className="btn" prefetch={false} href={entry.recent ? `/kb-note/${entry.recent.id}` : `/kb-profile/${entry.baseId}`}>
+                      <Link className="btn" prefetch={false} aria-describedby={entry.recent ? `recent-${entry.baseId}` : undefined}
+                        href={entry.recent ? `/kb-note/${entry.recent.id}` : `/kb-profile/${entry.baseId}`}>
                         {entry.recent ? '继续阅读' : '开始阅读'}
                       </Link>
-                      {entry.recent && <Link className="btn secondary" href={`/kb-profile/${entry.baseId}`}>查看目录</Link>}
+                      {entry.recent && (
+                        <Link className="btn secondary" href={`/kb-profile/${entry.baseId}?returnTo=${encodeURIComponent(`/kb-note/${entry.recent.id}`)}`}>
+                          查看目录
+                        </Link>
+                      )}
                     </div>
                   )}
                   {entry.terms.length > 0 && (

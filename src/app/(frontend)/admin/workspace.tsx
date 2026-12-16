@@ -3,12 +3,16 @@ import type { ReactNode } from 'react'
 import { requireRole } from '@/lib/auth'
 import { cms } from '@/lib/cms'
 import { governanceAction } from './actions'
+import { WorkspaceSubmit } from './workspace-submit'
 import styles from './workspace.module.css'
 
 const sections = {
   orders: '订单管理',
   'content-review': '内容审核',
   users: '用户管理',
+  support: '售后与举报',
+  reconciliation: '渠道对账',
+  finance: '创作者结算',
   kbs: '知识库管理',
 }
 
@@ -21,7 +25,7 @@ export async function adminList(
   filters: Record<string, string>,
 ) {
   const path = `/admin/${section}`
-  await requireRole('admin', path)
+  const admin = await requireRole('admin', path)
   const params = await searchParams
   const view = typeof params.view === 'string' && Object.hasOwn(filters, params.view)
     ? params.view : Object.keys(filters)[0]
@@ -31,7 +35,7 @@ export async function adminList(
   const options = { depth: 0, page, limit: 12, sort: '-id' }
   const { result } = params
   return {
-    payload: await cms(), options,
+    payload: await cms(), options, adminId: admin.id,
     list: { section, path, filters, view, page, q, result },
   }
 }
@@ -61,11 +65,25 @@ function pillTone(status: string): PillTone {
   return statusTones[status] ?? 'neutral'
 }
 
-export function Workspace({ list, results, searchLabel, description, children }: {
+export function AdminNav({ section }: { section: Section }) {
+  return (
+    <nav aria-label="管理后台" className={styles.navigation}>
+      <span className="eyebrow">管理后台</span>
+      {Object.entries(sections).map(([name, title]) => (
+        <Link key={name} href={`/admin/${name}`} aria-current={name === section ? 'page' : undefined}>
+          {title}
+        </Link>
+      ))}
+    </nav>
+  )
+}
+
+export function Workspace({ list, results, searchLabel, description, overview, children }: {
   list: List
   results: Results
   searchLabel: string
   description: string
+  overview?: ReactNode
   children: ReactNode
 }) {
   const { section, path, filters, view, page, q, result } = list
@@ -77,22 +95,20 @@ export function Workspace({ list, results, searchLabel, description, children }:
   }
   return (
     <main className={`wrap page ${styles.workspace}`}>
-      <nav aria-label="管理后台" className={styles.navigation}>
-        <span className="eyebrow">管理后台</span>
-        {Object.entries(sections).map(([name, title]) => (
-          <Link key={name} href={`/admin/${name}`} aria-current={name === section ? 'page' : undefined}>
-            {title}
-          </Link>
-        ))}
-      </nav>
+      <AdminNav section={section} />
       <section className={`stack ${styles.content}`}>
         <header>
           <h1>{sections[section]}</h1>
           <p className="muted">{description}</p>
         </header>
-        {result === 'saved' && <p role="status" className="notice">操作成功，已写入审计记录。</p>}
+        {result === 'saved' && (
+          <p role="status" className="notice">
+            {section === 'orders' ? '操作成功。请核对订单状态和退款进度。' : '操作成功，已写入审计记录。'}
+          </p>
+        )}
         {result === 'invalid' && <p role="alert" className="error">请检查操作对象并按要求填写原因，限 500 字以内。</p>}
         {result === 'failed' && <p role="alert" className="error">未能完成操作。请核对最新状态后再试。</p>}
+        {overview}
         <nav className={styles.filters} aria-label="筛选记录">
           {Object.entries(filters).map(([name, label]) => (
             <Link key={name} href={href(name)} aria-current={name === view ? 'page' : undefined}>
@@ -150,17 +166,18 @@ export function RecordRow({ title, status, tone, meta, children }: {
 }
 
 /** Command keys whose effects are destructive or restrictive; these render as danger buttons. */
-const destructiveCommands = /^(refund|user\.disabled|sale\.blocked|base\.restricted|note\.restricted|creator\.rejected|rejected)/
+const destructiveCommands = /^(refund|user\.disabled|sale\.blocked|base\.restricted|note\.restricted|creator\.rejected|rejected|approve)$/
 
-export function Operation({ list, id, summary, explanation, action = governanceAction, commands,
+export function Operation({ list, id, requestId, summary, explanation, action = governanceAction, commands,
   label = '处理原因（必填）', optional = false }: {
   list: List
   id: number | string
+  requestId?: number | null
   summary: string
   explanation: string
   action?: (data: FormData) => Promise<void>
   commands: Record<string, string>
-  label?: string
+  label?: string | null
   optional?: boolean
 }) {
   const key = `action-${Object.keys(commands)[0]}-${id}`
@@ -172,21 +189,24 @@ export function Operation({ list, id, summary, explanation, action = governanceA
       </summary>
       <form action={action} className="stack" aria-labelledby={key}>
         <input type="hidden" name="id" value={id} />
+        {requestId && <input type="hidden" name="requestId" value={requestId} />}
         <input type="hidden" name="page" value={list.page} />
         <input type="hidden" name="q" value={list.q} />
         <input type="hidden" name="view" value={list.view} />
         <p id={`${key}-help`}>{explanation}</p>
-        <label className="field" htmlFor={`${key}-reason`}>{label}
-          <textarea name="reason" rows={2} id={`${key}-reason`} maxLength={500}
-            aria-describedby={`${key}-help`} required={!optional} />
-        </label>
+        {label && (
+          <label className="field" htmlFor={`${key}-reason`}>{label}
+            <textarea name="reason" rows={2} id={`${key}-reason`} maxLength={500}
+              aria-describedby={`${key}-help`} required={!optional} />
+          </label>
+        )}
         <div className="row">
           {Object.entries(commands).map(([command, text], index) => (
-            <button
+            <WorkspaceSubmit
               className={destructiveCommands.test(command) ? styles.dangerBtn : index ? 'btn secondary' : 'btn'}
-              type="submit" key={command} name="command" value={command}>
+              key={command} command={command}>
               {text}
-            </button>
+            </WorkspaceSubmit>
           ))}
         </div>
       </form>

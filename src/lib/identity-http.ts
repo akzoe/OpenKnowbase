@@ -21,7 +21,7 @@ export async function authResponse(request: Request, action: 'login' | 'logout')
       await signOut()
     } else {
       const input = await readBody(request)
-      if (!input) return fail('请输入手机号和密码。', 400)
+      if (!input) return fail('请输入邮箱或原登录手机号，以及密码。', 400)
       const result = await signIn(input)
       if ('error' in result) return fail(result.error, result.status)
     }

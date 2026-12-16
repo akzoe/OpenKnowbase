@@ -1,8 +1,10 @@
 import { randomUUID } from 'node:crypto'
 import { expect } from '@playwright/test'
-import { login, test } from '../helpers/login'
+import { login, test, verifyEmail } from '../helpers/login'
 
-test('管理后台四个入口进入对应业务页，普通读者只能回到我的知识库', async ({ page, adminPage }) => {
+test.use({ screenshot: 'off', trace: 'off', video: 'off' })
+
+test('管理后台七个入口进入对应业务页，普通读者只能回到我的知识库', async ({ page, adminPage }) => {
   await login(page, 'reader')
   const navigation = adminPage.getByRole('navigation', { name: '管理后台' })
   for (const [path, heading] of [
@@ -10,6 +12,9 @@ test('管理后台四个入口进入对应业务页，普通读者只能回到�
     ['/admin/kbs', '知识库管理'],
     ['/admin/content-review', '内容审核'],
     ['/admin/orders', '订单管理'],
+    ['/admin/support', '售后与举报'],
+    ['/admin/reconciliation', '渠道对账'],
+    ['/admin/finance', '创作者结算'],
   ]) {
     await navigation.getByRole('link', { name: heading }).click()
     await expect(adminPage).toHaveURL(path)
@@ -18,6 +23,40 @@ test('管理后台四个入口进入对应业务页，普通读者只能回到�
     await expect(page).toHaveURL('/account/library')
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('我的知识库')
   }
+})
+
+test('新读者收到指定分成邀请后申请，管理员审核后才能看自己的收益', async ({ page, adminPage }) => {
+  const name = `writer_${randomUUID().slice(0, 8)}`
+  await page.goto('/login?mode=register&returnTo=%2Fcreator-onboarding')
+  await verifyEmail(page, `${randomUUID()}@example.com`, randomUUID(), '注册并登录')
+  await expect(page.getByRole('heading', { name: '暂未收到邀请' })).toBeVisible()
+  const id = (await page.getByText(/请向平台提供账户编号/).innerText()).match(/#(\d+)/)?.[1]
+  expect(id).toBeTruthy()
+  await adminPage.goto(`/admin/finance?creator=${id}`)
+  await adminPage.getByLabel(/创作者分成百分比/).fill('72.35')
+  await adminPage.getByLabel(/双方确认的协议编号/).fill('试运营协议')
+  await adminPage.getByRole('button', { name: '登记并邀请' }).click()
+  await expect(adminPage.getByRole('main')).toContainText('72.35%')
+  await page.reload()
+  await expect(page.getByRole('main')).toContainText('72.35%')
+  await page.getByLabel('展示名称').fill(name)
+  await page.locator('#username').fill(name)
+  await page.getByLabel('创作者简介').fill('我记录不同街区的故事。')
+  await page.getByRole('checkbox').check()
+  await page.getByRole('button', { name: '提交申请' }).click()
+  await expect(page.getByRole('heading', { name: '申请已提交' })).toBeVisible()
+  await page.goto('/creator-earnings')
+  await expect(page).toHaveURL('/creator-onboarding')
+  await adminPage.goto(`/admin/users?q=${name}`)
+  const row = adminPage.getByRole('article').filter({ hasText: name })
+  await row.getByText('处理申请', { exact: true }).click()
+  await row.getByRole('form', { name: '处理申请' }).getByLabel(/处理原因/).fill('资料与邀请一致')
+  await row.getByRole('button', { name: '通过申请' }).click()
+  await expect(row.getByText('分成与结算')).toBeVisible()
+  await page.goto('/creator-dashboard')
+  await page.getByRole('link', { name: '我的收益' }).click()
+  await expect(page.getByRole('main')).toContainText('新订单分成比例 72.35%')
+  await expect(page.getByRole('main')).toContainText('暂无收益记录')
 })
 
 test('创作者创建草稿并送审，审核通过后仍需主动开售', async ({ page, adminPage, request }) => {

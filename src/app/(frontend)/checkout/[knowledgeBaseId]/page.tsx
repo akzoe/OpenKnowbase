@@ -1,9 +1,12 @@
+import { reportTransactionFailure } from '@/lib/transaction-log'
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import { viewer } from '@/lib/auth'
-import { checkoutOffer, createOrder, sandboxEnabled } from '@/lib/commerce'
+import { checkoutOffer, createOrder } from '@/lib/commerce'
 import { normalizePhone } from '@/lib/identity'
-import { localDate, money, notePath, OrderFrame, paymentUrl, type Query } from '../../payment/flow'
+import { redirectToAirwallex } from '../../payment/start'
+import { paymentProvider, notePath, paymentUrl } from '../../payment/receipt'
+import { localDate, money, OrderFrame, type Query } from '../../payment/flow'
 import { SubmitOrder } from '../../payment/SubmitOrder'
 import styles from '../../payment/payment.module.css'
 
@@ -24,10 +27,11 @@ export default async function CheckoutPage({ params, searchParams }: {
     { days: 365, price: offer?.price365 ?? 0 },
   ].filter(({ price }) => Number.isSafeInteger(price) && price > 0)
 
-  if (!offer || !options.length || !sandboxEnabled()) {
+  const provider = paymentProvider()
+  if (!offer || !options.length || !provider || offer.canSell === 0) {
     return (
       <OrderFrame step={0} title="暂时无法订阅">
-        <p>{!sandboxEnabled() ? '支付服务尚未开放。' : '此知识库当前没有可用的订阅选项。'}</p>
+        <p>{!provider ? '支付服务尚未开放。' : offer?.canSell === 0 ? '创作者尚未确认收款约定，暂时不能订阅。' : '此知识库当前没有可用的订阅选项。'}</p>
         <Link className="btn secondary" href="/">浏览其他知识库</Link>
       </OrderFrame>
     )
@@ -42,9 +46,31 @@ export default async function CheckoutPage({ params, searchParams }: {
   const current = new URLSearchParams({ termDays: String(selected.days) })
   if (returnTo) current.set('returnTo', returnTo)
   const checkout = `/checkout/${baseId}?${current}`
+  const login = `/login?returnTo=${encodeURIComponent(checkout)}`
+  const register = `/login?mode=register&returnTo=${encodeURIComponent(checkout)}`
+  const airwallex = provider === 'airwallex'
+
+  if (airwallex && !user) {
+    return (
+      <OrderFrame step={1} title="登录后继续订阅">
+        <div className={styles.product}>
+          <h2>{offer.title}</h2>
+          <p>{options.map(({ days, price }) => `${days} 天 ${money(price)}`).join(' · ')}</p>
+        </div>
+        <p>还没有账户？请先注册。付款后，换设备登录同一账户也能继续阅读。</p>
+        <div className="row">
+          <Link className="btn primary" href={register}>注册</Link>
+          <Link className="btn secondary" href={login}>登录</Link>
+          <Link prefetch={false} href={returnTo || profile}>返回查看</Link>
+        </div>
+      </OrderFrame>
+    )
+  }
 
   async function submit(data: FormData) {
     'use server'
+    if (provider !== paymentProvider()) redirect(checkout)
+    if (airwallex && !(await viewer())) redirect(login)
     const term = data.get('termDays')
     const phone = normalizePhone(data.get('phone'))
     if (data.get('consent') !== 'yes' || (term !== '30' && term !== '365')) {
@@ -54,8 +80,10 @@ export default async function CheckoutPage({ params, searchParams }: {
     try {
       await createOrder({ reference, baseId, versionId, buyerId, phone, termDays: Number(term), consent: true })
     } catch {
+      reportTransactionFailure('create', reference)
       redirect(`${checkout}&error=order`)
     }
+    if (airwallex) return redirectToAirwallex(reference, returnTo)
     redirect(paymentUrl('qr', reference, returnTo))
   }
 
@@ -65,7 +93,7 @@ export default async function CheckoutPage({ params, searchParams }: {
         <h2>{offer.title}</h2>
         <p className="muted">
           {offer.renewAt ? `新期限预计从 ${localDate(offer.renewAt)} 接续。` : '所选期限内可阅读本知识库的会员笔记。'}
-          到期不自动续费。
+          本单一次付费，到期不自动续费。确认收款后开通。可申请全额退款，法定权利不受影响。
         </p>
       </div>
       {query.error && (
@@ -98,12 +126,14 @@ export default async function CheckoutPage({ params, searchParams }: {
               aria-describedby={query.error === 'phone' ? 'phone-help order-error' : 'phone-help'} />
             <p className="muted" id="phone-help">
               订阅将关联此号码。游客付款后可在当前浏览器阅读，也可先
-              <Link href={`/login?returnTo=${encodeURIComponent(checkout)}`}>登录</Link>。
+              <Link href={login}>登录</Link>或<Link href={register}>注册</Link>。
               预览时用 13800000099 可体验设置密码。
             </p>
           </div>
         )}
-        <p className="notice">预览环境仅支持模拟支付，不会实际扣款。</p>
+        <p className="notice">{airwallex
+          ? '提交后将前往 Airwallex 支付。付款成功后，请用此账户登录阅读。'
+          : '预览环境仅支持模拟支付，不会实际扣款。'}</p>
         <div className={styles.consent}>
           <input id="consent" type="checkbox" name="consent" value="yes" required />
           <div>
@@ -114,7 +144,7 @@ export default async function CheckoutPage({ params, searchParams }: {
           </div>
         </div>
         <div className="row">
-          <SubmitOrder label="提交订单" primary />
+          <SubmitOrder label={airwallex ? '提交订单并前往 Airwallex 支付' : '提交订单'} primary />
           <Link className="btn secondary" prefetch={false} href={returnTo || profile}>返回查看</Link>
         </div>
       </form>

@@ -102,6 +102,77 @@
   line-height: 1.65;
 }
 
+.queue {
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius);
+  background: var(--sand);
+  font-size: 0.875rem;
+}
+
+.queue summary {
+  padding-block: 0.5rem;
+  font-weight: 600;
+}
+
+.queue ul {
+  max-block-size: 16rem;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.queue a {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+  padding-block: 0.75rem;
+  border-block-start: 1px solid var(--line);
+}
+
+.queue a:focus-visible {
+  outline-offset: -2px;
+}
+
+.queue time {
+  margin-inline-start: auto;
+  color: var(--muted);
+}
+
+.transaction {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.5rem 0.875rem;
+  margin-block: 0.75rem;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.transaction dt,
+.events time {
+  color: var(--muted);
+}
+
+.transaction dd {
+  margin: 0;
+}
+
+.transaction code {
+  user-select: all;
+}
+
+.events {
+  margin: 0;
+  padding-inline-start: 1.5rem;
+  font-size: 0.875rem;
+}
+
+.events li {
+  padding-block: 0.5rem;
+  border-block-start: 1px solid var(--line);
+}
+
 .filters {
   display: flex;
   flex-wrap: wrap;

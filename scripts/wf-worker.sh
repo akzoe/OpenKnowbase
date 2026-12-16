@@ -103,9 +103,9 @@ async function getRaw(path, cookie) {
   return fetch(base + path, { headers, redirect: 'manual', signal: AbortSignal.timeout(30_000) })
 }
 
-async function login(phone) {
-  const res = await post('/api/auth/login', { phone, password, consent: true })
-  assert.equal(res.status, 200, `login ${phone} returned ${res.status}`)
+async function login(identity) {
+  const res = await post('/api/auth/login', { ...identity, password, consent: true })
+  assert.equal(res.status, 200, `login returned ${res.status}`)
   const cookie = (res.headers.get('set-cookie') ?? '').split(';')[0]
   assert.match(cookie, /^payload-token=/, 'login must set the payload token cookie')
   return cookie
@@ -121,8 +121,8 @@ function d1(sql) {
 }
 
 // -- login smoke: admin and reader sessions both work inside workerd
-const adminCookie = await login('13800000001')
-const readerCookie = await login('13800000003')
+const adminCookie = await login({ phone: '13800000001' })
+const readerCookie = await login({ phone: '13800000003' })
 console.log('login smoke passed (admin + reader)')
 
 // -- media probe through the r2 plugin chain
@@ -234,6 +234,13 @@ try {
   assert.equal(entitled.note?.deliveryKind, 'full', 'granted reader must receive full delivery')
   assert.ok(entitled.note?.content, 'granted reader must receive content')
   console.log(`reading: injected grant unlocks members note ${memberNote.id} in workerd`)
+  d1(`update users set email = 'reader-smoke@example.com' where id = ${readerId} and role = 'reader'`)
+  for (const identity of [{ email: 'reader-smoke@example.com' }, { phone: '13800000003' }]) {
+    const session = await login(identity)
+    const sameReader = await (await getRaw(`/api/knowledge-notes/${memberNote.id}`, session)).json()
+    assert.equal(sameReader.note?.deliveryKind, 'full', 'both login methods must retain the original grant')
+  }
+  console.log('Worker email and legacy phone logins retained the same reading grant')
 } finally {
   // orders/audit rows are immutable by schema triggers; revoking the grant removes
   // the active entitlement the same way a refund does, so reruns stay unentitled.

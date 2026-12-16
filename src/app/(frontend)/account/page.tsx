@@ -30,7 +30,7 @@ export default async function AccountPage() {
               <p className={styles.lead}>登录后可查看订阅的知识库、订单和个人资料。</p>
               <div className="row">
                 <Link className="btn primary" href="/login?returnTo=%2Faccount%2Flibrary">登录</Link>
-                <Link className="btn secondary" href="/orders/lookup">手机号查订单</Link>
+                <Link className="btn secondary" href="/login?mode=register">新用户注册</Link>
               </div>
             </>
           )}
