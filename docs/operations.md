@@ -17,7 +17,7 @@ pnpm run test:int tests/int/operations.int.spec.ts tests/int/maintenance.int.spe
 
 需要单独获准后才能创建资源、访问云端、发送邮件、操作商户、迁移或部署。下文中的云端命令供获准的操作人执行。每次先确认账号、目标和权限。使用 Bash，打开 `set -euo pipefail`。不要打开命令回显。
 
-生产资源以原仓库的 [wrangler.jsonc](../wrangler.jsonc) 为准。预生产在同一 Cloudflare 账号内使用名为 `openknowbase-staging` 的独立 Worker、独立 D1 和独立 R2。预先核对 D1 名称和 UUID 的对应关系、桶的归属及 Worker 的路由。关闭预览网址，在开放访问前限制测试人员范围。Airwallex Demo 通知端点需要能收到签名回调。只用测试数据。
+生产资源以原仓库的 [wrangler.jsonc](../wrangler.jsonc) 为准。预生产在同一 Cloudflare 账号内使用名为 `openknowbase-staging` 的独立 Worker、独立 D1 和独立 R2。预先核对 D1 名称和 UUID 的对应关系、桶的归属及 Worker 的路由。关闭按版本生成的预览网址。固定的 `workers.dev` 地址允许直接访问公开页面。[预生产入口](../scripts/staging-worker.mjs)保留应用的身份验证和权限检查，要求搜索引擎不要收录。Airwallex Demo 通知端点需要能收到签名回调。只用测试数据。
 
 从干净的候选提交准备副本。使用独立终端，无本地模式、模拟支付、生产密钥或环境覆盖。设 `OKB_STAGING_D1_ID` 为新库的小写 UUID，`OKB_STAGING_SUBDOMAIN` 为账号的 `workers.dev` 子域标签。保留原仓库用于核对生产配置。
 
@@ -52,6 +52,7 @@ stage_url=$(node scripts/ops-staging.mjs check "$stage")
   OPEN_NEXT_DEPLOY=true pnpm exec wrangler deploy --config wrangler.jsonc --env='' \
     --tag "okb-${commit:0:12}" --secrets-file "${STAGE_SECRETS:?}"
 )
+test "$(curl -sS -o /dev/null -w '%{http_code}' "$stage_url/")" = 200
 node scripts/ops-release.mjs ready "$stage_url"
 ```
 

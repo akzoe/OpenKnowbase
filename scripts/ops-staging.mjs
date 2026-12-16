@@ -32,7 +32,7 @@ export function stagingConfig(env) {
   return {
     name,
     account_id: production.account_id,
-    main: '.open-next/worker.js',
+    main: 'scripts/staging-worker.mjs',
     assets: { directory: '.open-next/assets', binding: 'ASSETS' },
     compatibility_date: production.compatibility_date,
     compatibility_flags: production.compatibility_flags,

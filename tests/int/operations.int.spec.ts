@@ -53,6 +53,36 @@ describe('Cloudflare operations', () => {
     expect(() => checkStaging(dir, env)).toThrow()
   })
 
+  it('serves staging directly and preserves the application login redirect', () => {
+    const dir = temporary()
+    const { main, vars } = stagingConfig(env)
+    mkdirSync(join(dir, 'scripts'))
+    mkdirSync(join(dir, '.open-next'))
+    writeFileSync(join(dir, main), readFileSync(main))
+    writeFileSync(join(dir, '.open-next/worker.js'), `
+      export default {
+        fetch(request) {
+          return new URL(request.url).pathname === '/'
+            ? new Response('home')
+            : Response.redirect(new URL('/login', request.url))
+        }
+      }
+    `)
+    execFileSync(process.execPath, ['--input-type=module', '-e', `
+      import assert from 'node:assert/strict'
+      import worker from './${main}'
+      const env = ${JSON.stringify(vars)}
+      const get = path => worker.fetch(new Request(env.OKB_SITE_URL + path), env)
+      const home = await get('/')
+      assert.equal(home.status, 200)
+      assert.equal(home.headers.has('www-authenticate'), false)
+      assert.equal(home.headers.get('x-robots-tag'), 'noindex, nofollow')
+      const admin = await get('/admin/orders')
+      assert.equal(admin.status, 302)
+      assert.equal(admin.headers.get('location'), env.OKB_SITE_URL + '/login')
+    `], { cwd: dir })
+  })
+
   it('requires an isolated staging database and origin', () => {
     for (const change of [
       { OKB_STAGING_D1_ID: original }, { OKB_STAGING_D1_ID: original?.toUpperCase() },
