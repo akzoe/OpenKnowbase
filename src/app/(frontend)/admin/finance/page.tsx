@@ -3,9 +3,9 @@ import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { ConfirmSubmit } from '@/app/(frontend)/ConfirmSubmit'
 import { cn } from '@/lib/cn'
-import { requireRole } from '@/lib/auth'
-import { sandboxEnabled } from '@/lib/commerce'
-import { adminStatement, fen, percent, recordSettlement, setTerms } from '@/lib/earnings'
+import { requireRole } from '@/packages/identity/session'
+import { sandboxEnabled } from '@/packages/payments/mode'
+import { adminStatement, fen, percent, recordSettlement, setTerms } from '@/packages/earnings/statement'
 import { cursor, Statement } from '../../Statement'
 import { AdminNav, type PageProps, time } from '../workspace'
 import { OperationForm } from '../workspace-submit'
@@ -18,7 +18,7 @@ export default async function Finance({ searchParams }: PageProps) {
   const query = await searchParams
   const creator = typeof query.creator === 'string' && /^[1-9]\d{0,14}$/.test(query.creator) ? Number(query.creator) : 0
   const sandbox = sandboxEnabled()
-  const sheet = creator ? await adminStatement(creator, sandbox, cursor(query.before)) : null
+  const sheet = creator ? await adminStatement(creator, cursor(query.before)) : null
   const invalidAccount = query.creator !== undefined && !sheet
   const termsLabel = sheet?.user.role === 'reader' && !sheet.terms ? '登记并邀请' : '登记新约定'
   const href = `/admin/finance?creator=${creator}`

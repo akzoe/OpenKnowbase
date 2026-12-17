@@ -4,17 +4,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { GET } from '@/app/(frontend)/api/knowledge-notes/[id]/route'
 import { recordOpening } from '@/app/(frontend)/kb-note/[id]/actions'
 import ProductPage from '@/app/(frontend)/kb-profile/[id]/page'
-import { activeGrant, getBase, getCreator, listBases, listNotes } from '@/lib/catalog'
-import { readerLibrary } from '@/lib/account-library'
-import { noteMetadata, publicNoteOffer, readNote } from '@/lib/reading'
+import { activeGrant, getBase, getCreator, listBases, listNotes } from '@/packages/reading/catalog'
+import { readerLibrary } from '@/packages/reading/library'
+import { noteMetadata, publicNoteOffer, readNote } from '@/packages/reading/note'
 import type { KnowledgeBase, Note } from '@/payload-types'
 
 const { viewer, guestGrant, database, find, findByID } = vi.hoisted(() => ({
   viewer: vi.fn(), guestGrant: vi.fn(), database: vi.fn(), find: vi.fn(), findByID: vi.fn(),
 }))
-vi.mock('@/lib/auth', () => ({ viewer }))
-vi.mock('@/lib/order-proof', () => ({ guestGrant }))
-vi.mock('@/lib/cms', () => ({ database, cms: async () => ({ find, findByID }) }))
+vi.mock('@/packages/identity/session', () => ({ viewer }))
+vi.mock('@/packages/guest-orders/proof', () => ({ guestGrant }))
+vi.mock('@/packages/storage/server', () => ({ database, cms: async () => ({ find, findByID }) }))
 
 const now = '2026-10-10T12:00:00.000Z'
 const reader = { id: 7, role: 'reader' }
@@ -55,6 +55,9 @@ beforeEach(() => {
       withdrawn_at TEXT, updated_at TEXT);
     CREATE INDEX base_status_position_idx ON notes (base_id, status, position);
     INSERT INTO knowledge_bases VALUES (2, 0, 6, '写作', 8, 'active', 0, 1200, 0);
+    ALTER TABLE notes ADD COLUMN section_id INTEGER;
+    CREATE TABLE kb_sections(id INTEGER PRIMARY KEY,base_id INTEGER,title TEXT,position INTEGER);
+    ALTER TABLE knowledge_bases ADD COLUMN archived_at TEXT;
     INSERT INTO notes (id, base_id, title, position, status, restricted)
       VALUES (10, 2, '开头', 1, 'published', 0), (11, 2, '修改', 2, 'published', 0),
         (12, 2, '结尾', 3, 'published', 0);
@@ -150,6 +153,35 @@ describe('public catalog and audience-safe reads', () => {
     expect(await getBase(2)).toBeNull()
     expect(await listNotes(2)).toEqual([])
     expect(await readNote(10)).toBeNull()
+  })
+
+  it('按栏目顺序翻页，未分栏排在末尾，目录不含正文', async () => {
+    db.exec(`INSERT INTO kb_sections VALUES(1,2,'After',10),(2,2,'Start',1);
+      UPDATE notes SET section_id=1 WHERE id=11;
+      UPDATE notes SET section_id=2 WHERE id=12`)
+    find.mockResolvedValue({docs: [{id:10}, {...note,sectionId:1}, {id:12,sectionId:2}]})
+    const directory = await listNotes(2)
+    expect(directory.map(n => n.id)).toEqual([12,11,10])
+    expect(directory[0].section?.title).toBe('Start')
+    expect(JSON.stringify(directory)).not.toContain('正文')
+    expect(await readNote(11)).toMatchObject({ navigation: { previousNoteId: 12, nextNoteId: 10 } })
+    expect(await readNote(12)).toMatchObject({ navigation: { previousNoteId: null, nextNoteId: 11 } })
+    expect(await readNote(10)).toMatchObject({ navigation: { previousNoteId: 11, nextNoteId: null } })
+    expect(await publicNoteOffer(2)).toMatchObject({ id: 12 })
+  })
+
+  it('移至回收站后只有有效订阅者保留原有阅读权', async () => {
+    base.archivedAt = now
+    db.prepare("UPDATE knowledge_bases SET sale_status='stopped',archived_at=?").run(now)
+    expect(await getBase(2)).toBeNull()
+    expect(await readNote(10)).toBeNull()
+    expect(await readNote(11)).toBeNull()
+    expect(await noteMetadata(10)).toBeNull()
+    viewer.mockResolvedValue(reader)
+    expect(await getBase(2)).toBeTruthy()
+    expect(await readNote(11)).toMatchObject({deliveryKind:'full'})
+    db.prepare('UPDATE grants SET revoked_at=?').run(now)
+    expect(await readNote(11)).toBeNull()
   })
 
   it('never reads the body for locked API responses or crawler metadata', async () => {

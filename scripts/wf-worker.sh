@@ -80,6 +80,7 @@ r2_object_count() {
 }
 export SMOKE2_OBJECTS_BEFORE=$(r2_object_count)
 node --input-type=module <<'SMOKE2'
+import { checkRole } from './scripts/role-check.mjs'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
@@ -127,9 +128,36 @@ console.log('login smoke passed (admin + reader)')
 const account = await getRaw('/api/v2/account/me', readerCookie)
 assert.equal(account.status, 200)
 assert.equal((await account.json()).data.user.role, 'reader')
-assert.equal((await getRaw('/api/v2/admin/reviews', readerCookie)).status, 403)
-assert.equal((await getRaw('/api/v2/admin/reviews', adminCookie)).status, 200)
+await checkRole('reader', async path => (await getRaw('/api/v2' + path, readerCookie)).status)
+await checkRole('admin', async path => (await getRaw('/api/v2' + path, adminCookie)).status)
 assert.equal((await post('/api/v2/orders/probe/sandbox-confirm', {}, readerCookie)).status, 404)
+
+// Test the new D1 tables and audit targets without modifying the seeded books.
+const kbPath = '/api/v2/admin/kbs'
+const creatorId = d1("SELECT id FROM users WHERE role='creator' AND disabled=0 LIMIT 1")[0].id
+const settings = { title: 'Worker fixture', creatorId, category: 'Test', description: 'Offline',
+  cover: null, price30: 199, price365: 0 }
+assert.equal((await post(kbPath, settings, readerCookie)).status, 403)
+const created = await post(kbPath, settings, adminCookie)
+assert.equal(created.status, 201)
+const kbId = (await created.json()).data.id
+assert.ok(Number.isSafeInteger(kbId))
+const sectionPath = kbPath + '/' + kbId + '/sections'
+const section = await post(sectionPath, { title: 'Part one', position: 1 }, adminCookie)
+assert.equal(section.status, 201)
+const sectionId = (await section.json()).data.id
+assert.ok(Number.isSafeInteger(sectionId))
+const noteResult = await post(kbPath + '/' + kbId + '/notes', { title: 'Article', summary: 'Intro', body: 'Private',
+  position: 0, sectionId, audience: 'members', publish: false }, adminCookie)
+assert.equal(noteResult.status, 201)
+const draftId = (await noteResult.json()).data.id
+assert.ok(Number.isSafeInteger(draftId))
+assert.equal((await getRaw('/api/v2/notes/' + draftId, readerCookie)).status, 404)
+assert.equal((await (await getRaw(sectionPath, adminCookie)).json()).data[0].count, 1)
+assert.deepEqual(d1(`SELECT a.target FROM audit_events a JOIN users u ON u.id=a.actor_id
+  WHERE u.role='admin' AND a.action IN ('admin.knowledge-base.create','admin.section.create','admin.note.create')
+  ORDER BY a.id`).map(row => row.target), ['knowledge-base:' + kbId, 'section:' + sectionId, 'note:' + draftId])
+console.log('Admin knowledge base, section, private draft and audit targets passed')
 
 // -- media probe through the r2 plugin chain
 const probeUrl = '/api/media/file/seed-probe-pixel.png'
@@ -222,7 +250,7 @@ assert.deepEqual((await (await getRaw(notePath, readerCookie)).json()).data, loc
 console.log(`reading: unentitled reader members note ${memberNote.id} locked without content`)
 
 // Entitled reading proof: commerce writes are disabled inside workerd by design
-// (sandboxEnabled in src/lib/commerce.ts), so the grant state is injected directly
+// (sandboxEnabled in src/packages/payments/lib/policy.ts), so the grant state is injected directly
 // into the disposable D1. This proves the grant-reading path, NOT purchase writes.
 const readerId = d1(`select id from users where phone = '+8613800000003'`)[0].id
 const memberBase = d1(`select base_id as baseId from notes where id = ${memberNote.id}`)[0].baseId

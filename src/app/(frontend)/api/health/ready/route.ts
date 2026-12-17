@@ -1,4 +1,4 @@
-import { isReady } from '@/lib/account-api'
+import { isReady } from '@/packages/health/server'
 
 export async function GET() {
   const ready = await isReady()

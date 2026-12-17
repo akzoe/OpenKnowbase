@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { useAdminRoute } from './useAdminRoute'
 import type { ReactNode } from 'react'
 import type { User } from '@/payload-types'
-import type { LegalSection } from './legal/sections'
+import type { LegalSection } from '@/packages/legal/documents'
 import { Navigation } from './nav'
 
 const adminLabels: Record<LegalSection['id'], string> = {

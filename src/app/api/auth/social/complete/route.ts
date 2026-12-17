@@ -1,3 +1,3 @@
-import { completeSocial } from '@/lib/social-http'
+import { completeSocial } from '@/packages/social/login'
 
 export const GET = completeSocial

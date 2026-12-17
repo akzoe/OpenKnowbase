@@ -1,6 +1,6 @@
 import Image from 'next/image'
 import Link from 'next/link'
-import { price, type CardData } from './catalog'
+import { price, type CardData } from '@/packages/discovery/search'
 import styles from './discovery.module.css'
 
 export function Cover({ src, eager = false }: { src: string | null; eager?: boolean }) {

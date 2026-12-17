@@ -3,14 +3,14 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Page from '@/app/(frontend)/admin/reconciliation/page'
 import { reviewAction, runAction } from '@/app/(frontend)/admin/reconciliation/actions'
-import { reconciliationReport, reviewDifference, runReconciliation } from '@/lib/reconciliation'
-import { period } from '@/lib/reconciliation-airwallex'
+import { reconciliationReport, reviewDifference, runReconciliation } from '@/packages/reconciliation/report'
+import { period } from '@/packages/reconciliation/report'
 import { up } from '@/migrations/20261217_030000_reconciliation'
 import { down, up as addProvider } from '@/migrations/20261218_050000_reconciliation'
 
 const { requireRole, database } = vi.hoisted(() => ({ requireRole: vi.fn(), database: vi.fn() }))
-vi.mock('@/lib/auth', () => ({ requireRole }))
-vi.mock('@/lib/cms', () => ({ database }))
+vi.mock('@/packages/identity/session', () => ({ requireRole }))
+vi.mock('@/packages/storage/server', () => ({ database }))
 vi.mock('@/app/(frontend)/admin/actions', () => ({ governanceAction: vi.fn() }))
 vi.mock('@payloadcms/db-d1-sqlite', () => ({ sql: String.raw }))
 vi.mock('next/navigation', () => ({ redirect: (path: string) => { throw new Error(path) } }))

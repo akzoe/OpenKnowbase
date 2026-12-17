@@ -1,4 +1,4 @@
-import { parseNoteId, readNote } from '@/lib/reading'
+import { parseNoteId, readNote } from '@/packages/reading/note'
 
 const headers = { 'Cache-Control': 'private, no-store' }
 

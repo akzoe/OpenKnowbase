@@ -1,13 +1,13 @@
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite'
 import { exportJWK, exportPKCS8, generateKeyPair, jwtVerify, SignJWT } from 'jose'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { legalVersion } from '@/app/(frontend)/legal/version'
+import { legalVersion } from '@/packages/legal/version'
 import { POST as start } from '@/app/api/auth/social/start/route'
 import { POST as receive } from '@/app/api/auth/social/[provider]/callback/route'
 import { GET as complete } from '@/app/api/auth/social/complete/route'
-import { linkedProviders } from '@/lib/social-accounts'
-import { feedbackCookie } from '@/lib/social-http'
-import { digest, randomToken, type Provider } from '@/lib/social-provider'
+import { linkedProviders } from '@/packages/social/accounts'
+import { feedbackCookie } from '@/packages/social/login'
+import { digest, randomToken, type Provider } from '@/packages/social/provider'
 import { down, up } from '@/migrations/20261218_020000_social'
 
 const { viewer, signIn, create, jar, set } = vi.hoisted(() => ({
@@ -16,9 +16,9 @@ const { viewer, signIn, create, jar, set } = vi.hoisted(() => ({
 vi.mock('next/headers', () => ({ cookies: async () => ({
   get: (key: string) => ({ value: jar.get(key) }), set,
 }) }))
-vi.mock('@/lib/auth', () => ({ viewer }))
-vi.mock('@/lib/identity-operations', () => ({ signInVerifiedUser: signIn }))
-vi.mock('@/lib/cms', () => ({ cms: async () => ({ create }), database: async () => binding }))
+vi.mock('@/packages/identity/session', () => ({ viewer }))
+vi.mock('@/packages/identity/login', () => ({ signInVerifiedUser: signIn }))
+vi.mock('@/packages/storage/server', () => ({ cms: async () => ({ create }), database: async () => binding }))
 vi.mock('@payloadcms/db-d1-sqlite', () => ({ sql: String.raw }))
 
 let db: DatabaseSync

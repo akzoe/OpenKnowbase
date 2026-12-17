@@ -1,10 +1,11 @@
+import { statementPage, airwallexMode, cnyCents } from '@/packages/airwallex/statement'
 import { createHmac } from 'node:crypto'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { POST } from '@/app/api/payments/airwallex/webhook/route'
 import {
-  airwallexEnabled, airwallexGet, airwallexMode, cancelSession, cnyCents, createRefund, createSession,
+  airwallexEnabled, cancelSession, createRefund, createSession,
   findRefund, findSession, getPaymentStatus, getRefund, getSession, verifyEvent,
-} from '@/lib/airwallex'
+} from '@/packages/airwallex'
 
 const reference = 'a'.repeat(32)
 const account = 'acct_test'
@@ -218,7 +219,7 @@ describe('Hosted checkout and full original-payment refunds', () => {
   })
 
   it('rejects malformed paths and invalid amounts before sending', async () => {
-    await expect(airwallexGet('https://example.test')).rejects.toMatchObject({ code: 'invalid_input' })
+    await expect(statementPage('https://example.test', new URLSearchParams())).rejects.toMatchObject({ code: 'invalid_input' })
     await expect(getSession('bco_../refunds')).rejects.toMatchObject({ code: 'invalid_input' })
     await expect(createSession({ ...order, amount: 1.2 })).rejects.toMatchObject({ code: 'invalid_input' })
     await expect(createRefund({ ...payment, amount: 0 })).rejects.toMatchObject({ code: 'invalid_input' })

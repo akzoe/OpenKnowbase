@@ -1,1 +1,1 @@
-export { retiredPosts as GET } from '@/lib/retired-api'
+export { retiredPosts as GET } from '@/packages/http/retired'

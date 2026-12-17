@@ -198,6 +198,7 @@ export interface KnowledgeBase {
   saleBlocked: boolean;
   restricted: boolean;
   effectiveVersion?: (number | null) | ProductVersion;
+  archivedAt?: string | null;
   cover?: string | null;
   draft?:
     | {
@@ -240,6 +241,7 @@ export interface Note {
   body: string;
   audience: 'public' | 'members';
   status: 'draft' | 'published' | 'withdrawn';
+  sectionId?: number | null;
   position: number;
   restricted: boolean;
   publishedAt?: string | null;
@@ -481,6 +483,7 @@ export interface KnowledgeBasesSelect<T extends boolean = true> {
   saleBlocked?: T;
   restricted?: T;
   effectiveVersion?: T;
+  archivedAt?: T;
   cover?: T;
   draft?: T;
   updatedAt?: T;
@@ -513,6 +516,7 @@ export interface NotesSelect<T extends boolean = true> {
   body?: T;
   audience?: T;
   status?: T;
+  sectionId?: T;
   position?: T;
   restricted?: T;
   publishedAt?: T;

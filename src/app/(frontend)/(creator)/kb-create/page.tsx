@@ -1,4 +1,4 @@
-import { requireRole } from '@/lib/auth'
+import { requireRole } from '@/packages/identity/session'
 import { cn } from '@/lib/cn'
 import { CreatorForm } from '../CreatorForm'
 import { Back, ProductInputs } from '../ui'

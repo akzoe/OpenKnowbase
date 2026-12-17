@@ -1,19 +1,19 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 import { GET, POST } from '@/app/api/v2/[[...path]]/route'
-import { api } from '@/lib/api'
-import { legalVersion } from '@/app/(frontend)/legal/version'
+import { api } from '@/packages/http'
+import { legalVersion } from '@/packages/legal/version'
 
 const mocks = vi.hoisted(() => ({
   viewer: vi.fn(), library: vi.fn(), database: vi.fn(), find: vi.fn(), create: vi.fn(),
   readNote: vi.fn(), reviewRefund: vi.fn(), requestRefund: vi.fn(), emailResult: vi.fn(),
 }))
-vi.mock('@/lib/auth', () => ({ viewer: mocks.viewer, requireRole: mocks.viewer, requireUser: mocks.viewer }))
-vi.mock('@/lib/account-library', () => ({ readerLibrary: mocks.library }))
-vi.mock('@/lib/cms', () => ({ database: mocks.database, cms: async () => ({ find: mocks.find, create: mocks.create }) }))
-vi.mock('@/lib/reading', () => ({ readNote: mocks.readNote }))
-vi.mock('@/lib/email-flow', () => ({ emailResult: mocks.emailResult }))
-vi.mock('@/lib/transactions', () => ({ reviewRefund: mocks.reviewRefund, requestRefund: mocks.requestRefund }))
+vi.mock('@/packages/identity/session', () => ({ viewer: mocks.viewer, requireRole: mocks.viewer, requireUser: mocks.viewer }))
+vi.mock('@/packages/reading/library', () => ({ readerLibrary: mocks.library }))
+vi.mock('@/packages/storage/server', () => ({ database: mocks.database, cms: async () => ({ find: mocks.find, create: mocks.create }) }))
+vi.mock('@/packages/reading/note', () => ({ readNote: mocks.readNote }))
+vi.mock('@/packages/verification/email', () => ({ emailResult: mocks.emailResult }))
+vi.mock('@/packages/payments/process', () => ({ reviewRefund: mocks.reviewRefund, requestRefund: mocks.requestRefund }))
 
 const origin = 'https://example.test'
 const base = origin + '/api/v2'
@@ -126,7 +126,7 @@ describe('Hono site API', () => {
     const path = base + '/creator/knowledge-bases/3'
     expect((await api.request(path)).status).toBe(409)
     expect(mocks.find).toHaveBeenCalledWith(expect.objectContaining({
-      where: { id: { equals: 3 }, creator: { equals: 5 } },
+      where: { id: { equals: 3 }, creator: { equals: 5 }, archivedAt: { exists: false } },
     }))
     expect((await api.request(path, {
       method: 'PUT', headers: { origin, 'content-type': 'application/json' },
@@ -157,7 +157,7 @@ describe('Hono site API', () => {
     mocks.emailResult.mockResolvedValueOnce({ challenge: 'demo' }).mockResolvedValueOnce({ redirectTo: '/account/library' })
     expect((await post('/auth/email/register', { ...input, consent: false })).status).toBe(400)
     expect((await post('/auth/email/register', input)).status).toBe(200)
-    expect(mocks.emailResult.mock.calls[0][1].get('consent')).toBe('on')
+    expect(mocks.emailResult.mock.calls[0][1].consent).toBe(true)
     const result = await post('/auth/email/register', {
       ...input, step: 'verify', challenge: crypto.randomUUID(), code: '123456', password: crypto.randomUUID(),
     })

@@ -3,8 +3,8 @@ import { getPlatformProxy } from 'wrangler'
 import { renderToStaticMarkup } from 'react-dom/server'
 import SupportQueue from '@/app/(frontend)/admin/support/page'
 import SupportPage from '@/app/(frontend)/support/page'
-import { reportsRequest } from '@/lib/admin-moderation'
-import { adminSupport, parseSupportTarget, readerSupport, replyToSupport, submitSupport } from '@/lib/support'
+import { reportsRequest } from '@/packages/operations/moderation'
+import { adminSupport, parseSupportTarget, readerSupport, replyToSupport, submitSupport } from '@/packages/operations/support'
 import { up as site } from '@/migrations/20261214_101500_site_apis'
 import { up } from '@/migrations/20261217_040000_support'
 
@@ -17,7 +17,7 @@ const queue = { page: 1, q: '', view: 'all' }
 vi.mock('@payloadcms/db-d1-sqlite', () => ({ sql: String.raw }))
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
 vi.mock('next/headers', () => ({ headers: async () => new Headers({ cookie: 'test' }) }))
-vi.mock('@/lib/cms', () => ({ database: async () => db, cms: async () => ({ auth: async () => ({ user }) }) }))
+vi.mock('@/packages/storage/server', () => ({ database: async () => db, cms: async () => ({ auth: async () => ({ user }) }) }))
 
 function form(values: Record<string, string>) {
   const data = new FormData()
@@ -40,6 +40,7 @@ beforeAll(async () => {
     `INSERT INTO orders VALUES (5, 1, 'A-1', '我的书', 'paid'), (6, 2, 'B-2', '他人的书', 'paid')`,
     'CREATE TABLE knowledge_bases (id INTEGER PRIMARY KEY, creator_id, title, price30, price365, effective_version_id, sale_status, restricted, sale_blocked)',
     `INSERT INTO knowledge_bases VALUES (1, 4, '知识库', 1, 2, 1, 'active', 0, 0)`,
+    'ALTER TABLE knowledge_bases ADD COLUMN archived_at TEXT',
     'CREATE TABLE notes (id INTEGER PRIMARY KEY, base_id, title, summary, audience, status, restricted DEFAULT 0, published_at, withdrawn_at, updated_at)',
     `INSERT INTO notes (id, base_id, title, audience, status, updated_at) VALUES
       (7, 1, '公开笔记', 'public', 'published', 'today'), (8, 1, '私密草稿', 'public', 'draft', 'today')`,

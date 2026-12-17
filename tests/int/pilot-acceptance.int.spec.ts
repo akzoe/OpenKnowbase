@@ -1,15 +1,20 @@
+import * as channelStatement from '@/packages/airwallex/statement'
+vi.mock('@/packages/airwallex/statement', () => ({
+  airwallexScope: () => 'demo:acct_test', airwallexMode: () => 'demo', statementPage: vi.fn(),
+}))
+import { adminQueue, adminTransactions, buyerRefunds } from '@/packages/payments/history'
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { GET as status } from '@/app/(frontend)/api/payments/status/route'
-import { readerLibrary } from '@/lib/account-library'
-import { isReady } from '@/lib/account-api'
-import { buyerReceipt, cancelOrder, createOrder } from '@/lib/commerce'
-import { reconciliationReport, runReconciliation } from '@/lib/reconciliation'
-import * as airwallex from '@/lib/airwallex'
+import { readerLibrary } from '@/packages/reading/library'
+import { isReady } from '@/packages/health/server'
+import { buyerReceipt, cancelOrder, createOrder } from '@/packages/payments/orders'
+import { reconciliationReport, runReconciliation } from '@/packages/reconciliation/report'
+import * as airwallex from '@/packages/airwallex'
 import {
-  adminQueue, adminTransactions, buyerRefunds, processAirwallexEvent, reconcileDuePayments, reconcileOrder,
+  processAirwallexEvent, reconcileDuePayments, reconcileOrder,
   requestRefund, reviewRefund, startCheckout, syncBuyerPayment,
-} from '@/lib/transactions'
+} from '@/packages/payments/process'
 import { migrations } from '@/migrations'
 import { businessReport, businessSql } from '../../scripts/ops-release.mjs'
 
@@ -20,15 +25,15 @@ const paid = { reference, id: 'bco_pilot', amount: 990, currency: 'CNY', payment
   status: 'COMPLETED', url: null }
 const refund = { reference, id: 'rfd_pilot', amount: 990, currency: 'CNY', paymentIntent: 'int_pilot', status: 'SETTLED' }
 
-vi.mock('@/lib/auth', () => ({ viewer: async () => ({ id: buyer }), requireRole: async () => ({ id: 4 }) }))
-vi.mock('@/lib/airwallex', async importOriginal => ({
-  AirwallexError: (await importOriginal<typeof import('@/lib/airwallex')>()).AirwallexError,
-  airwallexEnabled: () => true, airwallexScope: () => 'demo:acct_test', airwallexMode: () => 'demo', airwallexGet: vi.fn(),
+vi.mock('@/packages/identity/session', () => ({ viewer: async () => ({ id: buyer }), requireRole: async () => ({ id: 4 }) }))
+vi.mock('@/packages/airwallex', async importOriginal => ({
+  AirwallexError: (await importOriginal<typeof import('@/packages/airwallex')>()).AirwallexError,
+  airwallexEnabled: () => true, airwallexScope: () => 'demo:acct_test',
   createSession: vi.fn(), getSession: vi.fn(), cancelSession: vi.fn(),
   getPaymentStatus: vi.fn(), createRefund: vi.fn(), getRefund: vi.fn(), findRefund: vi.fn(),
 }))
 vi.mock('@payloadcms/db-d1-sqlite', () => ({ sql: (parts: TemplateStringsArray) => parts.join('') }))
-vi.mock('@/lib/cms', () => ({ database: async () => ({ prepare, batch }) }))
+vi.mock('@/packages/storage/server', () => ({ database: async () => ({ prepare, batch }) }))
 
 function prepare(sql: string, values: SQLInputValue[] = []) {
   const statement = db.prepare(sql)
@@ -272,7 +277,7 @@ describe('pilot order recovery', () => {
     expect(await buyerReceipt(reference)).toMatchObject({ status: 'refunded', startsAt: null })
 
     vi.setSystemTime(new Date('2026-01-03T08:00:00Z'))
-    vi.mocked(airwallex.airwallexGet).mockRejectedValueOnce(new Error('offline'))
+    vi.mocked(channelStatement.statementPage).mockRejectedValueOnce(new Error('offline'))
     const day = '2026-01-02'
     const outage = await runReconciliation(day)
     expect(outage.id).toBeTruthy()
@@ -280,7 +285,7 @@ describe('pilot order recovery', () => {
     function statement(date: string, reversed: boolean) {
       const iso = date + 'T08:00:00.000Z'
       const amount = reversed ? -9.9 : 9.7
-      vi.mocked(airwallex.airwallexGet)
+      vi.mocked(channelStatement.statementPage)
         .mockResolvedValueOnce({ has_more: false, items: [{
           settlement_id: 'bat_1', currency: 'CNY', status: 'SETTLED', settled_at: iso, amount,
         }] })

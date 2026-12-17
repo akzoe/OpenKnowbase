@@ -1,3 +1,4 @@
+import { checkRole } from './role-check.mjs'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 
@@ -10,7 +11,7 @@ const pages = [
   '/login', '/recover', '/account', '/account/profile', '/account/orders', '/account/library',
   '/creator-onboarding', '/creator-dashboard', '/creator-products/[knowledgeBaseId]',
   '/kb-create', '/kb-note-edit/[id]',
-  '/admin/users', '/admin/orders', '/admin/content-review', '/admin/kbs',
+  '/admin/users', '/admin/orders', '/admin/content-review', '/admin/kbs', '/admin/kbs/[id]',
 ]
 const manifest = JSON.parse(await readFile('.next/app-path-routes-manifest.json', 'utf8'))
 const built = new Set(Object.entries(manifest)
@@ -114,7 +115,7 @@ async function api(path, expected = 200, cookie, data, method = data ? 'POST' : 
   assert.match(response.headers.get('cache-control') ?? '', /no-store/)
   assert.ok(envelope.meta.requestId && envelope.meta.requestId === response.headers.get('x-request-id'))
   assert.equal(Boolean(envelope.error), expected >= 400)
-  return { data: envelope.data, cookie: response.headers.get('set-cookie')?.split(';')[0] }
+  return { status: response.status, data: envelope.data, cookie: response.headers.get('set-cookie')?.split(';')[0] }
 }
 
 const index = await api('')
@@ -152,8 +153,7 @@ for (const [role, phone] of [['reader', '13800000003'], ['creator', '13800000002
   const { user } = (await api('/account/me', 200, cookie)).data
   assert.equal(user.role, role)
   assert.ok(!Object.hasOwn(user, 'email') && !Object.hasOwn(user, 'sessions'))
-  await api('/admin/reviews', role === 'admin' ? 200 : 403, cookie)
-  await api('/creator/dashboard', role === 'creator' ? 200 : 403, cookie)
+  await checkRole(role, async (path, expected) => (await api(path, expected, cookie)).status)
   if (role === 'reader') {
     await api('/account/library', 200, cookie)
     await api('/orders', 200, cookie)
@@ -165,7 +165,35 @@ for (const [role, phone] of [['reader', '13800000003'], ['creator', '13800000002
     assert.equal((await api('/notes/' + member.id, 200, cookie)).data.deliveryKind, 'full')
     await api('/creator/knowledge-bases/' + book.id, 200, cookie)
   }
+  await api('/admin/kbs/' + book.id, role === 'admin' ? 200 : 403, cookie)
   if (role === 'admin') {
+    const settings = { title: 'Section test', description: 'Private fixture', category: 'Writing',
+      price30: 199, price365: 0, cover: null }
+    const { creatorId } = (await api('/admin/kbs/' + book.id, 200, cookie)).data
+    const created = (await api('/admin/kbs', 201, cookie, { ...settings, creatorId })).data
+    const path = '/admin/kbs/' + created.id
+    const { updatedAt } = (await api(path, 200, cookie)).data
+    await api(path, 200, cookie, { ...settings, updatedAt, submit: true }, 'PUT')
+    await api(path, 409, cookie, { ...settings, updatedAt, submit: false }, 'PUT')
+    const { pending } = (await api(path, 200, cookie)).data
+    assert.ok(pending)
+    await api('/admin/reviews/' + pending, 200, cookie, { decision: 'approved' })
+    const section = (await api(path + '/sections', 201, cookie, { title: 'First', position: 1 })).data
+    const item = (await api(path + '/notes', 201, cookie, { title: 'Draft', body: 'Private', summary: 'Public',
+      position: 1, sectionId: section.id, audience: 'members', publish: true })).data
+    const publicBase = (await api('/knowledge-bases/' + created.id)).data
+    assert.equal(publicBase.notes[0].section.title, 'First')
+    assert.ok(!Object.hasOwn(publicBase.notes[0], 'body'))
+    assert.equal((await api('/notes/' + item.id)).data.deliveryKind, 'locked_preview')
+    const deletion = { confirm: true, reason: 'Preview complete' }
+    const sectionPath = path + '/sections/' + section.id
+    const removeSection = { ...deletion, updatedAt: (await api(sectionPath, 200, cookie)).data.updatedAt }
+    await api(sectionPath, 409, cookie, removeSection, 'DELETE')
+    const notePath = path + '/notes/' + item.id
+    await api(notePath, 200, cookie, { ...deletion, updatedAt: (await api(notePath, 200, cookie)).data.updatedAt }, 'DELETE')
+    await api(sectionPath, 200, cookie, removeSection, 'DELETE')
+    await api(path, 200, cookie, { ...deletion, updatedAt: (await api(path, 200, cookie)).data.updatedAt }, 'DELETE')
+    await api('/knowledge-bases/' + created.id, 404)
     await api('/admin/orders/queue', 200, cookie)
     await api('/admin/audit', 200, cookie)
     await api('/admin/reconciliation', 200, cookie)

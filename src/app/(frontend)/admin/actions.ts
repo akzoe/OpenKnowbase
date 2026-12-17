@@ -1,13 +1,13 @@
 'use server'
 
-import { reportTransactionFailure } from '@/lib/transaction-log'
+import { reportTransactionFailure } from '@/packages/telemetry/events'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
-import { requireRole } from '@/lib/auth'
-import { govern, isGovernanceCommand } from '@/lib/governance'
-import { refundOrder } from '@/lib/commerce'
-import { reviewVersion } from '@/lib/creator'
-import { reconcileOrder, reviewRefund } from '@/lib/transactions'
+import { requireRole } from '@/packages/identity/session'
+import { govern, isGovernanceCommand } from '@/packages/operations/governance'
+import { refundOrder } from '@/packages/payments/orders'
+import { reviewVersion } from '@/packages/publishing/author'
+import { reconcileOrder, reviewRefund } from '@/packages/payments/process'
 
 type Section = 'users' | 'kbs' | 'orders' | 'content-review'
 

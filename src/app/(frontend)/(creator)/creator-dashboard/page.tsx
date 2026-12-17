@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { cn } from '@/lib/cn'
-import { myBases, productDraft } from '@/lib/creator'
+import { myBases, productDraft } from '@/packages/publishing/author'
 import { SaleState, terms } from '../ui'
 import styles from '../creator.module.css'
 

@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import {
   createBase, CreatorError, requestCreator, saveNote, saveProduct, setSale, withdrawNote, yuanToFen,
-} from '@/lib/creator'
+} from '@/packages/publishing/author'
 
 export type Command =
   | { type: 'apply'; invitation: number }

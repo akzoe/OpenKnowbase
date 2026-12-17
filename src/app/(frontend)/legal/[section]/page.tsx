@@ -1,9 +1,9 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 
-import { siteOrigin } from '@/lib/site-origin'
+import { siteOrigin } from '@/packages/http/origin'
 import { LegalDocument } from '../document'
-import { legalSections } from '../sections'
+import { legalSections } from '@/packages/legal/documents'
 
 type Props = { params: Promise<{ section: string }> }
 

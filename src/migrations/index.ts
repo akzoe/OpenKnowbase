@@ -14,6 +14,7 @@ import * as social from './20261218_020000_social'
 import * as airwallex from './20261218_030000_airwallex'
 import * as channel from './20261218_040000_channel'
 import * as settlements from './20261218_050000_reconciliation'
+import * as sections from './20261218_060000_kb_sections'
 
 export const migrations = [
   {
@@ -52,4 +53,5 @@ export const migrations = [
   { up: airwallex.up, down: airwallex.down, name: '20261218_030000_airwallex' },
   { up: channel.up, down: channel.down, name: '20261218_040000_channel' },
   { up: settlements.up, down: settlements.down, name: '20261218_050000_reconciliation' },
+  { up: sections.up, down: sections.down, name: '20261218_060000_kb_sections' },
 ]

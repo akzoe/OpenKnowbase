@@ -1,9 +1,9 @@
 import Link from 'next/link'
 import { cn } from '@/lib/cn'
-import { requireUser } from '@/lib/auth'
-import { currentAvatar } from '@/lib/avatar'
-import { emailMode } from '@/lib/email-provider'
-import { normalizeEmail, phoneEmail } from '@/lib/identity'
+import { requireUser } from '@/packages/identity/session'
+import { currentAvatar } from '@/packages/avatars/server'
+import { emailMode } from '@/packages/verification/channels'
+import { normalizeEmail, hasPhoneAddress } from '@/packages/identity/addresses'
 import { SocialBindings } from '@/app/(frontend)/login/SocialLogin'
 import { AvatarForm } from './AvatarForm'
 import { AccountNav } from '../AccountNav'
@@ -35,7 +35,7 @@ export default async function ProfilePage() {
           <AvatarForm initial={avatar} name={initial.displayName || initial.username || 'Reader'} />
           {user.phone && <p>Sign-in phone {user.phone.slice(3, 6)} **** {user.phone.slice(-4)}</p>}
           {email && <p>Sign-in email <bdi>{email}</bdi></p>}
-          {user.role !== 'admin' && user.phone && user.email === phoneEmail(user.phone) && (
+          {user.role !== 'admin' && hasPhoneAddress(user) && (
             <section className="stack">
               <h2 id="bind-heading">Link email</h2>
               <p>Use this email with your existing password to sign in or reset your password. Your orders and subscriptions stay with this account.</p>

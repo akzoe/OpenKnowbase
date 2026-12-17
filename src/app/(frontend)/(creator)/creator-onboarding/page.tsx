@@ -1,16 +1,15 @@
 import Image from 'next/image'
 import Link from 'next/link'
-import { viewer } from '@/lib/auth'
+import { onboarding } from '@/packages/publishing/onboarding'
 import { cn } from '@/lib/cn'
-import { myTerms, percent } from '@/lib/earnings'
+import { percent } from '@/packages/earnings/statement'
 import { CreatorForm } from '../CreatorForm'
 import styles from '../creator.module.css'
 
 export const metadata = { title: 'Become a creator' }
 
 export default async function Onboarding() {
-  const user = await viewer()
-  const terms = user?.role === 'reader' ? await myTerms() : null
+  const { user, terms, requested } = await onboarding()
   return <div className={styles.onboard}>
     <header className={cn('stack', styles.onboardCopy)}>
       <span className="eyebrow">Creator</span>
@@ -40,7 +39,7 @@ export default async function Onboarding() {
         <h2>No invitation yet</h2>
         <p>During the pilot, only invited readers can apply. Give the team your account ID #{user.id} and return here once your invitation is confirmed.</p>
         <Link href="/">Back to home</Link>
-      </> : user.creatorRequested ? <>
+      </> : requested ? <>
         <h2>Application submitted</h2><p role="status">An administrator will review your application. Once approved, open Creator to access your dashboard.</p>
         <Link href="/account/profile">View profile</Link>
       </> : <>

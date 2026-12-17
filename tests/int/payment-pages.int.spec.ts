@@ -17,15 +17,15 @@ vi.mock(import('react-dom'), async (importOriginal) => {
   const original = await importOriginal()
   return { ...original, useFormStatus: vi.fn(original.useFormStatus) }
 })
-vi.mock('@/lib/auth', () => ({ viewer: mocks.viewer }))
-vi.mock('@/lib/commerce', () => ({
+vi.mock('@/packages/identity/session', () => ({ viewer: mocks.viewer }))
+vi.mock('@/packages/payments/orders', () => ({
   buyerReceipt: mocks.buyerReceipt, createOrder: mocks.createOrder, sandboxEnabled: () => !mocks.airwallexEnabled(),
   checkoutOffer: async () => ({ versionId: 12, title: '读书', price30: 990, price365: 6800 }),
   OrderError: class extends Error {},
 }))
-vi.mock('@/lib/catalog', () => ({ listNotes: async () => [{ id: 18 }] }))
-vi.mock('@/lib/transactions', () => mocks)
-vi.mock('@/lib/airwallex', () => ({ airwallexEnabled: mocks.airwallexEnabled }))
+vi.mock('@/packages/reading/catalog', () => ({ listNotes: async () => [{ id: 18 }] }))
+vi.mock('@/packages/payments/process', () => mocks)
+vi.mock('@/packages/airwallex', () => ({ airwallexEnabled: mocks.airwallexEnabled }))
 vi.mock('next/headers', () => ({ cookies: async () => ({ set: mocks.set, get: mocks.get }) }))
 vi.mock('next/navigation', () => ({ redirect: (url: string) => { throw new Error(`redirect ${url}`) } }))
 

@@ -1,8 +1,8 @@
 import { revalidatePath } from 'next/cache'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
-import { requireRole } from '@/lib/auth'
-import { adminSupport, replyToSupport, supportStatuses } from '@/lib/support'
+import { requireRole } from '@/packages/identity/session'
+import { adminSupport, replyToSupport, supportStatuses } from '@/packages/operations/support'
 import { TicketDetails, ticketTitle } from '../../support/details'
 import { adminList, Operation, type PageProps, RecordRow, Workspace } from '../workspace'
 

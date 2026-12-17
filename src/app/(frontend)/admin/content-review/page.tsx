@@ -1,4 +1,5 @@
-import type { Where } from 'payload'
+import { listReviews, listAudit } from '@/packages/operations/lists'
+import { statusTone } from '@/packages/admin-ui/status'
 import { reviewAction } from '../actions'
 import { adminList, Operation, type PageProps, price, RecordRow, relationId, time, Workspace } from '../workspace'
 
@@ -6,6 +7,13 @@ export const metadata = { title: '内容审核' }
 
 const status = { pending: '待审核', approved: '已通过', rejected: '已驳回' }
 const events: Record<string, string> = {
+  'admin.knowledge-base.create': '新建知识库', 'admin.knowledge-base.update': '修改知识库设置',
+  'admin.knowledge-base.submit': '提交知识库审核', 'admin.knowledge-base.archive': '移入回收站',
+  'admin.knowledge-base.restore': '恢复知识库', 'admin.knowledge-base.active': '开售知识库',
+  'admin.knowledge-base.stopped': '停售知识库', 'admin.section.create': '新建栏目',
+  'admin.section.update': '修改栏目', 'admin.section.delete': '删除栏目',
+  'admin.note.create': '新建草稿', 'admin.note.update': '修改笔记', 'admin.note.publish': '发布或更新笔记',
+  'admin.note.delete': '删除笔记',
   'creator.requested': '申请成为创作者', 'creator.approved': '通过创作者申请', 'creator.rejected': '驳回创作者申请',
   'product.submitted': '提交商品版本', 'product.approved': '通过商品版本', 'product.rejected': '驳回商品版本',
   'user.disabled': '停用账户', 'user.enabled': '恢复账户',
@@ -17,13 +25,11 @@ const events: Record<string, string> = {
 }
 
 export default async function ReviewPage({ searchParams }: PageProps) {
-  const { payload, options, list } = await adminList('content-review', searchParams, {
+  const { list } = await adminList('content-review', searchParams, {
     ...status, audit: '审计记录',
   })
-  const where: Where = {}
   if (list.view === 'audit') {
-    if (list.q) where.target = { contains: list.q }
-    const audit = await payload.find({ collection: 'audit-events', ...options, where })
+    const audit = await listAudit(list)
     return (
       <Workspace list={list} results={audit} description="按时间倒序显示平台操作，处理原因仅供管理员核查。"
         searchLabel="操作对象编号或订单号">
@@ -39,14 +45,12 @@ export default async function ReviewPage({ searchParams }: PageProps) {
     )
   }
 
-  where.status = { equals: list.view }
-  if (list.q) where.title = { contains: list.q }
-  const results = await payload.find({ collection: 'product-versions', ...options, where })
+  const results = await listReviews(list)
   return (
     <Workspace list={list} results={results} searchLabel="商品标题"
       description="核对待审版本的介绍、分类和价格。审核通过后版本立即生效，由创作者另行开售。">
       {results.docs.map((version) => (
-        <RecordRow key={version.id} title={version.title} status={status[version.status]}
+        <RecordRow key={version.id} title={version.title} tone={statusTone(version.status)} status={status[version.status]}
           meta={<>知识库 #{relationId(version.base)} · 商品版本 #{version.id} · {version.category} · {time(version.createdAt)}</>}>
           <p>{version.description}</p>
           <div className="row">

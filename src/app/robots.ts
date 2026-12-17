@@ -1,5 +1,5 @@
 import type { MetadataRoute } from 'next'
-import { siteOrigin } from '@/lib/site-origin'
+import { siteOrigin } from '@/packages/http/origin'
 
 export const dynamic = 'force-dynamic'
 

@@ -1,0 +1,17 @@
+export const confirmations: Record<string, { action: string; effect?: string; danger?: boolean }> = {
+  refund: { action: '退款', danger: true },
+  reconcile: { action: '对账与补偿' },
+  approve: { action: '同意退款', danger: true },
+  reject: { action: '拒绝退款', effect: '读者会看到审核意见，之后可以重新申请。' },
+  'user.disabled': { action: '停用账户', danger: true },
+  'sale.blocked': { action: '强制停售', danger: true, effect: '将停止接收新订单。已购买的读者仍可阅读，解除后需创作者重新开售。' },
+  'base.restricted': { action: '限制知识库阅读', danger: true, effect: '所有读者都将暂时无法阅读这个知识库，原阅读期限保持不变。' },
+  'note.restricted': { action: '限制笔记阅读', danger: true, effect: '所有读者都将暂时无法阅读这篇笔记，原阅读期限保持不变。' },
+  'creator.approved': { action: '通过申请', effect: '该用户将获得创作者权限，可以创建知识库并提交商品审核。' },
+  'creator.rejected': { action: '驳回申请', danger: true, effect: '本次申请将被退回。邀请仍然有效，读者可重新申请。' },
+  approved: { action: '通过审核', effect: '该版本将立即生效并停售。创作者需重新开售。' },
+  rejected: { action: '驳回申请', danger: true, effect: '该版本将退回创作者修改。创作者会看到审核意见。' },
+  REVIEWED: { action: '受理工单', effect: '回复将发给提交人，工单将标记为已受理。' },
+  RESOLVED: { action: '办结工单', effect: '回复将发给提交人。办结后无法再修改工单。' },
+  DISMISSED: { action: '驳回工单', danger: true, effect: '回复将发给提交人。驳回后无法再修改工单。' },
+}

@@ -3,11 +3,11 @@ import { DatabaseSync, type SQLInputValue } from 'node:sqlite'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getPlatformProxy } from 'wrangler'
 import { migrations } from '@/migrations'
-import { legalVersion } from '@/app/(frontend)/legal/version'
+import { legalVersion } from '@/packages/legal/version'
 import { registerReader } from '@/app/(frontend)/login/register'
-import { bindEmail, login, recover, type AuthState } from '@/lib/auth-actions'
-import { phoneEmail } from '@/lib/identity'
-import { emailMode } from '@/lib/email-provider'
+import { bindEmail, login, recover, type AuthState } from '@/packages/identity/actions'
+import { phoneEmail } from '@/packages/identity/addresses'
+import { emailMode } from '@/packages/verification/channels'
 import { down, up } from '@/migrations/20261218_010000_email'
 
 const { payload, session, requestHeaders, viewer } = vi.hoisted(() => ({
@@ -18,8 +18,8 @@ const { payload, session, requestHeaders, viewer } = vi.hoisted(() => ({
   },
   session: vi.fn(), requestHeaders: new Headers(), viewer: vi.fn(),
 }))
-vi.mock('@/lib/auth', () => ({ viewer }))
-vi.mock('@/lib/cms', () => ({ cms: async () => payload, database: async () => isolated ?? binding }))
+vi.mock('@/packages/identity/session', () => ({ viewer }))
+vi.mock('@/packages/storage/server', () => ({ cms: async () => payload, database: async () => isolated ?? binding }))
 vi.mock('@payloadcms/db-d1-sqlite', () => ({ sql: (parts: TemplateStringsArray) => parts.join('') }))
 vi.mock('@payloadcms/next/auth', () => ({ logout: vi.fn() }))
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))

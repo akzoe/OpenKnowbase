@@ -1,4 +1,4 @@
-import { api } from '@/lib/api'
+import { api } from '@/packages/http'
 
 async function handle(request: Request) {
   return api.fetch(request)

@@ -1,8 +1,8 @@
 import Link from 'next/link'
 import { cn } from '@/lib/cn'
 
-import { legalSections, type LegalSection } from './sections'
-import { legalVersion } from './version'
+import { legalSections, type LegalSection } from '@/packages/legal/documents'
+import { legalVersion } from '@/packages/legal/version'
 import styles from './legal.module.css'
 
 const providerNotices = [

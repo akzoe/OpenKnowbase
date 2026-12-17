@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { readerLibrary } from '@/lib/account-library'
+import { readerLibrary } from '@/packages/reading/library'
 import { GET as live } from '@/app/(frontend)/api/health/live/route'
 import { GET as ready } from '@/app/(frontend)/api/health/ready/route'
 import { GET as health } from '@/app/(frontend)/api/v1/health/route'
@@ -13,9 +13,9 @@ import { GET as status } from '@/app/(frontend)/api/knowledge-base-products/orde
 const { database, viewer, find, buyerReceipt, cancelOrder } = vi.hoisted(() => ({
   database: vi.fn(), viewer: vi.fn(), find: vi.fn(), buyerReceipt: vi.fn(), cancelOrder: vi.fn(),
 }))
-vi.mock('@/lib/auth', () => ({ viewer }))
-vi.mock('@/lib/cms', () => ({ database, cms: async () => ({ find }) }))
-vi.mock('@/lib/commerce', () => ({ buyerReceipt, cancelOrder, OrderError: class extends Error {} }))
+vi.mock('@/packages/identity/session', () => ({ viewer }))
+vi.mock('@/packages/storage/server', () => ({ database, cms: async () => ({ find }) }))
+vi.mock('@/packages/payments/orders', () => ({ buyerReceipt, cancelOrder, OrderError: class extends Error {} }))
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
 
 const site = 'https://reader.example'
@@ -54,6 +54,9 @@ beforeEach(() => {
     CREATE TABLE payment_events(event_id);
     INSERT INTO users VALUES(5, 0);
     INSERT INTO knowledge_bases VALUES(1, 5, 10, 'active', 0, 0, null), (2, 5, 20, 'active', 0, 0, null);
+    ALTER TABLE notes ADD COLUMN section_id INTEGER;
+    CREATE TABLE kb_sections(id INTEGER PRIMARY KEY,base_id INTEGER,title TEXT,position INTEGER);
+    ALTER TABLE knowledge_bases ADD COLUMN archived_at TEXT;
     INSERT INTO product_versions VALUES(10, 1, 'approved', '第一册', 990, 0), (20, 2, 'approved', '第二册', 100, 1200);
   `)
   database.mockResolvedValue({
@@ -79,7 +82,7 @@ describe('reader library', () => {
   it('limits the shelf and reading history to this buyer, resuming an eligible note before expiring books', async () => {
     grant(1, 1, -12, 2)
     grant(2, 2, -20, 10)
-    db.exec(`INSERT INTO notes VALUES(80, 2, 'published', '上次阅读', 0, '${day(-7)}', null),
+    db.exec(`INSERT INTO notes(id,base_id,status,title,restricted,published_at,withdrawn_at) VALUES(80, 2, 'published', '上次阅读', 0, '${day(-7)}', null),
       (81, 2, 'published', '新笔记', 0, '${day(-1)}', null),
       (82, 2, 'published', '受限笔记', 1, '${day(-1)}', null);
       INSERT INTO reading_history VALUES(7, 2, 80, '${day(-3)}'), (8, 2, 81, '${day(0)}');`)
@@ -122,7 +125,9 @@ describe('account APIs', () => {
     expect(await live().json()).toEqual({ status: 'alive' })
     expect(database).not.toHaveBeenCalled()
     expect(await (await ready()).json()).toEqual({ status: 'ready' })
-    db.exec('ALTER TABLE reconciliation_runs DROP COLUMN provider')
+    db.exec('DROP TABLE kb_sections')
+    expect((await ready()).status).toBe(503)
+    db.exec('CREATE TABLE kb_sections(position); ALTER TABLE reconciliation_runs DROP COLUMN provider')
     expect((await ready()).status).toBe(503)
     db.exec('ALTER TABLE reconciliation_runs ADD COLUMN provider; ALTER TABLE payment_ledger DROP COLUMN channel_scope')
     expect((await ready()).status).toBe(503)

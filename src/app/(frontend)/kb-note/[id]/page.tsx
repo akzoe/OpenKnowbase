@@ -1,10 +1,10 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { viewer } from '@/lib/auth'
-import { noteMetadata, parseNoteId, publicNoteOffer, readNote } from '@/lib/reading'
+import { viewer } from '@/packages/identity/session'
+import { noteMetadata, parseNoteId, publicNoteOffer, readNote } from '@/packages/reading/note'
 import { cn } from '@/lib/cn'
-import { siteOrigin } from '@/lib/site-origin'
+import { siteOrigin } from '@/packages/http/origin'
 import { RecentReading } from './RecentReading'
 import styles from './reading.module.css'
 

@@ -1,13 +1,13 @@
-import { reportTransactionFailure } from '@/lib/transaction-log'
+import { reportTransactionFailure } from '@/packages/telemetry/events'
 import { ConfirmSubmit } from '@/app/(frontend)/ConfirmSubmit'
 import { cn } from '@/lib/cn'
 import { revalidatePath } from 'next/cache'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
-import { orderStatuses, parseOrderPage, readerOrders } from '@/lib/account-orders'
-import { requireUser } from '@/lib/auth'
-import { cancelOrder, sandboxEnabled } from '@/lib/commerce'
-import { buyerRefunds, requestRefund } from '@/lib/transactions'
+import { orderStatuses, parseOrderPage, readerHistory } from '@/packages/payments/reader'
+import { requireUser } from '@/packages/identity/session'
+import { cancelOrder, sandboxEnabled } from '@/packages/payments/orders'
+import { requestRefund } from '@/packages/payments/process'
 import { CancelOrderButton } from '../../payment/flow'
 import { refundStatuses } from './refund-status'
 import { AccountNav } from '../AccountNav'
@@ -57,10 +57,8 @@ export default async function OrdersPage({ searchParams }: {
   const page = parseOrderPage(query.page) ?? 1
   const filter = isFilter(query.status) ? query.status : 'all'
   const user = await requireUser(ordersHref(filter, page))
-  const { orders, pagination } = await readerOrders(user.id, page, filter === 'all' ? undefined : filter)
+  const { orders, pagination } = await readerHistory(user.id, page, filter === 'all' ? undefined : filter)
   if (page > pagination.totalPages) redirect(ordersHref(filter, pagination.totalPages))
-  const refunds = await buyerRefunds(orders.map((order) => order.reference))
-  const rows = orders.map((order) => ({ ...order, refund: refunds.get(order.reference) }))
 
   async function applyForRefund(form: FormData) {
     'use server'
@@ -128,7 +126,7 @@ export default async function OrdersPage({ searchParams }: {
       )}
       {orders.length > 0 && (
         <div className={styles.orders}>
-          {rows.map((order) => (
+          {orders.map((order) => (
             <article className={styles.order} key={order.id}>
               <div className={styles.orderHead}>
                 <h2>{order.title}</h2>

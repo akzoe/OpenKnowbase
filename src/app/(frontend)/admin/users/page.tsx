@@ -1,5 +1,6 @@
 import Link from 'next/link'
-import type { Where } from 'payload'
+import { listUsers } from '@/packages/operations/lists'
+import { statusTone } from '@/packages/admin-ui/status'
 import { adminList, Operation, type PageProps, RecordRow, time, Workspace } from '../workspace'
 
 export const metadata = { title: '用户管理' }
@@ -7,28 +8,16 @@ export const metadata = { title: '用户管理' }
 const roles = { reader: '读者', creator: '创作者', admin: '管理员' }
 
 export default async function UsersPage({ searchParams }: PageProps) {
-  const { payload, list, options } = await adminList('users', searchParams, {
+  const { list } = await adminList('users', searchParams, {
     all: '全部用户', requested: '创作者申请', creator: '创作者', disabled: '已停用',
   })
-  const where: Where = {}
-  if (list.view === 'requested') where.creatorRequested = { equals: true }
-  if (list.view === 'disabled') where.disabled = { equals: true }
-  if (list.view === 'creator') where.role = { equals: 'creator' }
-  if (list.q) where.or = [
-    { displayName: { contains: list.q } }, { username: { contains: list.q } },
-    ...(/^[1-9]\d{0,14}$/.test(list.q) ? [{ id: { equals: Number(list.q) } }] : []),
-  ]
-  const results = await payload.find({
-    collection: 'users', ...options, where, sort: ['-creatorRequested', '-id'],
-    select: { displayName: true, username: true, phone: true, email: true, role: true, creatorRequested: true, disabled: true, bio: true, createdAt: true },
-  })
-
+  const results = await listUsers(list)
   return (
     <Workspace list={list} results={results} searchLabel="昵称、用户名或账户编号"
       description="优先显示创作者申请。停用账户会立即结束所有登录会话。">
       {results.docs.map((user) => (
         <RecordRow key={user.id} title={user.displayName || user.username || `用户 #${user.id}`}
-          status={user.disabled ? '已停用' : user.creatorRequested ? '申请成为创作者' : roles[user.role]}
+          tone={statusTone(user.disabled ? 'disabled' : user.creatorRequested ? 'requested' : user.role)} status={user.disabled ? '已停用' : user.creatorRequested ? '申请成为创作者' : roles[user.role]}
           meta={<>#{user.id} {user.username && `· @${user.username}`} · {roles[user.role]} · {time(user.createdAt)} 注册</>}>
           {user.bio && <p>{user.bio}</p>}
           {user.role !== 'admin' && <Link href={`/admin/finance?creator=${user.id}`} prefetch={false}>

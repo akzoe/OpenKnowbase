@@ -16,7 +16,7 @@ node_modules/.bin/eslint tests/int/pilot-acceptance.int.spec.ts
 
 检查退出码、文件名、用例数和跳过项。历史版本在 `ef092fc` 加当时工作区改动上，用 Node.js 24.23.0 和 Vitest 4.0.18 跑过原短信与 Stripe 测试。5 个文件共 63 项通过，其中[独立验收](../tests/int/pilot-acceptance.int.spec.ts)有 8 项。该次测试文件的 Git 对象编号为 `01888e8efcd74bd769c8ee88b6766d7d71c65f62`，交易服务为 `297b215da643248446c56842694833406926eb5e`。应用和浏览器验证见[完整记录](verification.md#2026-12-17-邀请制试运营)。
 
-独立验收按[迁移清单](../src/migrations/index.ts)在内存 SQLite 建库。用事务模拟 D1 批处理，替换当前用户和渠道响应。通知从验签后的[交易处理](../src/lib/transactions.ts)进入。下表的金额和比例均为样例。
+独立验收按[迁移清单](../src/migrations/index.ts)在内存 SQLite 建库。用事务模拟 D1 批处理，替换当前用户和渠道响应。通知从验签后的[交易处理](../src/packages/payments/process.ts)进入。下表的金额和比例均为样例。
 
 | 场景 | 必须观察到的结果 |
 | --- | --- |

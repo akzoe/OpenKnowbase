@@ -1,1 +1,1 @@
-export { retiredPosts as DELETE } from '@/lib/retired-api'
+export { retiredPosts as DELETE } from '@/packages/http/retired'

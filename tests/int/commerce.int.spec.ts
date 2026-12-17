@@ -1,14 +1,15 @@
+import { adminQueue, adminTransactions, buyerRefunds } from '@/packages/payments/history'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { legalVersion } from '@/app/(frontend)/legal/version'
-import { readerLibrary } from '@/lib/account-library'
+import { legalVersion } from '@/packages/legal/version'
+import { readerLibrary } from '@/packages/reading/library'
 import { createHmac } from 'node:crypto'
 import { DatabaseSync } from 'node:sqlite'
 import { POST as runJob } from '@/app/api/internal/payments/reconcile/route'
 import { up as retries, down as dropRetries } from '@/migrations/20261217_020000_retries'
 import { POST as webhook } from '@/app/api/payments/airwallex/webhook/route'
-import * as airwallex from '@/lib/airwallex'
-import { adminQueue, adminTransactions, buyerRefunds, reconcileOrder, requestRefund, reviewRefund,
-  startCheckout, syncBuyerPayment } from '@/lib/transactions'
+import * as airwallex from '@/packages/airwallex'
+import { reconcileOrder, requestRefund, reviewRefund,
+  startCheckout, syncBuyerPayment } from '@/packages/payments/process'
 import { up as addScope } from '@/migrations/20261218_030000_airwallex'
 import { up as changeChannel } from '@/migrations/20261218_040000_channel'
 import { up } from '@/migrations/20261216_160000_transactions'
@@ -21,16 +22,16 @@ import {
   confirmSandboxOrder,
   createOrder,
   refundOrder,
-} from '@/lib/commerce'
-import { guestGrant, provenOrders } from '@/lib/order-proof'
+} from '@/packages/payments/orders'
+import { guestGrant, provenOrders } from '@/packages/guest-orders/proof'
 
 const { viewer, requireRole, resolveGuestBuyer } = vi.hoisted(() => ({
   viewer: vi.fn(), requireRole: vi.fn(), resolveGuestBuyer: vi.fn(),
 }))
 vi.mock('@payloadcms/db-d1-sqlite', () => ({ sql: String.raw }))
-vi.mock('@/lib/auth', () => ({ viewer, requireRole }))
-vi.mock('@/lib/guest', () => ({ resolveGuestBuyer }))
-vi.mock('@/lib/cms', () => ({ database: async () => db }))
+vi.mock('@/packages/identity/session', () => ({ viewer, requireRole }))
+vi.mock('@/packages/guest-orders/buyer', () => ({ resolveGuestBuyer }))
+vi.mock('@/packages/storage/server', () => ({ database: async () => db }))
 vi.mock('next/headers', () => ({
   cookies: async () => ({
     get: (name: string) => ({ value: jar.get(name) }),

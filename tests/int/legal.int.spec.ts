@@ -4,8 +4,8 @@ import { describe, expect, it } from 'vitest'
 
 import LegalPage, { generateMetadata } from '@/app/(frontend)/legal/[section]/page'
 import LegalIndex from '@/app/(frontend)/legal/page'
-import { legalSections } from '@/app/(frontend)/legal/sections'
-import { legalVersion } from '@/app/(frontend)/legal/version'
+import { legalSections } from '@/packages/legal/documents'
+import { legalVersion } from '@/packages/legal/version'
 
 const pages = {
   terms: 'Terms of Service',

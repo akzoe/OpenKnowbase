@@ -26,7 +26,8 @@
     "test": "pnpm run test:int && pnpm run test:e2e",
     "test:e2e": "cross-env NODE_OPTIONS=\"--no-deprecation --import=tsx/esm\" playwright test --config=playwright.config.ts",
     "test:int": "cross-env NODE_OPTIONS=--no-deprecation vitest run --config ./vitest.config.mts",
-    "typecheck": "next typegen && tsc --noEmit"
+    "lint:boundaries": "depcruise -c .dependency-cruiser.cjs -T err src tests scripts *.config.* vitest.setup.ts",
+    "typecheck": "pnpm run lint:boundaries && next typegen && tsc --noEmit"
   },
   "dependencies": {
     "@opennextjs/cloudflare": "1.20.1",
@@ -57,6 +58,7 @@
     "@types/react": "19.2.14",
     "@types/react-dom": "19.2.3",
     "@vitejs/plugin-react": "4.5.2",
+    "dependency-cruiser": "18.9.1",
     "eslint": "^9.16.0",
     "eslint-config-next": "16.4.6",
     "jsdom": "28.0.0",

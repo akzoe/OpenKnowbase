@@ -3,13 +3,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { POST as login } from '@/app/(frontend)/api/auth/login/route'
 import { POST as logout } from '@/app/(frontend)/api/auth/logout/route'
 import { DELETE, GET, PATCH } from '@/app/(frontend)/api/v1/account/profile/route'
-import { requireRole, viewer } from '@/lib/auth'
+import { requireRole, viewer } from '@/packages/identity/session'
 import { registerReader } from '@/app/(frontend)/login/register'
-import { login as loginReader, lookupOrders } from '@/lib/auth-actions'
-import { resolveGuestBuyer } from '@/lib/guest'
-import { normalizeEmail, normalizePhone, phoneEmail, safeReturnTo } from '@/lib/identity'
-import { signInVerifiedUser } from '@/lib/identity-operations'
-import { requestSandboxCode, resetSandboxPassword, sandboxPhone } from '@/lib/sandbox-recovery'
+import { login as loginReader, lookupOrders } from '@/packages/identity/actions'
+import { resolveGuestBuyer } from '@/packages/guest-orders/buyer'
+import { normalizeEmail, normalizePhone, phoneEmail, safeReturnTo } from '@/packages/identity/addresses'
+import { signInVerifiedUser } from '@/packages/identity/login'
+import { requestSandboxCode, resetSandboxPassword, sandboxPhone } from '@/packages/verification/sandbox'
 
 const { payload, jar, endSession, provenOrders, deleteAvatar } = vi.hoisted(() => ({
   payload: {
@@ -31,11 +31,11 @@ const { payload, jar, endSession, provenOrders, deleteAvatar } = vi.hoisted(() =
   deleteAvatar: vi.fn(),
 }))
 
-vi.mock('@/lib/cms', () => ({
+vi.mock('@/packages/storage/server', () => ({
   cms: async () => payload,
   avatarBucket: async () => ({ delete: deleteAvatar }),
 }))
-vi.mock('@/lib/order-proof', () => ({ provenOrders }))
+vi.mock('@/packages/guest-orders/proof', () => ({ provenOrders }))
 vi.mock('@payloadcms/next/auth', () => ({ logout: endSession }))
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
 vi.mock('next/headers', () => ({
@@ -87,10 +87,10 @@ describe('phone login and navigation', () => {
   })
 
   it('retains the purchase or reading target and falls back for other destinations', () => {
-    for (const path of ['/kb-note/18.html#top', '/checkout/7?termDays=365&returnTo=%2Fkb-note%2F8']) {
+    for (const path of ['/admin/kbs/new', '/admin/kbs/42?tab=notes', '/kb-note/18.html#top', '/checkout/7?termDays=365&returnTo=%2Fkb-note%2F8']) {
       expect(safeReturnTo(path)).toBe(path)
     }
-    for (const value of ['https://example.org', '//example.org', '/\\example.org', '/%2Fexample.org',
+    for (const value of ['/admin/kbs/0', '/admin/kbs/bad', '/admin/kbs/42/other', 'https://example.org', '//example.org', '/\\example.org', '/%2Fexample.org',
       '/account/..//example.org', '/login', '/api/users', '/recover', '/learn/1', ['/account']]) {
       expect(safeReturnTo(value)).toBe('/account/library')
     }

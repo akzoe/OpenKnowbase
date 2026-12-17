@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { readRasterUpload } from '../../src/modules/raster-upload'
+import { readRasterUpload } from '@/packages/avatars/raster'
 import { pixel } from '../helpers/avatar'
 
 function upload(field = 'file', type = 'image/png', duplicate = false) {

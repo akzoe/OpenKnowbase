@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
-import { viewer } from '@/lib/auth'
+import { viewer } from '@/packages/identity/session'
 import { LookupForm } from '../../_identity/Forms'
 import { AuthLayout } from '../../_identity/AuthLayout'
 import styles from '../../_identity/identity.module.css'

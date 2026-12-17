@@ -1,18 +1,18 @@
 // @vitest-environment node
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { legalVersion } from '@/app/(frontend)/legal/version'
+import { legalVersion } from '@/packages/legal/version'
 import { GET } from '@/app/(frontend)/api/v1/creator/dashboard/route'
-import { cms, database } from '@/lib/cms'
+import { cms, database } from '@/packages/storage/server'
 import {
   createBase, noteDraft, ownedBase, ownedNote, productDraft, requestCreator, reviewVersion,
   saveNote, saveProduct, setSale, withdrawNote, yuanToFen,
-} from '@/lib/creator'
+} from '@/packages/publishing/author'
 import type { User } from '@/payload-types'
 
 // Only the request identity is substituted. Use the migrated D1 schema, Payload
 // reads and writes, conditional batches and immutable audit trail in CI.
 let actor: User | null
-vi.mock('@/lib/auth', () => ({
+vi.mock('@/packages/identity/session', () => ({
   viewer: async () => actor,
   requireRole: async (role: string) => {
     if (!actor || actor.role !== role || actor.disabled) throw new Error('forbidden')
@@ -155,6 +155,16 @@ describe.skipIf(process.env.OKB_LOCAL !== '1')('creator workflow on migrated D1'
     expect(await ownedBase(id)).toMatchObject({ price30: 3000, saleStatus: 'stopped', effectiveVersion: replacement.id })
     await expect(setSale(id, second.id, 'active')).rejects.toThrow('active version')
   }, 30000)
+
+  it('publishes a new note and records its assigned ID in the same batch', async () => {
+    const base = await createBase(product)
+    const id = await saveNote(base.id, null, noteFields, true, null)
+    expect((await ownedNote(id)).note).toMatchObject({ status: 'published', audience: 'members' })
+    const audit = await db.prepare(`SELECT COUNT(*) AS total FROM audit_events
+      WHERE actor_id=? AND action='note.published' AND target=?`)
+      .bind(creator.id, `note:${id}`).first()
+    expect(audit).toEqual({ total: 1 })
+  })
 
   it('protects live notes from stale drafts, audience changes, other creators and withdrawal edits', async () => {
     const base = await createBase(product)

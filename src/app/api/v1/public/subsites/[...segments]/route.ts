@@ -1,4 +1,4 @@
-import { subsiteRequest } from '@/lib/subsite-api/http'
+import { subsiteRequest } from '@/packages/subsites/http'
 
 async function handle(request: Request, context: { params: Promise<{ segments: string[] }> }) {
   const { segments } = await context.params

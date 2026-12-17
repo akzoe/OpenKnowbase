@@ -1,7 +1,7 @@
 import Link from 'next/link'
-import { cms } from '@/lib/cms'
+import { productWorkspace } from '@/packages/publishing/workspace'
 import { cn } from '@/lib/cn'
-import { ownedBase, productDraft, relationID } from '@/lib/creator'
+import { productDraft, relationID } from '@/packages/publishing/author'
 import { CreatorForm } from '../../CreatorForm'
 import { Back, missing, pageID, ProductInputs, SaleState, terms } from '../../ui'
 import styles from '../../creator.module.css'
@@ -20,17 +20,8 @@ export default async function ProductPage({ params, searchParams }: {
   searchParams: Promise<{ done?: string }>
 }) {
   const id = pageID((await params).knowledgeBaseId)
-  const base = await ownedBase(id).catch(missing)
-  const payload = await cms()
-  const [{ docs: versions }, { docs: notes }, { done }] = await Promise.all([
-    payload.find({ collection: 'product-versions', depth: 0, sort: '-id', limit: 5, where: { base: { equals: id } } }),
-    payload.find({
-      collection: 'notes', depth: 0, sort: ['position', 'id'], pagination: false,
-      where: { base: { equals: id } },
-      select: { title: true, status: true, restricted: true, audience: true, position: true },
-    }),
-    searchParams,
-  ])
+  const { base, versions, notes } = await productWorkspace(id).catch(missing)
+  const { done } = await searchParams
   const latest = versions[0]
   const newNote = !base.restricted && (
     <Link className="btn" href={`/kb-note-edit/new?base=${id}`}>New note</Link>

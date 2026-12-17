@@ -1,19 +1,19 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getPlatformProxy } from 'wrangler'
-import { adminStatement, myStatement, parseShare, recordSettlement, setTerms } from '@/lib/earnings'
+import { adminStatement, myStatement, parseShare, recordSettlement, setTerms } from '@/packages/earnings/statement'
 import { migrations } from '@/migrations'
 
 let db: D1Database
 let dispose: () => Promise<void>
 let actor = 4
 const recent = Number.MAX_SAFE_INTEGER
-vi.mock('@/lib/auth', () => ({ requireRole: async (role: string) => {
+vi.mock('@/packages/identity/session', () => ({ requireRole: async (role: string) => {
   const current = await db.prepare('SELECT role FROM users WHERE id=? AND disabled=0').bind(actor).first('role')
   if (current !== role) throw Error('角色不符')
   return { id: actor }
 } }))
 vi.mock('@payloadcms/db-d1-sqlite', () => ({ sql: (parts: TemplateStringsArray) => parts.join('') }))
-vi.mock('@/lib/cms', () => ({ database: async () => db }))
+vi.mock('@/packages/storage/server', () => ({ database: async () => db }))
 
 function run(sql: string) {
   return db.prepare(sql).run()
@@ -74,24 +74,29 @@ describe('试运营邀请与结算', () => {
     await run("UPDATE orders SET status='paid'")
     await run("UPDATE orders SET status='paid'")
     actor = 3
-    const live = await myStatement(false, recent)
+    const live = await myStatement(recent)
     expect(live.totals).toMatchObject({ earned: 600, gross: 1998, platform: 1398 })
     expect(live.entries.map(r => [r.reference, r.bps, r.creatorAmount])).toEqual([
       ['order-3', 1000, 100], ['order-2', 5000, 500],
     ])
-    expect((await myStatement(true, recent)).totals.earned).toBe(799)
-    await expect(adminStatement(2, false, recent)).rejects.toThrow('角色不符')
+    vi.stubEnv('OKB_ENV', 'local')
+    vi.stubEnv('OKB_LOCAL', '1')
+    vi.stubEnv('OKB_SANDBOX', '1')
+    expect((await myStatement(recent)).totals.earned).toBe(799)
+    vi.stubEnv('OKB_ENV', 'production')
+    vi.stubEnv('OKB_LOCAL', '')
+    await expect(adminStatement(2, recent)).rejects.toThrow('角色不符')
     actor = 2
-    expect((await myStatement(false, recent)).entries).toEqual([])
+    expect((await myStatement(recent)).entries).toEqual([])
     actor = 4
     const { throughEntry } = live.totals
     expect(await recordSettlement(3, throughEntry, 600, 'bank_0001')).toBe(true)
     await run("UPDATE orders SET status='refunded' WHERE id=2")
-    const report = await adminStatement(3, false, recent)
+    const report = await adminStatement(3, recent)
     expect(report?.totals).toMatchObject({ earned: 100, paid: 600, gross: 999 })
     expect(report?.receipts).toEqual([{ id: 1, receipt: 'bank_0001' }])
     actor = 3
-    expect(JSON.stringify(await myStatement(false, recent))).not.toContain('bank_0001')
+    expect(JSON.stringify(await myStatement(recent))).not.toContain('bank_0001')
     expect(report?.entries[0]).toMatchObject({ kind: 'refund', gross: -999, creatorAmount: -500, platformAmount: -499 })
     for (const table of ['creator_terms', 'order_shares', 'revenue_entries', 'creator_settlements']) {
       await expect(run(`DELETE FROM ${table}`)).rejects.toThrow(/Immutable/)
@@ -113,7 +118,7 @@ describe('试运营邀请与结算', () => {
       .toMatchObject({ retry_at: null, issue: expect.stringContaining('旧渠道') })
     await order(3)
     await run("UPDATE orders SET status='paid' WHERE id=3")
-    const report = await adminStatement(3, false, recent)
+    const report = await adminStatement(3, recent)
     expect(report?.totals).toMatchObject({ earned: 1000, paid: 500 })
     expect(report?.entries.map(e => e.provider)).toEqual(['airwallex', 'stripe'])
     expect(await recordSettlement(3, 2, 1000, 'new_bank')).toBe(false)
@@ -138,7 +143,7 @@ describe('试运营邀请与结算', () => {
     expect(await recordSettlement(3, 2, 999, 'bank_0001')).toBe(false)
     expect(await recordSettlement(3, 2, 1000, 'bank_0002')).toBe(false)
     await order(3, 'airwallex', 'paid')
-    expect((await adminStatement(3, false, recent))?.missing).toBe(1)
+    expect((await adminStatement(3, recent))?.missing).toBe(1)
     expect(await recordSettlement(3, 2, 999, 'bank_0002')).toBe(false)
     expect(await db.prepare('SELECT COUNT(*) AS n FROM creator_settlements').first('n')).toBe(1)
   })

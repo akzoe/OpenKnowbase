@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation'
 import { useRef } from 'react'
 import { useHydrated } from './useHydrated'
 
-import { logout } from '@/lib/auth-actions'
+import { logout } from '@/packages/identity/actions'
 import { cn } from '@/lib/cn'
 import type { User } from '@/payload-types'
 

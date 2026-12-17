@@ -1,8 +1,9 @@
 import Link from 'next/link'
-import type { Where } from 'payload'
+import { listOrders } from '@/packages/operations/lists'
+import { statusTone } from '@/packages/admin-ui/status'
 import { cn } from '@/lib/cn'
-import { sandboxEnabled } from '@/lib/commerce'
-import { adminQueue, adminTransactions } from '@/lib/transactions'
+import { sandboxEnabled } from '@/packages/payments/orders'
+import { adminQueue, adminTransactions } from '@/packages/payments/history'
 import { adminRefundStatuses as refundStatuses } from '../../account/orders/refund-status'
 import { reconcileAction, refundAction } from '../actions'
 import { adminList, Operation, type PageProps, price, RecordRow, relationId, time, Workspace } from '../workspace'
@@ -40,14 +41,11 @@ function Queue({ items, query }: { items: Awaited<ReturnType<typeof adminQueue>>
 }
 
 export default async function OrdersPage({ searchParams }: PageProps) {
-  const { payload, list, options, adminId } = await adminList('orders', searchParams, {
+  const { list, adminId } = await adminList('orders', searchParams, {
     all: '全部订单', ...statuses,
   })
-  const where: Where = {}
-  if (list.view !== 'all') where.status = { equals: list.view }
-  if (list.q) where.or = [{ reference: { contains: list.q } }, { title: { contains: list.q } }]
   const [results, queue] = await Promise.all([
-    payload.find({ collection: 'orders', ...options, where }), adminQueue(),
+    listOrders(list), adminQueue(),
   ])
   const transactions = await adminTransactions(results.docs.map((order) => order.reference))
   const issues = new Map(queue.map(({ reference, issue }) => [reference, issue]))
@@ -66,7 +64,7 @@ export default async function OrdersPage({ searchParams }: PageProps) {
         const ownOrder = relationId(order.buyer) === adminId
         const checkRefund = refund === 'processing' || refund === 'failed'
         return (
-          <RecordRow key={order.id} title={order.title} status={statuses[order.status]}
+          <RecordRow key={order.id} title={order.title} tone={statusTone(order.status)} status={statuses[order.status]}
             meta={<>订单号 {order.reference} · 读者 #{relationId(order.buyer)} · {time(order.createdAt)}</>}>
             <p><strong>{price(order.amount)}</strong> · {order.termDays} 天 · {airwallex ? 'Airwallex' : order.provider === 'sandbox' ? '模拟支付' : 'Stripe（历史订单）'}</p>
             {issue && !refund && <p className="error">{issue}</p>}

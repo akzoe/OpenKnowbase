@@ -1,1 +1,1 @@
-export { retiredFeature as DELETE } from '@/lib/retired-api'
+export { retiredFeature as DELETE } from '@/packages/http/retired'

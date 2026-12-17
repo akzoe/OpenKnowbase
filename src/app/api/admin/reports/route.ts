@@ -1,4 +1,4 @@
-import { adminRequest } from '@/lib/admin-api'
+import { adminRequest } from '@/packages/operations/http'
 
 async function handle(request: Request) {
   return adminRequest(request, 'reports')

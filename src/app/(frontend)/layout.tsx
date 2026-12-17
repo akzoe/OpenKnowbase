@@ -1,9 +1,9 @@
 import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
 
-import { viewer } from '@/lib/auth'
-import { siteOrigin } from '@/lib/site-origin'
-import { legalSections } from './legal/sections'
+import { viewer } from '@/packages/identity/session'
+import { siteOrigin } from '@/packages/http/origin'
+import { legalSections } from '@/packages/legal/documents'
 import { SiteShell } from './SiteShell'
 import './styles.css'
 

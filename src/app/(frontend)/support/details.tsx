@@ -1,4 +1,4 @@
-import { noteReasons as adminNotes, orderReasons as adminOrders, supportStatuses as adminStatuses, type SupportTicket } from '@/lib/support'
+import { noteReasons as adminNotes, orderReasons as adminOrders, supportStatuses as adminStatuses, type SupportTicket } from '@/packages/operations/support'
 import { beijingTime } from '../account/format'
 import styles from './support.module.css'
 

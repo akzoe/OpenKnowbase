@@ -2,13 +2,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as management from '@/app/api/v1/subsites/[[...segments]]/route'
 import * as published from '@/app/api/v1/public/subsites/[...segments]/route'
-import type { SubsiteRepository } from '@/lib/subsites/repository'
-import { createSubsiteService } from '@/lib/subsites/service'
+import { createSubsiteService, type SubsiteRepository } from '@/packages/subsites/adapter'
 
 const { viewer, service } = vi.hoisted(() => ({ viewer: vi.fn(), service: vi.fn() }))
-vi.mock('@/lib/auth', () => ({ viewer }))
-vi.mock('@/lib/cms', () => ({ database: vi.fn() }))
-vi.mock('@/lib/subsites/api-service', () => ({ createApiSubsiteService: service }))
+vi.mock('@/packages/identity/session', () => ({ viewer }))
+vi.mock('@/packages/storage/server', () => ({ database: vi.fn() }))
+vi.mock('@/packages/subsites/create', () => ({ createApiSubsiteService: service }))
 
 const origin = 'https://example.test'
 const siteId = 'b4f044cf-352e-4fd2-aea7-751ec73121be'

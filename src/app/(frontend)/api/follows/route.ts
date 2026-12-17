@@ -1,1 +1,1 @@
-export { retiredFeature as POST } from '@/lib/retired-api'
+export { retiredFeature as POST } from '@/packages/http/retired'

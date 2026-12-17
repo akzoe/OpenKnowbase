@@ -7,8 +7,8 @@ const { viewer, store } = vi.hoisted(() => ({
   viewer: vi.fn(),
   store: { get: vi.fn(), put: vi.fn(), delete: vi.fn() },
 }))
-vi.mock('@/lib/auth', () => ({ viewer }))
-vi.mock('@/lib/cms', () => ({ avatarBucket: async () => store }))
+vi.mock('@/packages/identity/session', () => ({ viewer }))
+vi.mock('@/packages/storage/server', () => ({ avatarBucket: async () => store }))
 
 const origin = 'https://reader.example'
 const path = `${origin}/api/v1/account/avatar`

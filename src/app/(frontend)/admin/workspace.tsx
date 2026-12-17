@@ -1,7 +1,7 @@
+import { confirmations } from '@/packages/admin-ui/confirmation'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
-import { requireRole } from '@/lib/auth'
-import { cms } from '@/lib/cms'
+import { requireRole } from '@/packages/identity/session'
 import { cn } from '@/lib/cn'
 import { governanceAction } from './actions'
 import { type OperationAction, OperationForm, WorkspaceNote, WorkspaceSubmit } from './workspace-submit'
@@ -44,10 +44,9 @@ export async function adminList(
   const page = typeof params.page === 'string' && /^[1-9]\d{0,5}$/.test(params.page)
     ? Number(params.page) : 1
   const q = typeof params.q === 'string' ? params.q.trim().slice(0, 100) : ''
-  const options = { depth: 0, page, limit: 12, sort: '-id' }
   const { result } = params
   return {
-    payload: await cms(), options, adminId: admin.id,
+    adminId: admin.id,
     list: { section, path, filters, view, page, q, result },
   }
 }
@@ -56,26 +55,6 @@ type List = Awaited<ReturnType<typeof adminList>>['list']
 type Results = { totalDocs: number; totalPages: number; docs: unknown[] }
 
 type PillTone = 'success' | 'warning' | 'danger' | 'neutral' | 'info'
-
-/** Derive a semantic pill tone from the exact Chinese status strings the pages pass in. */
-const statusTones: Record<string, PillTone> = {
-  // success: active, paid, approved
-  已支付: 'success', 已通过: 'success', 在售: 'success',
-  创作者: 'success', 管理员: 'success',
-  // warning: pending states
-  待支付: 'warning', 待审核: 'warning', 申请成为创作者: 'warning',
-  已限制阅读: 'warning', 限制阅读: 'warning',
-  // danger: destructive or negative terminal states
-  已退款: 'danger', 已驳回: 'danger', 已停用: 'danger', 强制停售中: 'danger',
-  // neutral: inactive or archived states
-  已取消: 'neutral', 已停售: 'neutral', 已撤回: 'neutral', 草稿: 'neutral', 读者: 'neutral',
-  // info
-  已发布: 'info',
-}
-
-function pillTone(status: string): PillTone {
-  return statusTones[status] ?? 'neutral'
-}
 
 export function AdminNav({ section }: { section: Section }) {
   return (
@@ -178,7 +157,7 @@ export function RecordRow({ title, status, tone, meta, children }: {
 }) {
   const badge = tone === 'time'
     ? <time className={styles.timestamp}>{status}</time>
-    : <strong className={cn(styles.pill, styles[tone ?? pillTone(status ?? '')])}>{status}</strong>
+    : <strong className={cn(styles.pill, styles[tone ?? 'neutral'])}>{status}</strong>
   return (
     <article className={styles.record}>
       <header>
@@ -189,24 +168,6 @@ export function RecordRow({ title, status, tone, meta, children }: {
       {children}
     </article>
   )
-}
-
-const confirmations: Record<string, { action: string; effect?: string; danger?: boolean }> = {
-  refund: { action: '退款', danger: true },
-  reconcile: { action: '对账与补偿' },
-  approve: { action: '同意退款', danger: true },
-  reject: { action: '拒绝退款', effect: '读者会看到审核意见，之后可以重新申请。' },
-  'user.disabled': { action: '停用账户', danger: true },
-  'sale.blocked': { action: '强制停售', danger: true, effect: '将停止接收新订单。已购买的读者仍可阅读，解除后需创作者重新开售。' },
-  'base.restricted': { action: '限制知识库阅读', danger: true, effect: '所有读者都将暂时无法阅读这个知识库，原阅读期限保持不变。' },
-  'note.restricted': { action: '限制笔记阅读', danger: true, effect: '所有读者都将暂时无法阅读这篇笔记，原阅读期限保持不变。' },
-  'creator.approved': { action: '通过申请', effect: '该用户将获得创作者权限，可以创建知识库并提交商品审核。' },
-  'creator.rejected': { action: '驳回申请', danger: true, effect: '本次申请将被退回。邀请仍然有效，读者可重新申请。' },
-  approved: { action: '通过审核', effect: '该版本将立即生效并停售。创作者需重新开售。' },
-  rejected: { action: '驳回申请', danger: true, effect: '该版本将退回创作者修改。创作者会看到审核意见。' },
-  REVIEWED: { action: '受理工单', effect: '回复将发给提交人，工单将标记为已受理。' },
-  RESOLVED: { action: '办结工单', effect: '回复将发给提交人。办结后无法再修改工单。' },
-  DISMISSED: { action: '驳回工单', danger: true, effect: '回复将发给提交人。驳回后无法再修改工单。' },
 }
 
 export function Operation({ list, id, requestId, summary, explanation, action = governanceAction, commands,

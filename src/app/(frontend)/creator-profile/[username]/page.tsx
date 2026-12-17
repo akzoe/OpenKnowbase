@@ -2,11 +2,11 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { cache } from 'react'
-import { getCreatorByUsername, listBases } from '@/lib/catalog'
+import { getCreatorByUsername } from '@/packages/reading/catalog'
 import { cn } from '@/lib/cn'
-import { siteOrigin } from '@/lib/site-origin'
+import { siteOrigin } from '@/packages/http/origin'
 import { BackLink, CardGrid } from '../../_discovery/cards'
-import { cardsFor, creatorId } from '../../_discovery/catalog'
+import { creatorCards } from '@/packages/discovery/creator'
 import styles from './profile.module.css'
 
 type Props = { params: Promise<{ username: string }> }
@@ -30,8 +30,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function AuthorPage({ params }: Props) {
   const author = await fetchAuthor((await params).username)
-  const bases = (await listBases()).filter((base) => creatorId(base) === author.id)
-  const cards = await cardsFor(bases)
+  const cards = await creatorCards(author.id)
   return (
     <main className={cn('wrap', styles.profile)}>
       <div className={styles.backRow}><BackLink /></div>

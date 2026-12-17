@@ -1,8 +1,7 @@
 import Link from 'next/link'
-import { viewer } from '@/lib/auth'
-import { safeReturnTo } from '@/lib/identity'
-import { emailMode } from '@/lib/email-provider'
-import { sandboxPhone } from '@/lib/sandbox-recovery'
+import { viewer } from '@/packages/identity/session'
+import { safeReturnTo } from '@/packages/identity/addresses'
+import { recoveryOptions } from '@/packages/verification/channels'
 import { VerificationForm } from '../_identity/Forms'
 import { AuthLayout } from '../_identity/AuthLayout'
 import styles from '../_identity/identity.module.css'
@@ -15,24 +14,22 @@ export default async function RecoverPage({ searchParams }: {
   const params = await searchParams
   const returnTo = safeReturnTo(params.returnTo ?? params.redirect, '/account/orders')
   const user = await viewer()
-  const mode = emailMode()
-  const sandbox = mode === 'sandbox'
-  const demo = sandbox && params.intent === 'setup'
+  const { enabled, sandbox, demoPhone } = recoveryOptions(params.intent)
   return (
     <AuthLayout>
       <header className={styles.heading}>
         <p className={styles.cardKicker}>Password and verification</p>
         <h1 id="auth-heading">{params.intent === 'setup' ? 'Set password' : 'Reset password'}</h1>
-        <p className="muted">{demo ? 'Local demo numbers only.' : 'Verify your account email. For older phone accounts, sign in first and link your email in Profile.'}</p>
+        <p className="muted">{demoPhone ? 'Local demo numbers only.' : 'Verify your account email. For older phone accounts, sign in first and link your email in Profile.'}</p>
       </header>
-      {mode !== 'disabled' && !user ? (
+      {enabled && !user ? (
         <>
           {sandbox && <p className="notice">
             Local demo codes appear on this page. No email will be sent.
           </p>}
           <p className="muted">After resetting your password, sign in again on other devices.</p>
-          <VerificationForm key={demo ? 'phone' : 'email'} returnTo={returnTo} purpose="recover"
-            sandbox={sandbox} phone={demo ? sandboxPhone.slice(3) : ''} />
+          <VerificationForm key={demoPhone ? 'phone' : 'email'} returnTo={returnTo} purpose="recover"
+            sandbox={sandbox} phone={demoPhone} />
         </>
       ) : (
         <>

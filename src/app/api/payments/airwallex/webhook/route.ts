@@ -1,5 +1,5 @@
-import { airwallexEnabled, verifyEvent } from '@/lib/airwallex'
-import { processAirwallexEvent } from '@/lib/transactions'
+import { airwallexEnabled, verifyEvent } from '@/packages/airwallex'
+import { processAirwallexEvent } from '@/packages/payments/process'
 
 const maxBytes = 1024 * 1024
 

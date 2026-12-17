@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { cn } from '@/lib/cn'
-import { fen, percent, type myStatement } from '@/lib/earnings'
+import { fen, percent, type myStatement } from '@/packages/earnings/statement'
 import { localDate } from './payment/flow'
 import styles from './earnings.module.css'
 

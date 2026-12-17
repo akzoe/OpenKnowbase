@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { CreatorError, type ProductDraft } from '@/lib/creator'
+import { CreatorError, type ProductDraft } from '@/packages/publishing/author'
 import type { KnowledgeBase } from '@/payload-types'
 import styles from './creator.module.css'
 

@@ -1,14 +1,12 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { viewer } from '@/lib/auth'
-import { activeGrant, getBase, getCreator, listNotes, type NotePreview } from '@/lib/catalog'
+import { getBase, type NotePreview } from '@/packages/reading/catalog'
+import { knowledgeBaseDetail } from '@/packages/reading/detail'
 import { cn } from '@/lib/cn'
-import { safeReturnTo } from '@/lib/identity'
-import { guestGrant } from '@/lib/order-proof'
-import { siteOrigin } from '@/lib/site-origin'
+import { siteOrigin } from '@/packages/http/origin'
 import { BackLink, Cover, CreatorLink } from '../../_discovery/cards'
-import { coverPath, creatorId, price, termsFor, type Query } from '../../_discovery/catalog'
+import { coverPath, price, termsFor, type Query } from '@/packages/discovery/search'
 import styles from './profile.module.css'
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<Query> }
@@ -51,6 +49,9 @@ function Directory({ notes, hasAccess }: { notes: NotePreview[]; hasAccess: bool
           const locked = !hasAccess && note.audience === 'members'
           return (
             <li key={note.id}>
+              {note.section?.id !== notes[index - 1]?.section?.id && (
+                <h3 className={styles.sectionTitle}>{note.section?.title ?? 'Other notes'}</h3>
+              )}
               <Link href={`/kb-note/${note.id}`} prefetch={false} className={styles.note}>
                 <span aria-hidden="true" className={styles.index}>{String(index + 1).padStart(2, '0')}</span>
                 <div className={styles.noteBody}>
@@ -74,18 +75,9 @@ function Directory({ notes, hasAccess }: { notes: NotePreview[]; hasAccess: bool
 
 export default async function ProductPage({ params, searchParams }: Props) {
   const base = await product((await params).id)
-  const [query, notes, author, user] = await Promise.all([
-    searchParams, listNotes(base.id), getCreator(creatorId(base)), viewer(),
-  ])
-  const owner = user?.role === 'creator' && user.id === creatorId(base)
-  const grant = user ? await activeGrant(user.id, base.id) : await guestGrant(base.id)
-  const terms = termsFor(base)
-  const self = `/kb-profile/${base.id}`
-  const returnTo = safeReturnTo(query.returnTo, self)
-  const requested = notes.find((note) => returnTo.split(/[?#]/, 1)[0] === `/kb-note/${note.id}`)
-  const memberNote = notes.find((note) => note.audience === 'members')
-  const firstNote = requested ?? memberNote ?? notes[0]
-  const destination = requested?.audience === 'members' ? returnTo : memberNote ? `/kb-note/${memberNote.id}` : self
+  const detail = await knowledgeBaseDetail(base.id, await searchParams)
+  if (!detail) notFound()
+  const { notes, author, owner, subscribed, signedIn, hasAccess, terms, self, requested, firstNote, destination } = detail
   return (
     <main className={cn('wrap', styles.profile)}>
       <div className={styles.backRow}><BackLink /></div>
@@ -101,14 +93,14 @@ export default async function ProductPage({ params, searchParams }: Props) {
         </figure>
       </header>
       <div className={styles.detail}>
-        <Directory notes={notes} hasAccess={owner || !!grant} />
+        <Directory notes={notes} hasAccess={hasAccess} />
         <aside className={cn('panel', styles.purchase)} id="purchase">
           {owner ? (
             <>
               <h2>You own this knowledge base</h2>
               <Link className={cn('btn primary', styles.cta)} href={`/creator-products/${base.id}`}>Manage sales</Link>
             </>
-          ) : grant ? (
+          ) : subscribed ? (
             <>
               <h2>Active subscription</h2>
               <p>{firstNote ? 'Choose a note from the contents to start reading.' : 'New notes will appear here when the creator publishes them.'}</p>
@@ -130,7 +122,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
               </dl>
               <p>Read subscriber notes for the duration of your subscription. No automatic renewal.</p>
               <Link className={cn('btn primary', styles.cta)} prefetch={false} href={`/checkout/${base.id}?returnTo=${encodeURIComponent(destination)}`}>Subscribe to this knowledge base</Link>
-              {!user && <Link href={`/login?returnTo=${encodeURIComponent(self)}`} className={styles.login}>Already subscribed? Sign in</Link>}
+              {!signedIn && <Link href={`/login?returnTo=${encodeURIComponent(self)}`} className={styles.login}>Already subscribed? Sign in</Link>}
             </>
           ) : (
             <>

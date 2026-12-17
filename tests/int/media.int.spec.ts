@@ -5,7 +5,7 @@ import { pixel } from '../helpers/avatar'
 // Exercises the registered @payloadcms/storage-r2 plugin chain in Node with the real
 // Payload config, local D1 and the local R2 binding. Product rules stay intact:
 // every user-facing write to media must remain denied; only overrideAccess writes work.
-let payload: Awaited<ReturnType<typeof import('@/lib/cms').cms>>
+let payload: Awaited<ReturnType<typeof import('@/packages/storage/server').cms>>
 let r2: R2Bucket
 const createdIds: number[] = []
 const probeName = 'vitest-probe-pixel.png'
@@ -26,7 +26,7 @@ async function cleanByName(name: string) {
 
 beforeAll(async () => {
   vi.stubEnv('PAYLOAD_SECRET', process.env.PAYLOAD_SECRET || crypto.randomUUID().replaceAll('-', ''))
-  const { cms } = await import('@/lib/cms')
+  const { cms } = await import('@/packages/storage/server')
   const config = await import('@payload-config')
   payload = await cms()
   r2 = config.r2

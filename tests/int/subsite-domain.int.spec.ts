@@ -1,7 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { getPlatformProxy } from 'wrangler'
-import { createD1SubsiteRepository } from '@/lib/subsites/d1-repository'
-import { createSubsiteService, type ServiceResult, type SubsiteService } from '@/lib/subsites/service'
+import { openSubsite, type ServiceResult, type SubsiteService, type Action } from '@/packages/subsites/create'
 import { up } from '@/migrations/20261214_100001_subsites'
 
 // Execute the actual migration's static DDL on an isolated D1 binding, without Payload startup.
@@ -35,7 +34,7 @@ beforeAll(async () => {
     `INSERT INTO orders VALUES (1, 'order-1', 2, 7, 'paid', '2026-10-01')`,
     'CREATE TABLE grants (order_id INTEGER, ends_at TEXT)',
   ].map((sql) => db.prepare(sql)))
-  service = createSubsiteService(createD1SubsiteRepository(db))
+  service = openSubsite(db)
 }, 30000)
 
 afterAll(async () => { await dispose?.() })
@@ -48,7 +47,7 @@ function data<T>(result: ServiceResult<T>) {
 async function create(slug: string) {
   const input = { name: '街区图鉴', ownerId: owner.userId, slug, idempotencyKey: `key-${slug}` }
   const { subsiteId } = data(await service.createSubsite(owner, input))
-  const run = (action: string, payload: Record<string, unknown> = {}, actor = owner, expectedRevision?: number) =>
+  const run = (action: Action, payload: Record<string, unknown> = {}, actor = owner, expectedRevision?: number) =>
     service.command(actor, { action, payload: { ...payload, subsiteId }, expectedRevision })
   const addPage = async () => {
     const page = data(await run('create_page', { title: '河边', key: 'home' }))
@@ -60,6 +59,14 @@ async function create(slug: string) {
 }
 
 describe('D1 subsite commands', () => {
+  it('rejects mismatched command data before advancing the revision', async () => {
+    const { subsiteId, run } = await create('command-shape')
+    const before = data(await service.loadContext(owner, subsiteId)).subsite.revision
+    expect(await run('publish', { userId: '2' })).toMatchObject({ ok: false, code: 'VALIDATION_FAILED' })
+    expect(await run('create_page', { slug: 'missing-title' })).toMatchObject({ ok: false, code: 'VALIDATION_FAILED' })
+    expect(data(await service.loadContext(owner, subsiteId)).subsite.revision).toBe(before)
+  })
+
   it('deduplicates retries and commits exactly one audit record per winning revision', async () => {
     const { subsiteId, input, run } = await create('concurrent')
     expect(await service.createSubsite(owner, input)).toMatchObject({ ok: true, replayed: true, data: { subsiteId } })
@@ -73,7 +80,7 @@ describe('D1 subsite commands', () => {
       run('create_page', { title: key, key }, owner, 1)))
     expect(attempts.filter((r) => r.ok)).toHaveLength(1)
     expect(attempts).toContainEqual(expect.objectContaining({ ok: false, code: 'CONFLICT' }))
-    const reopened = createSubsiteService(createD1SubsiteRepository(db))
+    const reopened = openSubsite(db)
     expect(data(await reopened.listPages(owner, subsiteId, pagination)).total).toBe(1)
     const audit = data(await reopened.listAudit(owner, subsiteId, pagination))
     expect(audit.rows.map(({ action }) => action)).toEqual(['create_page', 'create_subsite'])
@@ -108,6 +115,17 @@ describe('D1 subsite commands', () => {
     } finally {
       await db.prepare('UPDATE users SET disabled = 0 WHERE id = 2').run()
     }
+  })
+
+  it('commits one publication when two requests use the same revision', async () => {
+    const { subsiteId, run, addPage } = await create('parallel-publish')
+    await addPage()
+    const revision = (await db.prepare('SELECT revision FROM subsites WHERE id=?')
+      .bind(subsiteId).first<{ revision: number }>())!.revision
+    const results = await Promise.all([run('publish', {}, owner, revision), run('publish', {}, owner, revision)])
+    expect(results.filter(result => result.ok)).toHaveLength(1)
+    expect(results).toContainEqual(expect.objectContaining({ ok: false, code: 'CONFLICT' }))
+    expect(data(await service.listVersions(owner, subsiteId, pagination)).total).toBe(1)
   })
 
   it('separates drafts, immutable publication, version restoration and archive visibility', async () => {

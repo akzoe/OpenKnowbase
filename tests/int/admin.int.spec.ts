@@ -7,11 +7,11 @@ const { requireRole, database, refundOrder, reviewVersion, reviewRefund, reconci
   requireRole: vi.fn(), database: vi.fn(), refundOrder: vi.fn(), reviewVersion: vi.fn(),
   reviewRefund: vi.fn(), reconcileOrder: vi.fn(),
 }))
-vi.mock('@/lib/auth', () => ({ requireRole }))
-vi.mock('@/lib/cms', () => ({ database }))
-vi.mock('@/lib/commerce', () => ({ refundOrder }))
-vi.mock('@/lib/transactions', () => ({ reviewRefund, reconcileOrder }))
-vi.mock('@/lib/creator', () => ({ reviewVersion }))
+vi.mock('@/packages/identity/session', () => ({ requireRole }))
+vi.mock('@/packages/storage/server', () => ({ database }))
+vi.mock('@/packages/payments/orders', () => ({ refundOrder }))
+vi.mock('@/packages/payments/process', () => ({ reviewRefund, reconcileOrder }))
+vi.mock('@/packages/publishing/author', () => ({ reviewVersion }))
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
 vi.mock('next/navigation', () => ({ redirect: (url: string) => { throw new Error(url) } }))
 

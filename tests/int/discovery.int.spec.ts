@@ -2,15 +2,15 @@ import { text } from 'node:stream/consumers'
 import { prerenderToNodeStream } from 'react-dom/static'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getPlatformProxy } from 'wrangler'
-import { discover, optionsFor, type Query } from '@/app/(frontend)/_discovery/catalog'
+import { discover, optionsFor, type Query } from '@/packages/discovery/search'
 import HomePage from '@/app/(frontend)/page'
 import { GET } from '@/app/(frontend)/api/discovery/route'
 import { POST } from '@/app/(frontend)/api/discovery/events/route'
 
 const { listBases, viewer } = vi.hoisted(() => ({ listBases: vi.fn(), viewer: vi.fn() }))
-vi.mock('@/lib/auth', () => ({ viewer }))
-vi.mock('@/lib/catalog', () => ({ listBases, relationId: (id: number) => id }))
-vi.mock('@/lib/cms', () => ({ database: async () => db }))
+vi.mock('@/packages/identity/session', () => ({ viewer }))
+vi.mock('@/packages/reading/catalog', () => ({ listBases, relationId: (id: number) => id }))
+vi.mock('@/packages/storage/server', () => ({ database: async () => db }))
 
 const site = 'https://catalog.example'
 const journeyId = crypto.randomUUID()

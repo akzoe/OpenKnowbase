@@ -2,6 +2,8 @@
 
 适用于整个仓库。在根目录运行命令。
 
+新增或引用包前先看[深模块约定](src/packages/README.md)。
+
 1. 接手任务先读[当前目标与交接](project-context.md)、[项目偏好](preferences.md)和[经验台账](docs/verification.md#经验台账)，避免重复已知错误。运行 `git status --short --branch`，区分已有修改和本次工作。若同一处有新改动，先核对归属，保留原内容。
 2. 初次启动读[本地运行](README.md#本地运行)。按任务选读下方对应章节，从页面或接口追到写入方和读取方。先在原工作区运行相关测试。
    - 改首页、笔记或翻页时看[发现与阅读](docs/subsystems.md#发现与阅读)。

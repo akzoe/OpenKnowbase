@@ -25,19 +25,19 @@
 | `RESEND_API_KEY` | Resend 发信密钥，限服务端使用 |
 | `OKB_EMAIL_FROM` | 已验证域名下的纯邮箱地址，例如 `notify@example.com`，不带显示名 |
 
-[发信服务](../src/lib/email-provider.ts)通过 Fetch 调用 [Resend 发信接口](https://resend.com/docs/api-reference/emails/send-email)。邮件包含操作用途、验证码和有效期。超时为 8 秒，不自动重试。接口返回邮件编号只表示受理。上线前还需获得授权，用受控地址验证实际送达、退信、垃圾邮件分类和 Apple 隐藏邮箱转发。核对服务商处理数据的地区、保留期限及限额。
+[发信服务](../src/packages/verification/channels.ts)通过 Fetch 调用 [Resend 发信接口](https://resend.com/docs/api-reference/emails/send-email)。邮件包含操作用途、验证码和有效期。超时为 8 秒，不自动重试。接口返回邮件编号只表示受理。上线前还需获得授权，用受控地址验证实际送达、退信、垃圾邮件分类和 Apple 隐藏邮箱转发。核对服务商处理数据的地区、保留期限及限额。
 
 缺少配置、服务异常或无法读写验证记录时，暂停需要邮件验证的操作。已有密码仍可登录。不要记录密钥、请求正文、收件地址、验证码、会话或服务商原始错误。
 
 ## 验证和数据
 
-- [注册](../src/app/(frontend)/login/register.ts)、[找回和绑定](../src/lib/auth-actions.ts)共用[邮箱流程](../src/lib/email-flow.ts)。服务端核对来源、同意状态和操作用途。邮箱去掉两端空白并转为小写。所有 `.invalid` 域名和内部别名都不能作为邮箱输入。返回地址仅接受 `safeReturnTo` 允许的站内页面。
-- [验证服务](../src/lib/email-verification.ts)用安全随机数生成 6 位验证码。`email_limits` 与 `email_challenges` 使用带密钥的摘要，不存明文邮箱、来源 IP、验证码或密码。只有本地沙盒展示模拟码。发码回执不说明邮箱是否已注册。
+- [注册](../src/app/(frontend)/login/register.ts)、[找回和绑定](../src/packages/identity/actions.ts)共用[邮箱流程](../src/packages/verification/email.ts)。服务端核对来源、同意状态和操作用途。邮箱去掉两端空白并转为小写。所有 `.invalid` 域名和内部别名都不能作为邮箱输入。返回地址仅接受 `safeReturnTo` 允许的站内页面。
+- [验证服务](../src/packages/verification/lib/codes.ts)用安全随机数生成 6 位验证码。`email_limits` 与 `email_challenges` 使用带密钥的摘要，不存明文邮箱、来源 IP、验证码或密码。只有本地沙盒展示模拟码。发码回执不说明邮箱是否已注册。
 - 线上同一邮箱每 60 秒最多发一次，注册、找回和绑定合计每小时最多 5 次。同一来源每小时最多请求 30 次。来源由 Cloudflare 写入的 `CF-Connecting-IP` 标识，缺失时共用一个计数。限额从首次请求起计算。服务商失败也计数。
 - 每个邮箱只保留一个当前验证请求。新验证码生效时，旧验证码失效。每次有效 5 分钟，最多试 5 次。D1 在一条更新中计数并让匹配的验证码立即过期。并发提交只有一次能成功。过期记录在下次发码时清理。
-- 注册时，表单和验证码绑定[协议版本](../src/app/(frontend)/legal/version.ts)。若版本已更换，请刷新并重新确认。Payload 先创建停用的读者。D1 在同一批中写入 `audit_events` 并启用账户。`account.register.email` 记录用户编号、时间和协议版本，审计记录不含邮箱。批处理失败可能留下停用的账户。先核对账户状态和审计记录，再由获授权的运营人员处理，不要自动启用。
+- 注册时，表单和验证码绑定[协议版本](../src/packages/legal/version.ts)。若版本已更换，请刷新并重新确认。Payload 先创建停用的读者。D1 在同一批中写入 `audit_events` 并启用账户。`account.register.email` 记录用户编号、时间和协议版本，审计记录不含邮箱。批处理失败可能留下停用的账户。先核对账户状态和审计记录，再由获授权的运营人员处理，不要自动启用。
 - 找回时，发码和改密码前都核对原账户编号、邮箱、角色和状态。Payload 重设密码，清理旧会话、锁定信息和重置记录。绑定时，服务端只允许当前已登录的原手机号账户把内部别名改成未占用的邮箱。注销时，数据库触发器清除关联的验证请求、本地沙盒登记和第三方关联。
-- [身份服务](../src/lib/identity-operations.ts)用 Payload 处理密码和会话。第三方身份经验证并找到对应账户后，使用 Payload 的 `addSessionToUser`、`getFieldsToSign` 与 `jwtSign` 签发会话。登录前后均核对账户，未保存的会话不写入浏览器。
+- [身份服务](../src/packages/identity/login.ts)用 Payload 处理密码和会话。第三方身份经验证并找到对应账户后，使用 Payload 的 `addSessionToUser`、`getFieldsToSign` 与 `jwtSign` 签发会话。登录前后均核对账户，未保存的会话不写入浏览器。
 
 ## 本地沙盒与检查
 
@@ -45,7 +45,7 @@
 
 - 在 `/login?mode=register` 用新的测试邮箱，例如随机 UUID 加 `@example.com`。点「获取模拟验证码」，从 `#code-hint strong` 读取验证码。填写「验证码」和「新密码」，点「注册并登录」。不发送真实邮件。
 - 在空白浏览器会话打开 `/recover`，用同一邮箱验证，最后点「设置新密码并登录」。沙盒按用途分别限频，允许注册后立即找回。仅允许 `email_sandbox_users` 登记的本地注册或绑定账户模拟找回。
-- 旧演示号 `13800000099` 在 `/recover?intent=setup` 走[独立演示](../src/lib/sandbox-recovery.ts)。此入口仅限本地，不能注册其他手机号。
+- 旧演示号 `13800000099` 在 `/recover?intent=setup` 走[独立演示](../src/packages/verification/sandbox.ts)。此入口仅限本地，不能注册其他手机号。
 
 ```sh
 pnpm run test:int tests/int/phone.int.spec.ts tests/int/identity.int.spec.ts tests/int/loginAttempts.int.spec.ts

@@ -12,9 +12,9 @@ import * as reports from '@/app/api/admin/reports/route'
 const { viewer, database, refundOrder } = vi.hoisted(() => ({
   viewer: vi.fn(), database: vi.fn(), refundOrder: vi.fn(),
 }))
-vi.mock('@/lib/auth', () => ({ viewer }))
-vi.mock('@/lib/cms', () => ({ database }))
-vi.mock('@/lib/commerce', () => ({ refundOrder, sandboxEnabled: () => true, OrderError: class extends Error {} }))
+vi.mock('@/packages/identity/session', () => ({ viewer }))
+vi.mock('@/packages/storage/server', () => ({ database }))
+vi.mock('@/packages/payments/orders', () => ({ refundOrder, sandboxEnabled: () => true, OrderError: class extends Error {} }))
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
 
 const origin = 'https://example.test'
@@ -44,6 +44,7 @@ beforeEach(() => {
     CREATE TABLE knowledge_bases(id, creator_id, title, description, category, cover, created_at, sale_status,
       sale_blocked, restricted, effective_version_id, price30, price365, draft);
     INSERT INTO knowledge_bases VALUES (4, 2, '书摘', '简介', '文学', NULL, '', 'stopped', 1, 0, 3, 1234, 0, 'private');
+    ALTER TABLE knowledge_bases ADD COLUMN archived_at TEXT;
     CREATE TABLE notes(id, base_id, status, body, title, restricted DEFAULT 0, withdrawn_at, updated_at);
     INSERT INTO notes(id, base_id, status, body, title) VALUES (1, 4, 'published', 'private', '原文'), (2, 4, 'draft', 'private', '草稿');
     CREATE TABLE categories(id TEXT PRIMARY KEY, name TEXT COLLATE NOCASE UNIQUE, slug TEXT UNIQUE,

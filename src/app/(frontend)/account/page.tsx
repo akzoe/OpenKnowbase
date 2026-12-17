@@ -1,7 +1,7 @@
 import Image from 'next/image'
 import { cn } from '@/lib/cn'
 import Link from 'next/link'
-import { viewer } from '@/lib/auth'
+import { viewer } from '@/packages/identity/session'
 import { sections } from './AccountNav'
 import { AccountRedirect } from './AccountRedirect'
 import styles from './account.module.css'

@@ -1,22 +1,20 @@
 import Link from 'next/link'
 import { cn } from '@/lib/cn'
 import { cookies } from 'next/headers'
-import { legalVersion } from '@/app/(frontend)/legal/version'
-import { viewer } from '@/lib/auth'
-import { normalizeEmail, safeReturnTo } from '@/lib/identity'
-import { linkedProviders } from '@/lib/social-accounts'
-import { feedback, feedbackCookie } from '@/lib/social-http'
-import { socialConfig, type Provider } from '@/lib/social-provider'
+import { legalVersion } from '@/packages/legal/version'
+import { viewer } from '@/packages/identity/session'
+import { normalizeEmail, safeReturnTo } from '@/packages/identity/addresses'
+import { linkedProviders } from '@/packages/social/accounts'
+import { feedback, feedbackCookie } from '@/packages/social/login'
+import { signInMethods, type Provider } from '@/packages/social/login'
 import styles from '../_identity/identity.module.css'
 
-const providers = ['google', 'apple'] as const
 const labels = { google: 'Google', apple: 'Apple' }
 
 async function SocialForm({ returnTo, linked }: { returnTo: string; linked?: Provider[] }) {
   const status = (await cookies()).get(feedbackCookie)?.value
   const message = status && Object.hasOwn(feedback, status) ? feedback[status as keyof typeof feedback] : null
-  const available = providers.filter(provider => socialConfig(provider) && !linked?.includes(provider))
-  const unavailable = providers.filter(provider => !linked?.includes(provider) && !available.includes(provider))
+  const {available, unavailable} = signInMethods(linked)
   const title = linked ? 'Link a sign-in method' : 'Other sign-in methods'
   return (
     <section className={cn('stack', styles.social)} aria-label={title}>

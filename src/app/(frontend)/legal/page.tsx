@@ -1,6 +1,6 @@
 import { LegalDocument } from './document'
 import { HashRedirect } from './hash-redirect'
-import { legalSections } from './sections'
+import { legalSections } from '@/packages/legal/documents'
 
 export const metadata = { title: 'Terms of Service and Privacy Policy', robots: { index: false } }
 

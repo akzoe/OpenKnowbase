@@ -1,5 +1,5 @@
 import type { Payload } from 'payload'
-import { phoneEmail } from '@/lib/identity'
+import { phoneEmail } from '@/packages/identity/addresses'
 import { accounts, books, type Book } from './seed-content'
 
 async function seedAccounts(payload: Payload, password: string) {
@@ -104,7 +104,7 @@ const fixturePng = Buffer.from(
 export const fixtureMediaFilename = 'seed-probe-pixel.png'
 
 async function seedMediaProbe(payload: Payload) {
-  const { avatarBucket } = await import('@/lib/cms')
+  const { avatarBucket } = await import('@/packages/storage/server')
   const bucket = await avatarBucket()
   const { docs } = await payload.find({
     collection: 'media',
@@ -139,7 +139,7 @@ async function seed() {
     throw new Error('请设置至少 12 位的 OKB_SEED_PASSWORD。')
   }
 
-  const { cms } = await import('@/lib/cms')
+  const { cms } = await import('@/packages/storage/server')
   const payload = await cms()
   try {
     const ids = await seedAccounts(payload, password)

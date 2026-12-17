@@ -23,4 +23,4 @@
 3. 服务端重新检查角色、账户状态、流水、未结算额、历史快照和待处理退款或异常。每个截止编号和付款凭证只能登记一次。如果提交超时、页面变化或出现新流水，先查原付款和登记记录。**不要重复打款。** 已付款但金额与最新余额不一致时暂停该账户结算，由财务人工核销，当前页面只支持全额登记。
 4. 已结算后发生退款会出现待抵扣额，后续销售先抵扣。若合作结束仍有差额，按协议处理。系统不会自动从创作者账户扣款。
 
-[分成迁移](../src/migrations/20261217_050000_revenue.ts)保存约定、快照、收退款和结算记录。复查[分成服务](../src/lib/earnings.ts)、[分成测试](../tests/int/earnings.int.spec.ts)、[邀请流程](../tests/e2e/admin.e2e.spec.ts)和[购买流程](../tests/e2e/buyer-journey.e2e.spec.ts)。
+[分成迁移](../src/migrations/20261217_050000_revenue.ts)保存约定、快照、收退款和结算记录。复查[分成服务](../src/packages/earnings/statement.ts)、[分成测试](../tests/int/earnings.int.spec.ts)、[邀请流程](../tests/e2e/admin.e2e.spec.ts)和[购买流程](../tests/e2e/buyer-journey.e2e.spec.ts)。

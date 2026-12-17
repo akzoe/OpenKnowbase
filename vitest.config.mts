@@ -11,6 +11,6 @@ export default defineConfig({
     // The integration suites share one local D1 database.
     fileParallelism: false,
     setupFiles: ['./vitest.setup.ts'],
-    include: ['tests/int/**/*.int.spec.ts'],
+    include: ['tests/int/**/*.int.spec.ts', 'src/packages/*/tests/**/*.test.ts'],
   },
 })

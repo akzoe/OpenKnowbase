@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { GET, POST } from '@/app/api/v1/write/route'
 
 const { cms, database } = vi.hoisted(() => ({ cms: vi.fn(), database: vi.fn() }))
-vi.mock('@/lib/cms', () => ({ cms, database }))
+vi.mock('@/packages/storage/server', () => ({ cms, database }))
 
 const key = `test-key-${'x'.repeat(32)}`
 let db: DatabaseSync

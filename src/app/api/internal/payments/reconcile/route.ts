@@ -1,5 +1,5 @@
 import { createHash, timingSafeEqual } from 'node:crypto'
-import { reconcileDuePayments } from '@/lib/transactions'
+import { reconcileDuePayments } from '@/packages/payments/process'
 
 function digest(value: string) {
   return createHash('sha256').update(value).digest()

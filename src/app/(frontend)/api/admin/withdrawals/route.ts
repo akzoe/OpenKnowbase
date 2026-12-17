@@ -1,1 +1,1 @@
-export { retiredFeature as GET, retiredFeature as PATCH } from '@/lib/retired-api'
+export { retiredFeature as GET, retiredFeature as PATCH } from '@/packages/http/retired'

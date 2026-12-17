@@ -2,7 +2,7 @@
 
 ## 用户操作
 
-在 `/login` 阅读并勾选协议，选择 Google 或 Apple。首次授权会用服务商已验证的邮箱创建读者账户。表单显示[协议版本](../src/app/(frontend)/legal/version.ts)。授权期间如遇换版，请重新阅读并勾选。要设置本站密码，可在 `/recover` 用同一邮箱找回。Apple 用户如选择“隐藏邮件地址”，请保留转发功能，找回时填写个人资料里的中转邮箱。
+在 `/login` 阅读并勾选协议，选择 Google 或 Apple。首次授权会用服务商已验证的邮箱创建读者账户。表单显示[协议版本](../src/packages/legal/version.ts)。授权期间如遇换版，请重新阅读并勾选。要设置本站密码，可在 `/recover` 用同一邮箱找回。Apple 用户如选择“隐藏邮件地址”，请保留转发功能，找回时填写个人资料里的中转邮箱。
 
 已有账户请先按原方式登录，在 `/account/profile` 点击“绑定 Google”或“绑定 Apple”。请授权与本站相同的邮箱。只用过手机号的用户先绑定邮箱。邮箱相同也不会自动合并。若 Apple 隐藏的邮箱与本站不同，需改用一致的邮箱。一个账户最多绑定每家服务商的一个身份。管理员不能使用此入口。
 
@@ -20,10 +20,10 @@
 
 ## 处理规则
 
-1. [登录和绑定表单](../src/app/(frontend)/login/SocialLogin.tsx)向 `/api/auth/social/start` 提交同源请求。[处理器](../src/lib/social-http.ts)检查协议、当前账户和站内返回路径。`social_flows` 保存浏览器随机值、服务商和 `state` 合成的摘要，以及 `nonce`、返回路径、绑定人和过期时间。十分钟后失效，下一次发起时清理过期记录。同一浏览器以最后一次发起为准。
-2. [授权模块](../src/lib/social-provider.ts)请求授权码和邮箱。Google 使用 S256 PKCE。Apple 用 ES256 签发五分钟有效的客户端密钥。两家均以 `form_post` 回调。跨站 POST 不依赖原会话。浏览器以 `Secure`、`HttpOnly`、`SameSite=Lax` 的临时 Cookie 保存授权码和 `state`，最多一分钟。303 跳转到 `/api/auth/social/complete` 后在站内 GET 读取原 Cookie，原子删除并取回对应请求，重查绑定人。网址不含授权码或令牌。
+1. [登录和绑定表单](../src/app/(frontend)/login/SocialLogin.tsx)向 `/api/auth/social/start` 提交同源请求。[处理器](../src/packages/social/login.ts)检查协议、当前账户和站内返回路径。`social_flows` 保存浏览器随机值、服务商和 `state` 合成的摘要，以及 `nonce`、返回路径、绑定人和过期时间。十分钟后失效，下一次发起时清理过期记录。同一浏览器以最后一次发起为准。
+2. [授权模块](../src/packages/social/provider.ts)请求授权码和邮箱。Google 使用 S256 PKCE。Apple 用 ES256 签发五分钟有效的客户端密钥。两家均以 `form_post` 回调。跨站 POST 不依赖原会话。浏览器以 `Secure`、`HttpOnly`、`SameSite=Lax` 的临时 Cookie 保存授权码和 `state`，最多一分钟。303 跳转到 `/api/auth/social/complete` 后在站内 GET 读取原 Cookie，原子删除并取回对应请求，重查绑定人。网址不含授权码或令牌。
 3. 服务端用授权码换取令牌，仅用服务商公布的公钥验证 ID 令牌。检查 RS256 签名、签发方、客户端、签发时间、过期时间、`nonce`、`sub` 和已验证邮箱。拒绝 `.invalid` 地址，忽略回调里的用户资料。不保存服务商访问令牌或刷新令牌。
-4. [账户处理](../src/lib/social-accounts.ts)按服务商与 `sub` 的 SHA-256 摘要查找 `social_identities`，邮箱变化不会改绑或覆盖本站邮箱。只有有效的读者或创作者可登录。禁用时拒绝登录。注销时数据库触发器删除绑定和待绑定请求。以后重新勾选协议注册会得到新编号，不恢复原账户。本站注销不会自动撤销服务商侧应用授权。
+4. [账户处理](../src/packages/social/accounts.ts)按服务商与 `sub` 的 SHA-256 摘要查找 `social_identities`，邮箱变化不会改绑或覆盖本站邮箱。只有有效的读者或创作者可登录。禁用时拒绝登录。注销时数据库触发器删除绑定和待绑定请求。以后重新勾选协议注册会得到新编号，不恢复原账户。本站注销不会自动撤销服务商侧应用授权。
 
 首次注册时先创建停用的读者账户。在同一次 D1 批处理中写入绑定和 `audit_events`，确认审计存在后才启用本次创建的读者。动作名为 `account.register.google` 或 `account.register.apple`。审计只记用户编号、动作、目标、协议版本和时间，不写邮箱、第三方用户标识或令牌。再次登录或给已有账户绑定时不重复登记注册。
 

@@ -4,10 +4,12 @@
 
 ## 快速检查
 
-按[本地运行](../README.md#本地运行)安装依赖即可。下面七组测试覆盖发现、阅读、脚本写入、登录修复、Hono 接口、主题契约和维护文档，无需启动服务或初始化本地数据库。
+模块迁移后运行 `pnpm typecheck`，含 [7 条依赖边界规则](../src/packages/README.md)。纯 `tsc` 不覆盖跨包私有导入和循环。
+
+按[本地运行](../README.md#本地运行)安装依赖即可。下面九组测试覆盖发现、阅读、脚本写入、登录修复、Hono 接口、主题契约和维护文档，无需启动服务或初始化本地数据库。
 
 ```sh
-pnpm run test:int tests/int/discovery.int.spec.ts tests/int/access.int.spec.ts tests/int/write-api.int.spec.ts tests/int/loginAttempts.int.spec.ts tests/int/hono.int.spec.ts tests/int/theme.int.spec.ts tests/int/maintenance.int.spec.ts
+pnpm run test:int tests/int/discovery.int.spec.ts tests/int/access.int.spec.ts tests/int/write-api.int.spec.ts tests/int/loginAttempts.int.spec.ts tests/int/identity.int.spec.ts tests/int/hono.int.spec.ts tests/int/admin-kbs.int.spec.ts tests/int/theme.int.spec.ts tests/int/maintenance.int.spec.ts
 pnpm exec eslint tests/int/write-api.int.spec.ts tests/int/maintenance.int.spec.ts
 pnpm exec tsc --noEmit --incremental false
 ```
@@ -21,7 +23,7 @@ pnpm exec tsc --noEmit --incremental false
 改动发现页或运营后台样式后，在[已初始化的隔离预览](#扩大检查范围)中运行浏览器检查。目录流程覆盖搜索焦点、图片解码和窄屏布局。运营流程按可访问名称打开表单并提交处理原因。[布局检查](../tests/e2e/layout.e2e.spec.ts)覆盖 320、375 和 1280 像素宽度。[头像流程](../tests/e2e/avatar.e2e.spec.ts)检查弹窗焦点、取消和单次提交。[运营流程](../tests/e2e/admin.e2e.spec.ts)用两个窗口验证旧约定提交失败时的提示和输入保留。
 
 ```sh
-pnpm run test:e2e tests/e2e/frontend.e2e.spec.ts tests/e2e/governance.e2e.spec.ts tests/e2e/layout.e2e.spec.ts tests/e2e/avatar.e2e.spec.ts
+pnpm run test:e2e tests/e2e/admin-kbs.e2e.spec.ts tests/e2e/frontend.e2e.spec.ts tests/e2e/governance.e2e.spec.ts tests/e2e/layout.e2e.spec.ts tests/e2e/avatar.e2e.spec.ts
 ```
 
 交易变更还需核对[收款与退款操作手册](payments.md)。在已迁移并初始化的隔离副本中运行下列检查。媒体测试会写入 D1 和 R2。交易流程使用替代渠道响应和可丢弃的读者及订单。
@@ -55,7 +57,7 @@ pnpm run test:int --exclude tests/int/creator.int.spec.ts --exclude tests/int/me
 ## 失败恢复
 
 1. 记下首个失败的命令、输入、预期、实际结果和退出码。去掉个人信息和密钥。对比改动前的结果，区分环境故障、已有失败和本次引入的错误。
-2. `/api/health/ready` 返回 503 时，核对当前副本的 D1 绑定、环境和[迁移清单](../src/migrations/index.ts)。[isReady](../src/lib/account-api.ts)只查询核心表的部分列，空库完成迁移也能返回 200。评论、子站、样例内容和 R2 要各自验证。
+2. `/api/health/ready` 返回 503 时，核对当前副本的 D1 绑定、环境和[迁移清单](../src/migrations/index.ts)。[isReady](../src/packages/health/server.ts)只查询核心表的部分列，空库完成迁移也能返回 200。评论、子站、样例内容和 R2 要各自验证。
 3. 写入超时或中断时，先用已有订单号、记录编号或子站操作键查结果。已保存就继续核对后续状态。无法判断是否写入时，暂停重复提交。迁移中断时核对实际表结构和迁移记录。保留原数据，优先在隔离副本复现。
 4. 只撤销本次引入的错误，保留其他人的改动。修复后重跑失败用例和相邻流程。检查 `git diff --check`、暂存区和未跟踪文件，清除本次临时副本。把发生变化的事实记到[交接记录](../project-context.md)，相同结果无需再写一条。
 
@@ -83,7 +85,7 @@ pnpm run test:int --exclude tests/int/creator.int.spec.ts --exclude tests/int/me
 
 复查测试能否发现错误时，按以下步骤操作。日常复查只需跑快速检查。
 
-1. 在根目录 `tmp/` 下建空的临时副本，把绝对路径记为 `copy`。按原目录结构复制 `package.json`、`tsconfig.json`、`vitest.config.mts`、`vitest.setup.ts`、`src/lib/identity.ts`、[写入路由](../src/app/api/v1/write/route.ts)和写入测试。保持原工作区不变。
+1. 在根目录 `tmp/` 下建空的临时副本，把绝对路径记为 `copy`。按原目录结构复制 `package.json`、`tsconfig.json`、`vitest.config.mts`、`vitest.setup.ts`、`src/packages/identity/addresses.ts`、[写入路由](../src/app/api/v1/write/route.ts)和写入测试。保持原工作区不变。
 2. 留在仓库根目录运行 `pnpm run test:int tests/int/write-api.int.spec.ts --root "$copy"`。确认 Vitest 显示副本目录且全部通过。
 3. 只在副本的 `createNote` 中把 `audience: data.audience` 换成 `audience: 'public'`，保留回执逻辑。再跑同一命令。只有目标用例应失败，保存值应显示期望 `members`、实际 `public`。
 4. 从原工作区重新复制路由，再跑同一命令。全部通过后清理该副本，复查原文件内容编号。
@@ -118,6 +120,10 @@ pnpm run test:int --exclude tests/int/creator.int.spec.ts --exclude tests/int/me
 | L24 | 2026-12-17 | 阅读入口 | 详情页对指定笔记和默认首篇都显示「继续阅读」。 | 由本库目录的匹配结果决定文字，同时核对链接。 | `tests/int/access.int.spec.ts`「仅指定本库目录中的笔记时显示继续阅读」 | 详情改为直接查询历史时复查。 | [前台入口复查](#2026-12-17-前台入口与筛选) |
 | L25 | 2026-12-17 | 角色入口 | 首页固定显示申请按钮，已通过审核的创作者也会收到申请邀请。 | 首页正文按角色选择工作台或申请入口。 | `tests/int/discovery.int.spec.ts`「创作者在有结果、筛选无结果和空目录时均可进入工作台」 | 角色或工作台入口调整时复查。 | [前台入口复查](#2026-12-17-前台入口与筛选) |
 | L26 | 2026-12-17 | 筛选提示 | 失效的分类链接与仅关键词无结果共用提示，搜索框为空也建议缩短关键词。 | 区分未传分类和分类不可用。 | `tests/int/discovery.int.spec.ts`「分类不可用时提示清除筛选，不建议缩短关键词」 | 分类失效后改为自动回退时复查。 | [前台入口复查](#2026-12-17-前台入口与筛选) |
+| L27 | 2026-12-18 | 目录翻页 | 新增栏目时只改了反向查询，跨栏翻页会把同一篇显示为上、下一篇。 | 两个方向共用排序键和查询，回归覆盖跨栏边界、未分栏和购买入口。 | `tests/int/access.int.spec.ts`「按栏目顺序翻页，未分栏排在末尾，目录不含正文」 | 修改目录排序或改用独立阅读序列时复查。 | [管理员编辑知识库](subsystems.md#管理员编辑知识库) |
+| L28 | 2026-12-18 | 表单标签 | 回填笔记时，包裹文本域的标签连带初始正文，浏览器测试按完整标签定位失败。 | 分开标签与文本域并用编号关联，同时验证空表单输入与回填后的标签和值。 | `tests/e2e/admin-kbs.e2e.spec.ts`「管理员在窄屏新建知识库，编辑栏目和笔记，再移入回收站并恢复」 | 更换富文本编辑控件时按新控件语义复查。 | [管理员编辑知识库](subsystems.md#管理员编辑知识库) |
+| L29 | 2026-12-18 | 回收站 | 列表沿用旧版固定为零的归档计数，只按生效版本和限制判断公开状态，导致删除后仍计作公开。 | 行状态、筛选和统计共用归档判断。测试对比删除前、删除后及恢复后的列表。 | `tests/int/admin-kbs.int.spec.ts`「回收站计数和公开筛选随删除与恢复同步变化」 | 归档状态或列表统计规则改变时复查。 | [知识库管理](api.md#知识库管理) |
+| L30 | 2026-12-18 | 登录回跳 | 管理页新增知识库详情和新建路由，登录目标清单遗漏两者，认证后返回书架。 | 对新建、正整数编号和选项卡保留站内回跳。拒绝零、额外路径和外站。 | `tests/int/identity.int.spec.ts`「retains the purchase or reading target and falls back for other destinations」 | 管理页路径或回跳策略改变时复查。 | [登录目标](../src/packages/identity/addresses.ts) |
 
 L19、L20 随一次性预生产导入工具退役。远程开发代理曾挂起，文件导入进度也曾干扰 JSON 解析。保留[原始记录](#2026-12-17-预生产账户)。重建环境按[恢复流程](operations.md#恢复到空资源)核对。若再引入导入工具，复测批内空库检查、失败回滚和写入后的独立查询。
 
@@ -132,6 +138,25 @@ L19、L20 随一次性预生产导入工具退役。远程开发代理曾挂起�
 5. 按[验收与恢复](#验收与恢复)在[维护记录](#维护记录)写下改动、命令、实际受测内容和未覆盖项。重复处理同一事件时，台账和记录保持原内容。
 
 ## 维护记录
+
+### 2026-12-18 深模块迁移
+
+- Ubuntu 最终 `ci` 通过。410 个模块、1,300 条依赖无违规，类型检查通过，31 个测试文件共 415 项通过，生产构建完成，135 次 HTTP 检查和 29 项 Chromium 测试通过。初始迁移保留 4 条未使用参数警告。
+- 独立离线 `worker` 通过权限、媒体、知识库写入、阅读授权及撤销、重启检查。Wrangler 记录 `workers.cloudflare.com` 的 `EAI_AGAIN`。未连接生产服务，未执行真实交易或发布。
+- 见[逐组实施记录](deep-modules.md#实施记录)。语法树迁移处理 545 个模块引用。保留路由入口，独立扫描确认应用和 HTTP 不再导入存储，包不反向引用应用。
+- `pnpm lint:boundaries` 在正常样例通过。临时向包内测试添加 `import '../lib/impl'`，检查以 `tests-through-entrypoints` 退出 1，恢复后通过。隔离夹具覆盖全部七条规则，包括仅类型导入和反向依赖。
+- 迁移过程中固定请求编号对照 134 条 Hono 路由清单、63 个匿名请求和 8 个回跳样例。路由、状态和响应相同，两条管理页回跳变化见 L30。差分样例只覆盖匿名请求。交易、身份、审核和并发发布由业务测试验证。
+- 读者订单页与 v2 共用退款投影，旧接口仍独立于退款流水表。游客查单显式选取回执字段。管理员删除使用确认弹窗，取消后保留原因。创作者新建即发布时，笔记和审计在同一 D1 批次写入。
+
+### 2026-12-18 管理员编辑知识库
+
+基于 `9aa5e09`，在 [知识库管理](subsystems.md#管理员编辑知识库)增加设置、栏目、笔记和回收站。复用既有集合查询，新增 16 个 [Hono 方法和路径组合](api.md#知识库管理)。D1 迁移 `20261218_060000_kb_sections` 只在隔离环境执行，未发布。
+
+Ubuntu `bash scripts/wf-ubuntu.sh ci` 快照 `c8ea96f63d07b30a6045c65f1da4952bbb9c73d1b1c1c50b20dc6ae996a4b6d9`，目录 `/home/wf-ubuntu/openknowbase-20261214/run.8hPnNUDn`。修正跨栏翻页和回填正文标签后，410 项集成测试、生产构建、135 项 HTTP 检查和 29 条 Chromium 流程通过，退出 0。覆盖 320 像素宽度下建库、分栏、保存草稿、编辑发布、删除和恢复。初始迁移保留四条未使用参数警告，构建有打包警告。
+
+Ubuntu `bash scripts/wf-ubuntu.sh worker` 快照 `fdf0fb1781b3fd2efb558b46f42881f03ca29bbfbc286a7f031db8aadb5b44ea`，目录 `/home/wf-ubuntu/openknowbase-20261214/run.bDemJNyD`。本地 Worker 和临时 D1 验证读者无权建库、管理员建库、添加栏目和私有草稿、审计对象、授权与撤权、媒体和重启，退出 0。此快照早于文本域标签修正。构建有警告，离线 Wrangler 读取 `Request.cf` 时出现 `EAI_AGAIN`，使用默认值。
+
+两次快照后在本机复现并修复回收站计数和公开状态错误。新增回归用例先失败，修复后 `pnpm run test:int tests/int/admin-kbs.int.spec.ts tests/int/admin-api.int.spec.ts` 的 14 项测试通过。补齐测试响应类型后，定向 ESLint、TypeScript 和[本机扩展检查](#扩大检查范围)的 402 项测试通过。扩展检查排除创作和媒体两组，这两组已在 Ubuntu 隔离 CI 执行。
 
 ### 2026-12-18 Hono 全站接口
 
@@ -264,7 +289,7 @@ Ubuntu [Worker 验收](../scripts/wf-worker.sh)快照 `03c1c65a2becc0594ba31c1f0
 
 在 `main` 的 `feab339` 和未提交改动上维护文档。现场记录显示迁移输出 `Done.` 后，初始化因缺少 `PAYLOAD_SECRET` 退出 1。已将[首次运行](../README.md#本地运行)改成迁移和初始化成功后才启动，并补充[恢复步骤](#初始化失败)。
 
-- 在 macOS、Node.js 26.14.0 的临时副本中，用已有依赖执行 [package.json](../package.json) 的 `migrate` 和 `seed` 脚本。迁移成功后，分别取消本地模式、去掉密钥、设置过短的样例密码。三次初始化均退出 1，数据库里仍有 0 个账号、0 个知识库。[就绪检查](../src/lib/account-api.ts)中的查询此时已能执行。
+- 在 macOS、Node.js 26.14.0 的临时副本中，用已有依赖执行 [package.json](../package.json) 的 `migrate` 和 `seed` 脚本。迁移成功后，分别取消本地模式、去掉密钥、设置过短的样例密码。三次初始化均退出 1，数据库里仍有 0 个账号、0 个知识库。[就绪检查](../src/packages/health/server.ts)中的查询此时已能执行。
 - 按首次运行说明导出变量后，初始化和重复初始化均退出 0。两次查询临时库，均有 6 个账号和 8 个知识库。第二次识别到已有媒体探针。另用模拟命令确认迁移或初始化失败时不会执行 `pnpm dev`。原工作区的数据库没有参与复查。
 - 对照调用方补全[目录规则](subsystems.md#发现与阅读)。复查命令为 `pnpm run test:int tests/int/access.int.spec.ts tests/int/discovery.int.spec.ts tests/int/write-api.int.spec.ts tests/int/loginAttempts.int.spec.ts`。修改前后均通过 49 项。目录测试模拟了 `listBases` 和匿名身份。创作者页面、站点地图和不同读者的卡片只核对了源码，未启动网站或运行浏览器测试。
 

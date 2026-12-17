@@ -2,10 +2,7 @@
 
 import { useEffect, useRef } from 'react'
 
-type Event =
-  | { eventName: 'discovery_impression' | 'discovery_no_results'; resultCount: number }
-  | { eventName: 'discovery_click'; knowledgeBaseId: string }
-  | { eventName: 'discovery_search_submit' }
+import type { Event } from '@/packages/discovery/contract'
 
 function newJourney() {
   if (typeof crypto.randomUUID === 'function') return crypto.randomUUID()

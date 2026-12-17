@@ -1,4 +1,4 @@
-import { noteDraft, ownedBase, ownedNote, productDraft } from '@/lib/creator'
+import { noteDraft, ownedBase, ownedNote, productDraft } from '@/packages/publishing/author'
 import { cn } from '@/lib/cn'
 import { CreatorForm } from '../../CreatorForm'
 import { Back, missing, pageID } from '../../ui'

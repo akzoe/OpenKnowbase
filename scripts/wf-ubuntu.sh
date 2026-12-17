@@ -41,6 +41,10 @@ archive=$(mktemp "$source_tmp/okb-source.XXXXXXXX")
 trap '[[ $archive == "$source_tmp"/okb-source.???????? ]] && rm -f -- "$archive"' EXIT
 git ls-files -z --cached --others --exclude-standard | while IFS= read -r -d '' file; do
   [[ -f "$file" && ! -L "$file" ]] || continue
+  if [[ $file == .dependency-cruiser.cjs ]]; then
+    printf './%s\0' "$file"
+    continue
+  fi
   case "/$file" in
     */.*|*/node_modules/*|*/test-results/*|*/coverage/*|*.env|*.env.*|*.pem|*.key|*.p12|*.pfx|*.tsbuildinfo|*/credentials*|*/secrets*) continue ;;
   esac
