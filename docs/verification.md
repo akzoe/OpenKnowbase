@@ -111,6 +111,7 @@ pnpm run test:int --exclude tests/int/creator.int.spec.ts --exclude tests/int/me
 | L16 | 2026-12-17 | 窄屏排版 | 320 像素时，后台等宽导航使“售后与举报”末字独占一行。只检查整页宽度和导航高度会漏报。 | 按标签长度分配空间，逐项检查文字行数和导航总行数。 | `tests/e2e/layout.e2e.spec.ts`「管理后台七个入口在手机和桌面都能完整显示」 | 更改导航名称、数量或断点时复查。 | [窄屏截图复查](#2026-12-17-全站界面整备) |
 | L17 | 2026-12-17 | 发现计数 | 301 个匹配项在第 50 页误称“共 300 个”。分页上限隐藏了加载入口。 | 单独判断是否还有未展示的结果。 | `tests/int/discovery.int.spec.ts`「counts displayed cards for $size bases with $query」 | 更改分页或结果统计时复查。 | [目录和订单修正](#2026-12-17-目录和订单修正) |
 | L18 | 2026-12-17 | 订单配色 | 订单主按钮使用全站强调色，和进度条当前步骤同色。 | 订单操作复用默认按钮，检查颜色和类名。 | `tests/int/payment-pages.int.spec.ts`「keeps payment as the main action while the order is pending」 | 更改按钮或订单进度条时复查。 | [目录和订单修正](#2026-12-17-目录和订单修正) |
+| L19 | 2026-12-17 | 预生产初始化 | 远程绑定代理在只读预检时长时间停在建立连接。 | 空库初始化用有超时的 Wrangler D1 文件导入，批内复查空库。 | `tests/int/staging-init.int.spec.ts`「refuses a database populated after the initial read」 | 更换导入方式时复查并发和回滚。 | [空库初始化](operations.md#初始化空白预生产站) |
 
 ## 复盘与更新
 

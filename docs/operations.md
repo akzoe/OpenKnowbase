@@ -66,7 +66,7 @@ node scripts/ops-release.mjs ready "$stage_url"
 node scripts/staging-init.mjs "$stage" initialize-empty-staging
 ```
 
-[初始化脚本](../scripts/staging-init.mjs)核对 Wrangler 配置、数据库名称和 UUID。它先独占创建本机文件 `~/Library/Application Support/OpenKnowbase/staging/accounts.json`（0600），再用一个 D1 批次写入管理员、创作者、两名读者、测试分成 80%、一个在售测试知识库和两篇笔记。首条写入再次核对空库。任何语句失败都回滚。脚本不会覆盖已有账户文件。若中断，先查 `staging.initialize` 审计和四个角色的记录，再核对本机文件，勿盲目重试或删除文件。
+[初始化脚本](../scripts/staging-init.mjs)核对 Wrangler 配置、数据库名称和 UUID。它先独占创建本机文件 `~/Library/Application Support/OpenKnowbase/staging/accounts.json`（0600），再用 Wrangler 的 `d1 execute --remote --file` 一次导入。文件只含测试资料及密码散列，权限 0600，用后从 `tmp/` 删除。导入会短暂占用数据库。写入内容包括管理员、创作者、两名读者、测试分成 80%、一个在售测试知识库和两篇笔记。首条写入再次核对空库。任何语句失败都回滚。脚本不会覆盖已有账户文件。若中断，先查 `staging.initialize` 审计和四个角色的记录，再核对本机文件，勿盲目重试或删除文件。
 
 这些合成账户使用独立随机密码和不可收信的示例地址。仅在受信任的本机查看文件。不要上传、复制到仓库或发送给外部服务。更换 Payload 版本时核对 100000 次密码哈希格式。逐一验证登录和退出，管理员能查看订单，创作者能读取会员正文，两名未购读者只能试读。测试数据不代表完成注册、审核、签约或支付。真实邮件和购买另按[服务清单](staging-services.md)及[现场验收](pilot-acceptance.md)执行。
 
