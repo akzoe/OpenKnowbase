@@ -11,6 +11,7 @@ import {
   requestRefund, reviewRefund, startCheckout, syncBuyerPayment,
 } from '@/lib/transactions'
 import { migrations } from '@/migrations'
+import { businessReport, businessSql } from '../../scripts/ops-release.mjs'
 
 let db: DatabaseSync
 let buyer: number
@@ -176,6 +177,25 @@ describe('pilot order recovery', () => {
     await createOrder(input)
     await expect(startCheckout(reference)).rejects.toThrow('原单待人工核对')
     expect(airwallex.createSession).not.toHaveBeenCalled()
+  })
+
+  it('distinguishes a scheduled checkout from a stalled or untracked payment', async () => {
+    await checkout()
+    const report = () => businessReport([{ success: true, results: db.prepare(businessSql).all() }])
+    db.exec("UPDATE payment_ledger SET started_at=datetime('now','-31 minutes')")
+    expect.soft(report().ok).toBe(true)
+    expect.soft(await adminQueue()).toEqual([])
+
+    db.exec("UPDATE payment_ledger SET started_at=datetime('now','-20 minutes'),retry_at=0")
+    expect(report().counts.stalled_retry).toBe(1)
+    expect.soft(await adminQueue()).toMatchObject([{ reference }])
+
+    db.exec("UPDATE payment_ledger SET started_at=datetime('now','-31 minutes'),retry_at=NULL")
+    expect(report().counts.overdue).toBe(1)
+    expect(await adminQueue()).toMatchObject([{ reference }])
+    db.exec('UPDATE payment_ledger SET session_id=NULL,retry_at=(unixepoch()+300)*1000')
+    expect(report().counts.overdue).toBe(1)
+    expect(await adminQueue()).toMatchObject([{ reference }])
   })
 
   it('keeps an asynchronous failure visible until a final channel result is known', async () => {

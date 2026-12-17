@@ -58,17 +58,9 @@ node scripts/ops-release.mjs ready "$stage_url"
 
 上面的随机值只供本地构建和迁移进程使用。`pnpm migrate` 准备副本的本地构建库。第一次远程迁移后还要通过获准的账号管理流程准备测试管理员、创作者、读者和可售内容。空库也能就绪。禁止复制生产数据或把 `pnpm seed` 指向远端。没有测试账号、商户或可用回调时停止准入。按[收款与退款手册](payments.md)完成试读、购买、签名回调、换设备阅读、退款和撤权，另测上传并读回头像。保留脱敏回执和预生产版本号。
 
-### 初始化空白预生产站
+### 预生产测试账户
 
-只在已核对独立资源、完成迁移且没有业务数据的预生产库执行一次。沿用上文的环境和受检副本，从原仓库根目录运行。
-
-```bash
-node scripts/staging-init.mjs "$stage" initialize-empty-staging
-```
-
-[初始化脚本](../scripts/staging-init.mjs)核对 Wrangler 配置、数据库名称和 UUID。它先独占创建本机文件 `~/Library/Application Support/OpenKnowbase/staging/accounts.json`（0600），再用 Wrangler 的 `d1 execute --remote --file` 一次导入。文件只含测试资料及密码散列，权限 0600，用后从 `tmp/` 删除。导入会短暂占用数据库。写入内容包括管理员、创作者、两名读者、测试分成 80%、一个在售测试知识库和两篇笔记。首条写入再次核对空库。任何语句失败都回滚。脚本不会覆盖已有账户文件。若中断，先查 `staging.initialize` 审计和四个角色的记录，再核对本机文件，勿盲目重试或删除文件。
-
-这些合成账户使用独立随机密码和不可收信的示例地址。仅在受信任的本机查看文件。不要上传、复制到仓库或发送给外部服务。更换 Payload 版本时核对 100000 次密码哈希格式。逐一验证登录和退出，管理员能查看订单，创作者能读取会员正文，两名未购读者只能试读。测试数据不代表完成注册、审核、签约或支付。真实邮件和购买另按[服务清单](staging-services.md)及[现场验收](pilot-acceptance.md)执行。
+已有管理员、创作者、两名读者和一本含公开及会员笔记的测试知识库。不要再次导入。仅在受信任的本机查看 `~/Library/Application Support/OpenKnowbase/staging/accounts.json`（0600）。示例邮箱不能收信。用管理员查订单，创作者读会员正文，两名未购读者查锁定状态。邮件注册和交易另按[现场验收](pilot-acceptance.md)执行。
 
 ## 就绪与业务告警
 
@@ -90,9 +82,9 @@ pnpm exec wrangler d1 execute D1 --remote --config wrangler.jsonc --command "$sq
 | --- | --- |
 | 就绪失败或 `grant_mismatch` 大于 0 | 立即暂停发布。检查迁移、订单、买家、知识库和撤权。确认风险后由值班人按授权暂停受影响的购买或阅读入口。 |
 | `revenue_mismatch` 大于 0 | 暂停对应结算。检查 Airwallex 和历史 Stripe 订单快照和收退款两侧分成记录。历史订单先核对[原协议](earnings.md)。 |
-| `payment_issue` 或 `overdue` 大于 0 | 查 `/admin/orders` 和原渠道记录。后者表示开始支付或批准退款后超过 30 分钟仍待处理。不要重复付款或退款。 |
-| `stalled_retry` 大于 0 | 有补偿任务过期超过 10 分钟。核对调度器和 `/api/internal/payments/reconcile` 的执行结果。该 POST 会写数据，不作健康探针。 |
-| `unreviewed` 大于 0 | 到 `/admin/reconciliation` 核对未复核的差异。另查最近一次对账是否完成，未运行对账也会得到零差异。 |
+| `payment_issue` 或 `overdue` 大于 0 | 查 `/admin/orders` 和原渠道记录。后者表示结账超过 30 分钟仍缺会话号或补偿计划，或批准退款超过 30 分钟仍在处理。不要重复付款或退款。 |
+| `stalled_retry` 大于 0 | 补偿逾期超过 10 分钟。待付款项同时进入后台核对队列。核对调度器和 `/api/internal/payments/reconcile` 的执行结果。该 POST 会写数据，不作健康探针。 |
+| `unreviewed` 大于 0 | 到 `/admin/reconciliation` 核对未复核的差异。每天另按[对账步骤](reconciliation.md#开始前)确认目标环境和结算日有成功批次。没有批次或读取失败都记为未核对，即使差异数为零。 |
 | Worker 日志出现 `payment.storage_unavailable`、`payment.notification_failed`、`payment.reconciliation_unavailable` | 立即核对存储、签名通知或补偿执行情况。按 `transaction.failed` 的操作类型观察失败数量。检查 Worker 异常、5xx、D1 错误和 R2 失败率。 |
 
 日志只保留环境、版本、时间、操作和汇总数。避免收集请求正文、邮箱、手机号、验证码、登录凭据和支付回执全文。预生产配置开启 Workers Observability。生产需另行确认采集、告警接收人和断流报警，做一次获准的告警送达测试。

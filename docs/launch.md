@@ -10,7 +10,15 @@
 | 待核实 | 邮件、Google、Apple、Airwallex | 按下表逐项验证。云资源查询不能证明第三方账户、权限和实际送达。 |
 | 待核实 | 常在线的定时器、值班邮箱、独立告警服务 | 先找现有任务主机，检查故障与停跑告警。本站未启用外部调度。 |
 
-用[预生产配置清单](staging-services.md)生成回调地址，按当前 Worker 版本核对缺项。测试资料见[空库初始化](operations.md#初始化空白预生产站)。
+先用[已有测试账户](operations.md#预生产测试账户)验证 Airwallex Demo 付款、授权、退款和冲销。可同时验证邮箱注册和找回，再由新读者复测完整流程。Google 和 Apple 分别验收，不阻塞邮箱测试。
+
+回调地址用本环境的 `OKB_SITE_URL` 加下表路径。核对预生产当前承接流量的版本后，只列出绑定名。不要保存或展示原始版本 JSON。名称齐全后仍要实测。
+
+```bash
+set -o pipefail
+pnpm exec wrangler versions view "${STAGING_VERSION:?}" --name openknowbase-staging --json |
+  node -e 'const {resources} = JSON.parse(require("node:fs").readFileSync(0)); for (const b of resources.bindings) console.log(b.name)'
+```
 
 ## 每个环境分别配置
 
@@ -42,5 +50,5 @@ exit "$result"
 ```
 
 3. 退出 0 表示本轮无须转人工，仍可能有等候中的订单。1 表示需要人工核查，2 表示任务失败。非零或未收到心跳都要提醒值班人。打开 `/admin/orders` 查异常。连续满批、超时或退款失败时按[异常处理](payments.md#异常处理)检查原单。
-4. 独立的可用性监控每分钟读取 `/api/health/ready`，要求 HTTP 200 和 `status=ready`。业务差异用[现有只读检查](operations.md#就绪与业务告警)，另配独立心跳。人工每天检查渠道批次和未处理差异。心跳正常不代表钱已到账。
+4. 独立的可用性监控每分钟读取 `/api/health/ready`，要求 HTTP 200 和 `status=ready`。业务差异用[现有只读检查](operations.md#就绪与业务告警)，另配独立心跳。每天按目标环境和结算日核实成功批次，再处理差异。未运行或读取失败时无法确认账单。
 5. 在预生产跑一次成功、一次失败、一次停跑和恢复。记录收到告警和恢复通知的时间。未做送达演练前，按未启用处理。

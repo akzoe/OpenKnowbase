@@ -27,7 +27,6 @@ pnpm run test:e2e tests/e2e/frontend.e2e.spec.ts tests/e2e/governance.e2e.spec.t
 ```sh
 pnpm run test:int tests/int/commerce.int.spec.ts tests/int/airwallex.int.spec.ts tests/int/payment-pages.int.spec.ts tests/int/admin.int.spec.ts tests/int/account.int.spec.ts
 pnpm run test:int tests/int/social.int.spec.ts tests/int/legal.int.spec.ts tests/int/discovery.int.spec.ts
-pnpm run test:int tests/int/staging-init.int.spec.ts tests/int/staging-services.int.spec.ts
 OKB_LOCAL=1 pnpm run test:int tests/int/media.int.spec.ts -t 'shares local D1 and R2'
 pnpm run test:int tests/int/pilot-acceptance.int.spec.ts tests/int/earnings.int.spec.ts tests/int/operations.int.spec.ts tests/int/phone.int.spec.ts tests/int/reconciliation.int.spec.ts tests/int/support.int.spec.ts
 pnpm run test:e2e tests/e2e/buyer-journey.e2e.spec.ts tests/e2e/commerce.e2e.spec.ts tests/e2e/phone.e2e.spec.ts tests/e2e/admin.e2e.spec.ts
@@ -111,8 +110,9 @@ pnpm run test:int --exclude tests/int/creator.int.spec.ts --exclude tests/int/me
 | L16 | 2026-12-17 | 窄屏排版 | 320 像素时，后台等宽导航使“售后与举报”末字独占一行。只检查整页宽度和导航高度会漏报。 | 按标签长度分配空间，逐项检查文字行数和导航总行数。 | `tests/e2e/layout.e2e.spec.ts`「管理后台七个入口在手机和桌面都能完整显示」 | 更改导航名称、数量或断点时复查。 | [窄屏截图复查](#2026-12-17-全站界面整备) |
 | L17 | 2026-12-17 | 发现计数 | 301 个匹配项在第 50 页误称“共 300 个”。分页上限隐藏了加载入口。 | 单独判断是否还有未展示的结果。 | `tests/int/discovery.int.spec.ts`「counts displayed cards for $size bases with $query」 | 更改分页或结果统计时复查。 | [目录和订单修正](#2026-12-17-目录和订单修正) |
 | L18 | 2026-12-17 | 订单配色 | 订单主按钮使用全站强调色，和进度条当前步骤同色。 | 订单操作复用默认按钮，检查颜色和类名。 | `tests/int/payment-pages.int.spec.ts`「keeps payment as the main action while the order is pending」 | 更改按钮或订单进度条时复查。 | [目录和订单修正](#2026-12-17-目录和订单修正) |
-| L19 | 2026-12-17 | 预生产初始化 | 远程绑定代理在只读预检时长时间停在建立连接。 | 空库初始化用有超时的 Wrangler D1 文件导入，批内复查空库。 | `tests/int/staging-init.int.spec.ts`「refuses a database populated after the initial read」 | 更换导入方式时复查并发和回滚。 | [空库初始化](operations.md#初始化空白预生产站) |
-| L20 | 2026-12-17 | D1 回执 | Wrangler 4.116.0 用文件导入时，即使传入 `--json` 仍先打印上传进度。整段解析导致成功被误报。 | 命令成功后独立查询唯一初始化审计，不重发导入。 | `tests/int/staging-init.int.spec.ts`「checks the staging receipt instead of parsing Wrangler upload progress」 | 升级 Wrangler 或修改导入时复查。 | [空库初始化](operations.md#初始化空白预生产站) |
+| L21 | 2026-12-17 | 支付误报 | 单看开始时间会误报仍在正常核对的支付，也会漏掉不足 30 分钟但补偿已停的订单。 | 对照会话号和补偿计划，停滞的待付单进后台。 | `tests/int/pilot-acceptance.int.spec.ts`「distinguishes a scheduled checkout from a stalled or untracked payment」 | 调整核对队列或补偿时复查。 | [交易队列](#2026-12-17-交易队列) |
+
+L19、L20 随一次性预生产导入工具退役。远程开发代理曾挂起，文件导入进度也曾干扰 JSON 解析。保留[原始记录](#2026-12-17-预生产账户)。重建环境按[恢复流程](operations.md#恢复到空资源)核对。若再引入导入工具，复测批内空库检查、失败回滚和写入后的独立查询。
 
 ## 复盘与更新
 
@@ -125,6 +125,10 @@ pnpm run test:int --exclude tests/int/creator.int.spec.ts --exclude tests/int/me
 5. 按[验收与恢复](#验收与恢复)在[维护记录](#维护记录)写下改动、命令、实际受测内容和未覆盖项。重复处理同一事件时，台账和记录保持原内容。
 
 ## 维护记录
+
+### 2026-12-17 交易队列
+
+用已迁移的内存库创建一次结账。原逻辑对有会话和有效补偿计划的 31 分钟待付单同时发出告警并加入队列，却漏掉了 20 分钟待付且补偿已停的后台记录。修正后，核对正常的订单不再误报，补偿逾期的订单进入队列。缺少会话或计划的超时订单仍会告警。未改动资金、授权或补偿写入。
 
 ### 2026-12-17 预生产账户
 

@@ -62,7 +62,8 @@ export async function adminQueue() {
       WHEN 'failed' THEN '退款失败，需人工处理' ELSE '付款结果待核对' END) AS issue
     FROM payment_ledger l JOIN orders o ON o.reference=l.reference
     WHERE l.issue IS NOT NULL OR l.refund_status IN ('requested','processing','failed')
-      OR (o.status='pending' AND l.started_at IS NOT NULL AND julianday(l.started_at)<julianday('now','-30 minutes'))
+      OR (o.status='pending' AND (l.retry_at < (unixepoch()-600)*1000
+        OR ((l.session_id IS NULL OR l.retry_at IS NULL) AND julianday(l.started_at)<julianday('now','-30 minutes'))))
     ORDER BY l.updated_at`).all<{ reference: string; issue: string; at: string }>()
   return rows.results
 }

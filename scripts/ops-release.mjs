@@ -19,7 +19,8 @@ export const businessSql = `SELECT
         (r.gross IS NOT -o.amount OR r.creator_amount IS NOT -s.creator_amount)))) AS revenue_mismatch,
   (SELECT count(*) FROM payment_ledger WHERE issue IS NOT NULL OR refund_status='failed') AS payment_issue,
   (SELECT count(*) FROM orders o JOIN payment_ledger l ON o.reference=l.reference
-    WHERE (o.status='pending' AND julianday(l.started_at)<julianday('now','-30 minutes'))
+    WHERE (o.status='pending' AND (l.session_id IS NULL OR l.retry_at IS NULL)
+      AND julianday(l.started_at)<julianday('now','-30 minutes'))
       OR (l.refund_status='processing' AND julianday(l.reviewed_at)<julianday('now','-30 minutes'))) AS overdue,
   (SELECT count(*) FROM payment_ledger WHERE retry_at < (unixepoch()-600)*1000) AS stalled_retry,
   (SELECT count(*) FROM reconciliation_items i LEFT JOIN reconciliation_reviews r ON i.id=r.item_id

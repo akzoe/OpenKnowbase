@@ -62,7 +62,7 @@
 - `confirmSandboxOrder` 复核购买时的条款和价格，在 D1 同批记录审计、发放授权并将订单从 `pending` 改为 `paid`。续购接在已有有效期后。取消和付款只允许一个成功。结果不明时先查原单。
 - [真实支付](../src/lib/transactions.ts)只接受已登录买家。结账前检查商品、价格和购买确认记录。支付返回页、[签名通知](../src/app/api/payments/airwallex/webhook/route.ts)和管理员对账都向渠道查原单。核对订单、金额、币种和支付流水后，按已接受的订单快照发放授权。已建单后停售不取消已收款订单。内容限制和账户状态仍由阅读端检查。续购与模拟支付共用同一套授权写入。
 - [继续支付](../src/app/(frontend)/api/knowledge-base-products/orders/payment-intent/route.ts)使用同源 POST，JSON 只传 `orderNumber`。用 `GET /api/payments/status?orderNumber=…` 查询本人订单。查询只同步原单。服务端不会因返回链接或浏览器声称成功而授权。
-- 读者从[我的订单](../src/app/(frontend)/account/orders/page.tsx)申请全额退款。管理员在[订单管理](../src/app/(frontend)/admin/orders/page.tsx)核对申请编号并审核。拒绝后可重新申请。批准后进入处理中，等待渠道确认。[交易迁移](../src/migrations/20261216_160000_transactions.ts)用触发器在同一事务中写入退款结果、审计和撤权。[交易明细](../src/lib/transaction-history.ts)合并审计与渠道事件。未完成的退款、异常和已开始结账超过 30 分钟的待付单进入核对队列。
+- 读者从[我的订单](../src/app/(frontend)/account/orders/page.tsx)申请全额退款。管理员在[订单管理](../src/app/(frontend)/admin/orders/page.tsx)核对申请编号并审核。拒绝后可重新申请。批准后进入处理中，等待渠道确认。[交易迁移](../src/migrations/20261216_160000_transactions.ts)用触发器在同一事务中写入退款结果、审计和撤权。[交易明细](../src/lib/transaction-history.ts)合并审计与渠道事件。未完成的退款、明确异常、补偿停滞或缺少跟踪信息的超时待付单进入[核对队列](operations.md#就绪与业务告警)。
 - 仅未申请过退款的本地模拟订单允许管理员直接调用 `refundOrder`，要求填写原因。退款只撤销本单授权，写入审计并改为 `refunded`。重复退款失败。读者的 [activeGrant](../src/lib/catalog.ts) 同时核对付款、账户和授权，起点包含，终点不包含。
 - [访客订单凭证](../src/lib/order-proof.ts)只关联单笔订单。手机号用于筛选当前浏览器已经持有的订单。访客凭证不会变成账户登录状态。
 
