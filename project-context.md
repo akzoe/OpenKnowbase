@@ -18,7 +18,7 @@
 
 2026-12-18 业务模块现位于 [src/packages](src/packages/README.md)。[扫描与实施记录](docs/deep-modules.md)列出各组入口与验证范围。 `pnpm typecheck` 已包含依赖检查，详见[验收记录](docs/verification.md#2026-12-18-深模块迁移)。
 
-2026-12-18 本地增加[管理员知识库管理](docs/subsystems.md#管理员编辑知识库)及 [Hono 接口](docs/api.md#知识库管理)。上线前须应用 D1 迁移 `20261218_060000_kb_sections`，原笔记默认未分栏。见[隔离验收记录](docs/verification.md#2026-12-18-管理员编辑知识库)。未发布。
+2026-12-18 生产站已发布 `b81c057`，包含[管理员知识库管理](docs/subsystems.md#管理员编辑知识库)、[Hono 接口](docs/api.md#知识库管理)和深模块迁移。D1 已应用 `20261218_060000_kb_sections`。见[生产复查](docs/verification.md#2026-12-18-知识库管理生产发布)。
 
 2026-12-18 生产站已发布 `a10a461`，包含[Hono 全站接口](docs/api.md)和密码可见性图标。通过 `GET /api/v2` 获取路径。原接口继续可用，见[隔离验收和生产复查](docs/verification.md#2026-12-18-hono-全站接口)。
 
