@@ -2,6 +2,7 @@ import type { MetadataRoute } from 'next'
 import { listBases } from '@/lib/catalog'
 import { cms } from '@/lib/cms'
 import { siteOrigin } from '@/lib/site-origin'
+import { legalSections } from './(frontend)/legal/sections'
 
 // Recheck visibility on each request, including after a withdrawal or restriction.
 export const dynamic = 'force-dynamic'
@@ -12,10 +13,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const pages: MetadataRoute.Sitemap = [
     '/',
-    '/legal/terms',
-    '/legal/privacy',
-    '/legal/creator',
-    '/legal/payment',
+    ...legalSections.map(({ id }) => `/legal/${id}`),
   ].map((path) => ({ url: `${origin}${path}` }))
 
   const bases = await listBases()

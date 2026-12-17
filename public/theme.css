@@ -1,0 +1,83 @@
+@font-face {
+  font-family: Inter;
+  src: url('./fonts/inter-latin-wght-normal.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light;
+  --background-primary: #fefdfb;
+  --base-default: #fff;
+  --background-secondary: #faf8f5;
+  --foreground-primary: #121715;
+  --foreground-invert: #faf8f5;
+  --foreground-secondary: #485450;
+  --foreground-tertiary: #717d79;
+  --border-line: #f1f0ee;
+  --border-tertiary: #00000014;
+  --border-control: #717d79;
+  --brand-base: #0c8c5e;
+  --brand-ink: #086946;
+  --brand-8: #0c8c5e14;
+  --brand-20: #0c8c5e33;
+  --danger: #aa3029;
+  --danger-tint: #db342715;
+  --danger-ring: #db342747;
+  --warning: #795009;
+  --warning-tint: #b37b0d18;
+  --overlay: #0a0b0f80;
+  --shadow-button: 0 1px 2px #0a0b0f0a, 0 2px 4px #0a0b0f08;
+  --shadow-drop: 0 2px 6px #0a0b0f08, 0 8px 24px #0a0b0f0a, 0 16px 48px #0a0b0f06;
+  --control-radius: 4px;
+  --card-radius: 6px;
+  --radius-full: 9999px;
+  --grid-max-width: 1088px;
+  --grid-margin: 16px;
+  --grid-gap: 16px;
+  --grid-columns: 4;
+  --section-inset: 24px;
+  --section-space: 40px;
+  --font-sans: Inter, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif;
+  --serif: 'ABC Arizona Flare', 'Songti SC', 'Noto Serif CJK SC', 'Source Han Serif SC', SimSun, Georgia, serif;
+  --mono: 'Paper Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+  --ease-out-soft: cubic-bezier(.22, 1, .36, 1);
+  --okb-layer-menu: 5;
+  --okb-layer-header: 10;
+  --okb-layer-modal: 20;
+}
+
+@supports (color: light-dark(white, black)) {
+  :root {
+    color-scheme: light dark;
+    --background-primary: light-dark(#fefdfb, #0a0b0f);
+    --base-default: light-dark(#fff, #111216);
+    --background-secondary: light-dark(#faf8f5, #111216);
+    --foreground-primary: light-dark(#121715, #faf8f5);
+    --foreground-invert: light-dark(#faf8f5, #121715);
+    --foreground-secondary: light-dark(#485450, #d9d7d4);
+    --foreground-tertiary: light-dark(#717d79, #cfcdca);
+    --border-line: light-dark(#f1f0ee, #1e1f21);
+    --border-tertiary: light-dark(#00000014, #ffffff1a);
+    --border-control: light-dark(#717d79, #ffffff59);
+    --brand-base: light-dark(#0c8c5e, #18e299);
+    --brand-ink: light-dark(#086946, #18e299);
+    --brand-8: light-dark(#0c8c5e14, #18e29914);
+    --brand-20: light-dark(#0c8c5e33, #18e29933);
+    --danger: light-dark(#aa3029, #ff948c);
+    --warning: light-dark(#795009, #ffcd77);
+  }
+}
+
+@media (min-width: 768px) {
+  :root { --grid-columns: 12; }
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --grid-columns: 24;
+    --grid-margin: 32px;
+    --section-inset: 46px;
+    --section-space: 64px;
+  }
+}

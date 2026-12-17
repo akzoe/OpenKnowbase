@@ -18,6 +18,17 @@ const sections = {
 }
 
 type Section = keyof typeof sections
+
+const sectionIcons: Record<Section, string> = {
+  orders: 'M4 2h12v16l-3-2-3 2-3-2-3 2z M7 6h6M7 10h4',
+  'content-review': 'M15 3H4v14h12v-6 M8 8l3 3 7-8',
+  users: 'M13 6a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0 M3 17a6.5 5 0 0 1 13 0',
+  support: 'M4 14H2v-4a8 8 0 0 1 16 0v4h-3V9h3 M2 9h3v5H4 M16 14q0 4-6 4',
+  reconciliation: 'M2 6h15l-4-4 M18 14H3l4 4',
+  finance: 'M3 3v14h15 M7 13V9m4 4V4m4 9V7',
+  kbs: 'M2 4q4-2 8 1 4-3 8-1v12q-4-2-8 1-4-3-8-1z M10 5v12',
+}
+
 export type PageProps = { searchParams: Promise<Record<string, string | string[] | undefined>> }
 
 export async function adminList(
@@ -72,6 +83,10 @@ export function AdminNav({ section }: { section: Section }) {
       <span className="eyebrow">管理后台</span>
       {Object.entries(sections).map(([name, title]) => (
         <Link key={name} href={`/admin/${name}`} aria-current={name === section ? 'page' : undefined}>
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none"
+            stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+            <path d={sectionIcons[name as Section]} />
+          </svg>
           {title}
         </Link>
       ))}

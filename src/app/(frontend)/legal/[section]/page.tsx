@@ -13,11 +13,13 @@ async function currentDocument({ params }: Props) {
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
-  const { label, text, id } = await currentDocument(props)
+  const section = await currentDocument(props)
+  const { label, text, id } = section
+  const guide = 'guide' in section
   const origin = siteOrigin()
   return {
-    title: `${label}（上线前草案）`,
-    description: `尚未生效。${text}`,
+    title: guide ? label : `${label}（上线前草案）`,
+    description: guide ? text : `尚未生效。${text}`,
     alternates: origin ? { canonical: `${origin}/legal/${id}` } : undefined,
   }
 }

@@ -11,19 +11,19 @@
 
 .stats > div {
   padding: 0.75rem;
-  border-radius: var(--radius-control);
-  background: var(--subtle);
+  border-radius: var(--control-radius);
+  background: var(--background-secondary);
 }
 
 .stats > div:last-child {
-  background: var(--sand);
+  background: var(--background-secondary);
 }
 
 .stats dt,
 .table caption,
 .table code,
 .table small {
-  color: var(--muted);
+  color: var(--foreground-secondary);
   font-size: 0.875rem;
   font-weight: 400;
 }
@@ -31,7 +31,7 @@
 .stats dd {
   margin-block-start: 0.25rem;
   font-size: clamp(1rem, 3.5cqi, 1.5rem);
-  font-weight: 650;
+  font-weight: 600;
   overflow-wrap: anywhere;
 }
 
@@ -55,14 +55,14 @@
 }
 
 .table :is(th, td) {
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--border-tertiary);
   padding: 0.875rem 0.625rem;
   text-align: end;
   white-space: nowrap;
 }
 
 .table thead {
-  background: var(--subtle);
+  background: var(--background-secondary);
   font-size: 0.875rem;
 }
 
@@ -99,7 +99,7 @@
   justify-content: space-between;
   gap: 0.25rem 1rem;
   padding-block: 0.75rem;
-  border-block-start: 1px solid var(--line);
+  border-block-start: 1px solid var(--border-tertiary);
 }
 
 @container (width < 44rem) {
@@ -128,7 +128,7 @@
 
   .table tr {
     padding-block: 0.875rem;
-    border-block-start: 1px solid var(--line);
+    border-block-start: 1px solid var(--border-tertiary);
   }
 
   .table th:first-child,
@@ -150,6 +150,6 @@
   .table td > span {
     display: block;
     flex-shrink: 0;
-    color: var(--muted);
+    color: var(--foreground-secondary);
   }
 }

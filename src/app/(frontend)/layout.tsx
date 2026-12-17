@@ -58,7 +58,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
               </nav>
             </div>
             <div>
-              <h2 id="footer-legal">法律与协议</h2>
+              <h2 id="footer-legal">法律与帮助</h2>
               <nav aria-labelledby="footer-legal">
                 {legalSections.map(({ id, label }) => (
                   <Link key={id} href={`/legal/${id}`}>{label}</Link>

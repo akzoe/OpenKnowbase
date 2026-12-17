@@ -10,8 +10,12 @@ import { legalVersion } from '@/app/(frontend)/legal/version'
 const pages = {
   terms: '服务条款',
   privacy: '隐私政策',
+  cookies: 'Cookie 政策',
+  copyright: '版权声明',
   creator: '创作者协议',
   payment: '支付与退款说明',
+  contact: '联系我们',
+  about: '关于我们',
 }
 
 function props(section: string) {
@@ -31,15 +35,17 @@ describe('OpenKnowbase 上线前条款', () => {
     expect(readFileSync('docs/legal.md', 'utf8')).toContain(legalVersion)
   })
 
-  it.each(Object.entries(pages))('直接打开 /legal/%s 能辨认草案、当前页及其他条款', async (id, title) => {
+  it.each(Object.entries(pages))('直接打开 /legal/%s 能辨认责任主体、文档状态和当前页', async (id, title) => {
     const html = renderToStaticMarkup(await LegalPage(props(id)))
     const metadata = await generateMetadata(props(id))
     expect(metadata.title).toContain(title)
-    expect(metadata.description).toContain('尚未生效')
     expect(html).toContain(`<h1>${title}</h1>`)
-    expect(html).toContain('上线前草案')
-    expect(html).toContain(legalVersion)
-    expect(html).toContain('生效日期待核实')
+    expect(html).toContain('责任主体为 OpenKnowbase')
+    const draft = id !== 'about' && id !== 'contact'
+    expect(metadata.description?.includes('尚未生效')).toBe(draft)
+    expect(html.includes('上线前草案')).toBe(draft)
+    expect(html.includes(legalVersion)).toBe(draft)
+    expect(html.includes('生效日期待核实')).toBe(draft)
     expect(html.match(/aria-current="page"/g)).toHaveLength(1)
     expect(html).toMatch(new RegExp(`<a(?=[^>]*href="/legal/${id}")(?=[^>]*aria-current="page")`))
     for (const section of Object.keys(pages)) expect(html).toContain(`href="/legal/${section}"`)
@@ -66,6 +72,32 @@ describe('OpenKnowbase 上线前条款', () => {
     expect(html).toContain('单独同意')
     expect(html).toContain('不构成跨境授权')
     expect(html).toContain('交易、阅读、售后、举报、回复和审计记录仍可能保留')
+  })
+
+  it('披露会话、授权和模拟支付凭证的不同期限，区分统计与登录', async () => {
+    const html = await render('cookies')
+    for (const term of ['2 小时', '10 分钟', '60 秒', '45 秒', '1 天', '模拟支付环境', '1 小时', '400 天',
+      'sessionStorage', 'discovery-journey-id', '清除网站数据', '不附带账户 Cookie', '不会删除已提交的统计事件']) {
+      expect(html).toContain(term)
+    }
+    expect(await render('privacy')).toContain('推荐排序')
+  })
+
+  it('区分普通举报与版权通知，并提供能使用的站内入口', async () => {
+    const copyright = await render('copyright')
+    for (const term of ['创作者保有', '侵犯版权', '初步侵权证据', '反通知', '不会自动下架']) {
+      expect(copyright).toContain(term)
+    }
+    const contact = await render('contact')
+    for (const href of ['/account/orders', '/support', '/account/profile', '/recover']) {
+      expect(contact).toContain(`href="${href}"`)
+    }
+    expect(contact).toContain('需关联订单或笔记')
+    expect(contact).toContain('站外联系方式尚未公布')
+    const about = await render('about')
+    expect(about).toContain('邀请制')
+    expect(about).toContain('href="/#explore"')
+    expect(about).toContain('href="/account/library"')
   })
 
   it('区分版权与许可、分成与实际付款', async () => {

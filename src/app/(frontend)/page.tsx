@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Image from 'next/image'
 import Link from 'next/link'
 import { Suspense } from 'react'
+import { viewer } from '@/lib/auth'
 import { cn } from '@/lib/cn'
 import { siteOrigin } from '@/lib/site-origin'
 import { catalogLink, discover, loadError, optionsFor, type DiscoveryOptions, type Query } from './_discovery/catalog'
@@ -12,13 +13,13 @@ import styles from './_discovery/discovery.module.css'
 export const metadata: Metadata = {
   title: { absolute: 'OpenKnowbase · 每个人的随身知识库' },
   alternates: siteOrigin() ? { canonical: '/' } : undefined,
-  description: '发现独立创作者按主题整理的知识库。公开笔记可免费阅读，订阅可选 30 天或 365 天，到期不自动续费。',
+  description: '按主题浏览知识库，免登录免费阅读公开笔记。订阅按知识库单独购买，期限以各知识库选项为准，到期不自动续费。',
 }
 
 function Search({ options }: { options: DiscoveryOptions }) {
   return (
     <form id="catalog-search" action="/#explore" role="search" method="get" className={styles.search}>
-      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
         <circle cx="10.5" cy="10.5" r="7.5" />
         <path d="m16 16 5 5" strokeLinecap="round" />
       </svg>
@@ -31,7 +32,15 @@ function Search({ options }: { options: DiscoveryOptions }) {
   )
 }
 
-async function Feed({ options }: { options: DiscoveryOptions }) {
+function CreatorAction({ isCreator, className, children }: { isCreator: boolean; className: string; children: string }) {
+  return (
+    <Link className={className} href={isCreator ? '/creator-dashboard' : '/creator-onboarding'}>
+      {isCreator ? '进入工作台' : children}
+    </Link>
+  )
+}
+
+async function Feed({ options, isCreator }: { options: DiscoveryOptions; isCreator: boolean }) {
   const result = await discover(options).catch(() => null)
   if (!result) return (
     <div className={styles.empty} role="alert">
@@ -55,13 +64,15 @@ async function Feed({ options }: { options: DiscoveryOptions }) {
           <>
             <p>{selectedCategory
               ? `当前分类为「${selectedCategory.name}」。清除筛选后可浏览全部知识库。`
-              : '试试更短的关键词，或查看全部知识库。'}</p>
+              : category
+                ? '当前分类不可用，清除筛选后可浏览全部知识库。'
+                : '试试更短的关键词，或查看全部知识库。'}</p>
             <Link className="btn secondary" href="/" scroll={false} prefetch={false}>清除搜索和筛选</Link>
           </>
         ) : (
           <>
             <p>创作者发布知识库后，你就能在这里试读公开笔记。</p>
-            <Link className="btn primary" href="/creator-onboarding">申请成为创作者</Link>
+            <CreatorAction className="btn primary" isCreator={isCreator}>申请成为创作者</CreatorAction>
           </>
         )}
       </div>
@@ -110,21 +121,21 @@ async function Feed({ options }: { options: DiscoveryOptions }) {
         </div>
       )}
       <div className={styles.features}>
-        <section className={cn(styles.feature, styles.readFeature)} aria-labelledby="read-feature">
+        <section className={styles.feature} aria-labelledby="read-feature">
           <div className={styles.featureCopy}>
-            <h2 id="read-feature">先试读，<span>再订阅</span></h2>
-            <p>打开感兴趣的知识库，从公开笔记开始。订阅后可阅读会员笔记。可选期限以各知识库为准，到期不自动续费。</p>
+            <h2 id="read-feature">按需选择<span>订阅期限</span></h2>
+            <p>从目录查看哪些笔记需要订阅。订阅期限有 30 天或 365 天，具体选项和价格以各知识库页面为准。</p>
             <a className="btn" href="#explore">查找可试读的知识库</a>
           </div>
-          <Image src="/clay/reading.webp" alt="" width={1200} height={900} unoptimized />
+          <Image src="/illustrations/reading.svg" alt="" width={480} height={360} unoptimized />
         </section>
         <section className={cn(styles.feature, styles.writeFeature)} aria-labelledby="write-feature">
           <div className={styles.featureCopy}>
             <h2 id="write-feature">把笔记写成<span>知识库</span></h2>
             <p>按主题整理你的笔记，选出公开试读的篇目，发布一个可以持续更新的知识库。</p>
-            <Link className="btn" href="/creator-onboarding">申请成为创作者</Link>
+            <CreatorAction className="btn" isCreator={isCreator}>申请成为创作者</CreatorAction>
           </div>
-          <Image src="/clay/publishing.webp" alt="" width={1200} height={900} unoptimized />
+          <Image src="/illustrations/publishing.svg" alt="" width={480} height={360} unoptimized />
         </section>
       </div>
     </>
@@ -132,19 +143,30 @@ async function Feed({ options }: { options: DiscoveryOptions }) {
 }
 
 export default async function HomePage({ searchParams }: { searchParams: Promise<Query> }) {
-  const options = optionsFor(await searchParams)
+  const [query, user] = await Promise.all([searchParams, viewer()])
+  const options = optionsFor(query)
+  const isCreator = user?.role === 'creator'
   return (
     <main className={styles.home}>
       <header className={cn('wrap', styles.hero)}>
         <div className={styles.intro}>
-          <h1>找你想读的<span>知识库</span></h1>
-          <p>独立创作者按主题整理笔记。先读公开笔记，再决定是否订阅。</p>
+          <h1>先试读，<span>再订阅</span></h1>
+          <ul className={styles.benefits}>
+            <li>无需登录，<strong>公开笔记免费读</strong></li>
+            <li>按知识库订阅，<strong>到期不自动续费</strong></li>
+            <li>登录后可<strong>跨设备续读</strong>会员笔记</li>
+          </ul>
           <div className="row">
-            <a className="btn primary" href="#explore">浏览知识库</a>
-            <Link className="btn secondary" href="/creator-onboarding">成为创作者</Link>
+            <a className="btn primary" href="#explore">
+              浏览知识库
+              <svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <path d="M3 10h14m-6-6 6 6-6 6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </a>
+            <CreatorAction className="btn secondary" isCreator={isCreator}>成为创作者</CreatorAction>
           </div>
         </div>
-        <Image src="/clay/hero.webp" alt="" width={1600} height={740} unoptimized preload className={styles.art} />
+        <Image src="/illustrations/hero.svg" alt="" width={560} height={340} unoptimized preload className={styles.art} />
       </header>
       <section id="explore" aria-label="浏览知识库" className={cn('wrap', styles.feed)}>
         <Search options={options} />
@@ -154,7 +176,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
             <div aria-hidden="true" className={styles.grid}><span /><span /><span /></div>
           </div>
         }>
-          <Feed options={options} />
+          <Feed options={options} isCreator={isCreator} />
         </Suspense>
       </section>
     </main>

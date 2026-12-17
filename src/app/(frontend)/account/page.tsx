@@ -35,7 +35,7 @@ export default async function AccountPage() {
           )}
         </div>
         <div className={styles.heroArt} aria-hidden="true">
-          <Image className={styles.heroImg} src="/clay/reading.webp" alt="" width={1200} height={900} unoptimized />
+          <Image className={styles.heroImg} src="/illustrations/reading.svg" alt="" width={480} height={360} unoptimized />
         </div>
       </header>
       <nav className={styles.index} aria-label="读者账户">

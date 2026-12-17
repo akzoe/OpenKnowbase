@@ -32,12 +32,15 @@ async function request(path, status = 200, method = 'GET') {
   return response
 }
 
-const documents = { terms: '服务条款', privacy: '隐私政策', creator: '创作者协议', payment: '支付与退款说明' }
+const documents = {
+  terms: '服务条款', privacy: '隐私政策', cookies: 'Cookie 政策', copyright: '版权声明',
+  creator: '创作者协议', payment: '支付与退款说明', contact: '联系我们', about: '关于我们',
+}
 for (const [section, title] of Object.entries(documents)) {
   const page = await request(`/legal/${section}`)
-  assert.ok((await page.text()).includes(title), `Missing ${section} document`)
+  assert.ok((await page.text()).includes(`<h1>${title}</h1>`), `Missing ${section} document`)
 }
-console.log(`Covered ${pages.length - 1 + Object.keys(documents).length} original page entries`)
+console.log(`Covered ${pages.length - 1 + Object.keys(documents).length} page entries`)
 
 for (const [probe, status] of [['live', 'alive'], ['ready', 'ready']]) {
   const response = await request(`/api/health/${probe}`)
@@ -70,9 +73,11 @@ assert.ok((await profile.text()).includes(book.title), 'Legacy .html alias must 
 const sitemap = await request('/sitemap.xml')
 const xml = await sitemap.text()
 assert.ok(xml.includes(`/kb-profile/${book.id}`))
+for (const id of Object.keys(documents)) assert.ok(xml.includes(`/legal/${id}</loc>`))
 assert.doesNotMatch(xml, /\/(?:account|checkout|admin|payment)\//)
 
 for (const [source, target] of [
+  ...['terms', 'privacy', 'cookies', 'copyright', 'contact', 'about'].map((id) => [`/${id}`, `/legal/${id}`]),
   ['/claim', '/login'], ['/register', '/login'], ['/admin/dashboard', '/admin/content-review'],
   ['/payment/wechat-native', '/payment/qr'], ['/payment/wechat-jsapi', '/payment/qr'],
 ]) {

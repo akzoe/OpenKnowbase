@@ -33,13 +33,13 @@
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 0.875rem;
-  background: var(--sand);
+  background: var(--background-secondary);
 }
 
 .status {
   padding: 0.25rem 0.625rem;
-  border-radius: var(--pill);
-  background: var(--subtle);
+  border-radius: var(--radius-full);
+  background: var(--background-secondary);
   font-size: 0.8125rem;
 }
 
@@ -54,14 +54,14 @@
   padding-inline: 0.875rem;
   margin-block-start: 0.5rem;
   margin-inline-end: 0.5rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-control);
+  border: 1px solid var(--border-tertiary);
+  border-radius: var(--control-radius);
   cursor: pointer;
 }
 
 .choice:has(:checked) {
-  background: var(--blue);
-  border-color: var(--ink);
+  background: var(--brand-8);
+  border-color: var(--foreground-primary);
 }
 
 .details {
@@ -79,8 +79,8 @@
 
 .reply {
   padding: 1rem;
-  border-radius: var(--radius-control);
-  background: var(--blue);
+  border-radius: var(--control-radius);
+  background: var(--brand-8);
 }
 
 .reply p + p {

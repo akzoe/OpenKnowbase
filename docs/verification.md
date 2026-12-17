@@ -4,10 +4,10 @@
 
 ## 快速检查
 
-按[本地运行](../README.md#本地运行)安装依赖即可。下面四组测试覆盖阅读、脚本写入、登录修复和维护文档，无需启动服务或初始化本地数据库。
+按[本地运行](../README.md#本地运行)安装依赖即可。下面六组测试覆盖发现、阅读、脚本写入、登录修复、主题契约和维护文档，无需启动服务或初始化本地数据库。
 
 ```sh
-pnpm run test:int tests/int/access.int.spec.ts tests/int/write-api.int.spec.ts tests/int/loginAttempts.int.spec.ts tests/int/maintenance.int.spec.ts
+pnpm run test:int tests/int/discovery.int.spec.ts tests/int/access.int.spec.ts tests/int/write-api.int.spec.ts tests/int/loginAttempts.int.spec.ts tests/int/theme.int.spec.ts tests/int/maintenance.int.spec.ts
 pnpm exec eslint tests/int/write-api.int.spec.ts tests/int/maintenance.int.spec.ts
 pnpm exec tsc --noEmit --incremental false
 ```
@@ -15,6 +15,8 @@ pnpm exec tsc --noEmit --incremental false
 逐条检查退出码为 0。确认目标文件和用例确实运行。没有测试、跳过、只通过编译都不能证明行为正确。这里的 ESLint 只检查写入测试和维护测试文件，TypeScript 使用已有类型。改路由或数据模型后还要重新生成类型。
 
 [Vitest 配置](../vitest.config.mts)按 `tests/int/**/*.int.spec.ts` 发现测试，使用 Node 环境，按文件串行执行。[启动文件](../vitest.setup.ts)会读取环境配置。新增用例放进对应测试文件，先验证正常输入，再验证确实能拦住错误。示例见[会员笔记反例](#会员笔记反例)。维护测试检查本地文档链接、锚点、经验台账的守护引用和入口检查项，见[经验台账](#经验台账)和[复盘与更新](#复盘与更新)。
+
+改动主题变量时，先跑[主题契约测试](../tests/int/theme.int.spec.ts)。再用下方的布局和交易浏览器测试检查实际配色、按钮和窄屏导航。
 
 改动发现页或运营后台样式后，在[已初始化的隔离预览](#扩大检查范围)中运行浏览器检查。目录流程覆盖搜索焦点、图片解码和窄屏布局。运营流程按可访问名称打开表单并提交处理原因。[布局检查](../tests/e2e/layout.e2e.spec.ts)覆盖 320、375 和 1280 像素宽度。[头像流程](../tests/e2e/avatar.e2e.spec.ts)检查弹窗焦点、取消和单次提交。[运营流程](../tests/e2e/admin.e2e.spec.ts)用两个窗口验证旧约定提交失败时的提示和输入保留。
 
@@ -26,7 +28,7 @@ pnpm run test:e2e tests/e2e/frontend.e2e.spec.ts tests/e2e/governance.e2e.spec.t
 
 ```sh
 pnpm run test:int tests/int/commerce.int.spec.ts tests/int/airwallex.int.spec.ts tests/int/payment-pages.int.spec.ts tests/int/admin.int.spec.ts tests/int/account.int.spec.ts
-pnpm run test:int tests/int/social.int.spec.ts tests/int/legal.int.spec.ts tests/int/discovery.int.spec.ts
+pnpm run test:int tests/int/social.int.spec.ts tests/int/legal.int.spec.ts
 OKB_LOCAL=1 pnpm run test:int tests/int/media.int.spec.ts -t 'shares local D1 and R2'
 pnpm run test:int tests/int/pilot-acceptance.int.spec.ts tests/int/earnings.int.spec.ts tests/int/operations.int.spec.ts tests/int/phone.int.spec.ts tests/int/reconciliation.int.spec.ts tests/int/support.int.spec.ts
 pnpm run test:e2e tests/e2e/buyer-journey.e2e.spec.ts tests/e2e/commerce.e2e.spec.ts tests/e2e/phone.e2e.spec.ts tests/e2e/admin.e2e.spec.ts
@@ -111,6 +113,11 @@ pnpm run test:int --exclude tests/int/creator.int.spec.ts --exclude tests/int/me
 | L17 | 2026-12-17 | 发现计数 | 301 个匹配项在第 50 页误称“共 300 个”。分页上限隐藏了加载入口。 | 单独判断是否还有未展示的结果。 | `tests/int/discovery.int.spec.ts`「counts displayed cards for $size bases with $query」 | 更改分页或结果统计时复查。 | [目录和订单修正](#2026-12-17-目录和订单修正) |
 | L18 | 2026-12-17 | 订单配色 | 订单主按钮使用全站强调色，和进度条当前步骤同色。 | 订单操作复用默认按钮，检查颜色和类名。 | `tests/int/payment-pages.int.spec.ts`「keeps payment as the main action while the order is pending」 | 更改按钮或订单进度条时复查。 | [目录和订单修正](#2026-12-17-目录和订单修正) |
 | L21 | 2026-12-17 | 支付误报 | 单看开始时间会误报仍在正常核对的支付，也会漏掉不足 30 分钟但补偿已停的订单。 | 对照会话号和补偿计划，停滞的待付单进后台。 | `tests/int/pilot-acceptance.int.spec.ts`「distinguishes a scheduled checkout from a stalled or untracked payment」 | 调整核对队列或补偿时复查。 | [交易队列](#2026-12-17-交易队列) |
+| L22 | 2026-12-17 | 窄屏排版 | Payload 编辑页的长标题撑开两层导航容器。320 像素宽的页面变成 347 像素，账户入口移出屏幕。 | 允许两层容器收缩。等长标题出现后检查页面宽度和账户入口。 | `tests/e2e/layout.e2e.spec.ts`「Payload 编辑页的长标题不会把账户入口挤出手机屏幕」 | 更换后台导航或用户标题字段时复查。 | [界面复查](#2026-12-17-mintlify-界面) |
+| L23 | 2026-12-17 | 主题契约 | 删除变量后，订单测试的内嵌 CSS 仍读取旧名称。浏览器可能返回透明背景或继承的文字颜色。 | 对照共享基础声明和入口可用的变量，检查样式、停用页和订单颜色探针。 | `tests/int/theme.int.spec.ts`「主题使用方只引用当前入口提供的变量」 | 改用动态主题、拆分样式入口或替换颜色探针时更新。 | [主题检查](#2026-12-17-mintlify-界面) |
+| L24 | 2026-12-17 | 阅读入口 | 详情页对指定笔记和默认首篇都显示「继续阅读」。 | 由本库目录的匹配结果决定文字，同时核对链接。 | `tests/int/access.int.spec.ts`「仅指定本库目录中的笔记时显示继续阅读」 | 详情改为直接查询历史时复查。 | [前台入口复查](#2026-12-17-前台入口与筛选) |
+| L25 | 2026-12-17 | 角色入口 | 首页固定显示申请按钮，已通过审核的创作者也会收到申请邀请。 | 首页正文按角色选择工作台或申请入口。 | `tests/int/discovery.int.spec.ts`「创作者在有结果、筛选无结果和空目录时均可进入工作台」 | 角色或工作台入口调整时复查。 | [前台入口复查](#2026-12-17-前台入口与筛选) |
+| L26 | 2026-12-17 | 筛选提示 | 失效的分类链接与仅关键词无结果共用提示，搜索框为空也建议缩短关键词。 | 区分未传分类和分类不可用。 | `tests/int/discovery.int.spec.ts`「分类不可用时提示清除筛选，不建议缩短关键词」 | 分类失效后改为自动回退时复查。 | [前台入口复查](#2026-12-17-前台入口与筛选) |
 
 L19、L20 随一次性预生产导入工具退役。远程开发代理曾挂起，文件导入进度也曾干扰 JSON 解析。保留[原始记录](#2026-12-17-预生产账户)。重建环境按[恢复流程](operations.md#恢复到空资源)核对。若再引入导入工具，复测批内空库检查、失败回滚和写入后的独立查询。
 
@@ -125,6 +132,26 @@ L19、L20 随一次性预生产导入工具退役。远程开发代理曾挂起�
 5. 按[验收与恢复](#验收与恢复)在[维护记录](#维护记录)写下改动、命令、实际受测内容和未覆盖项。重复处理同一事件时，台账和记录保持原内容。
 
 ## 维护记录
+
+### 2026-12-17 前台入口与筛选
+
+从 `9ab70b0` 的本地工作区复查[发现与阅读](subsystems.md#发现与阅读)。运行 `pnpm run test:int tests/int/access.int.spec.ts tests/int/discovery.int.spec.ts tests/int/maintenance.int.spec.ts`，改前 64 项通过。隔离副本保留旧页面并补上新测试后，登录和访客阅读按钮、创作者入口、失效分类提示共 4 项失败。修复后 72 项通过。两份业务测试均已列入快速检查。
+
+首页和详情页的 `git hash-object` 分别为 `67f29051c2a1` 和 `af04b920df86`。快速检查的 84 项集成测试、变更文件 ESLint 和 TypeScript 检查均通过。本机独立样例库执行 `pnpm build` 后运行 `pnpm run test:e2e tests/e2e/frontend.e2e.spec.ts tests/e2e/layout.e2e.spec.ts tests/e2e/commerce.e2e.spec.ts`。首次新增的阅读断言在跳转完成前取到了旧地址，改为分别从我的知识库和首页进入，复测 16 项全部通过。320 和 1280 像素下均核对了两种阅读按钮的名称和目标。未改动常驻预览或线上环境。
+
+### 2026-12-17 Mintlify 界面
+
+主题接口由 [Vitest 契约测试](../tests/int/theme.int.spec.ts)检查，见 L23。用隔离副本运行 `pnpm run test:int tests/int/theme.int.spec.ts`。正常输入退出 0。逐项恢复订单探针的旧文字色和旧背景色，删除基础声明但保留条件覆盖，让订单样式引用发现页局部变量，让停用页和 Payload 分别读取主站导航高度，删除 Payload 主题导入。七次均在对应断言退出 1。恢复后退出 0。页面布局仍由 [Playwright](../tests/e2e/layout.e2e.spec.ts) 验证，见 L22。
+
+增加契约测试后，快速检查通过 56 项。隔离副本的 `pnpm test` 自动执行新测试，375 项集成测试和 25 条 Chromium 流程通过。类型检查和生产构建通过，警告与下方改造记录一致。
+
+在 `9ab70b0` 上替换[共用主题](subsystems.md#共用界面)。在 macOS 隔离副本中运行 `pnpm migrate`、`pnpm seed`、`pnpm build`、`node scripts/verify-preview.mjs` 和 `pnpm test:e2e`。集成测试使用另一份临时数据库。未发布。
+
+- 用 PostCSS 和 TypeScript 语法树迁移 17 个文件中的 597 处 `var()` 调用和 34 处定义。反向映射后逐字节比对一致。再次运行无改动。扫描范围包含停用页的内嵌样式和订单测试中的 `cssText`。
+- 订单测试仍取旧颜色变量，误把当前步骤的底色判为透明。改用新主题变量并检查底色非透明。管理入口测试先登录到运营页，再打开 `/admin`。登录回跳只允许指定的业务路径。
+- 320 像素下，长标题使后台账户入口完全不可见。固定使用样例管理员的长标题，在旧样式下复现失败。见 L22。
+- 复测通过 374 项集成测试、57 个 HTTP 请求和 25 条 Chromium 流程。抽查 34 个路径的 40 个页面状态，每个状态都在 320、375、768、1024 和 1280 像素下检查，未发现整页横向溢出。修复后长标题旁的账户入口完整可见。
+- `pnpm typecheck`、`pnpm lint` 和生产构建通过。初始迁移仍有 4 个未使用参数警告，构建报告有警告。未验证线上环境或真实付款。
 
 ### 2026-12-17 交易队列
 

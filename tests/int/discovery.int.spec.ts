@@ -2,13 +2,13 @@ import { text } from 'node:stream/consumers'
 import { prerenderToNodeStream } from 'react-dom/static'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getPlatformProxy } from 'wrangler'
-import { discover, optionsFor } from '@/app/(frontend)/_discovery/catalog'
+import { discover, optionsFor, type Query } from '@/app/(frontend)/_discovery/catalog'
 import HomePage from '@/app/(frontend)/page'
 import { GET } from '@/app/(frontend)/api/discovery/route'
 import { POST } from '@/app/(frontend)/api/discovery/events/route'
 
-const { listBases } = vi.hoisted(() => ({ listBases: vi.fn() }))
-vi.mock('@/lib/auth', () => ({ viewer: async () => null }))
+const { listBases, viewer } = vi.hoisted(() => ({ listBases: vi.fn(), viewer: vi.fn() }))
+vi.mock('@/lib/auth', () => ({ viewer }))
 vi.mock('@/lib/catalog', () => ({ listBases, relationId: (id: number) => id }))
 vi.mock('@/lib/cms', () => ({ database: async () => db }))
 
@@ -51,6 +51,7 @@ beforeAll(async () => {
 }, 30000)
 
 beforeEach(async () => {
+  viewer.mockReset().mockResolvedValue(null)
   vi.stubEnv('OKB_SITE_URL', site)
   await db.batch([db.prepare('DELETE FROM categories'), db.prepare('DELETE FROM discovery_events')])
   listBases.mockResolvedValue(['生活', 'Design', 'design', '城市人文'].map((category, index) => ({
@@ -125,6 +126,34 @@ async function catalog(query = '') {
   return await response.json() as { categories: { name: string }[]; knowledgeBases: { id: string }[] }
 }
 
+async function home(params: Query = {}) {
+  const { prelude } = await prerenderToNodeStream(await HomePage({ searchParams: Promise.resolve(params) }))
+  return (await text(prelude)).replaceAll('<!-- -->', '')
+}
+
+describe('首页创作者入口', () => {
+  it('创作者在有结果、筛选无结果和空目录时均可进入工作台', async () => {
+    viewer.mockResolvedValue({ id: 9, role: 'creator' })
+    const action = /<a [^>]*href="\/creator-dashboard"[^>]*>进入工作台<\/a>/g
+    const results = await home()
+    expect(results.match(action)).toHaveLength(2)
+    expect(results).not.toContain('/creator-onboarding')
+    expect((await home({ q: '不存在' })).match(action)).toHaveLength(1)
+    listBases.mockResolvedValue([])
+    const empty = await home()
+    expect(empty.match(action)).toHaveLength(2)
+    expect(empty).not.toContain('/creator-onboarding')
+  })
+
+  it.each([null, 'reader', 'admin'])('保留非创作者的申请链接 %s', async (role) => {
+    if (role) viewer.mockResolvedValue({ id: 9, role })
+    const html = await home()
+    expect(html).toMatch(/href="\/creator-onboarding"[^>]*>成为创作者</)
+    expect(html).toMatch(/href="\/creator-onboarding"[^>]*>申请成为创作者</)
+    expect(html).not.toContain('/creator-dashboard')
+  })
+})
+
 describe('catalog pagination', () => {
   const bases = Array.from({ length: 301 }, (_, index) => ({
     id: 100 + index, creator: 1, effectiveVersion: 100 + index, saleStatus: 'active', price30: 990, price365: 0,
@@ -160,8 +189,7 @@ describe('catalog pagination', () => {
   ])('counts displayed cards for $size bases with $query', async ({ size, query, shown, prefix, more }) => {
     listBases.mockClear().mockResolvedValue(bases.slice(0, size))
     const params = Object.fromEntries(new URLSearchParams(query))
-    const { prelude } = await prerenderToNodeStream(await HomePage({ searchParams: Promise.resolve(params) }))
-    const html = (await text(prelude)).replaceAll('<!-- -->', '')
+    const html = await home(params)
     expect(listBases).toHaveBeenCalledTimes(1)
     expect(html.match(/<article\b/g) ?? []).toHaveLength(shown)
     const label = html.match(/aria-live="polite"[^>]*>([^<]+)/)?.[1]
@@ -188,6 +216,23 @@ describe('catalog pagination', () => {
 })
 
 describe('catalog categories', () => {
+  it('分类不可用时提示清除筛选，不建议缩短关键词', async () => {
+    await db.prepare(`INSERT INTO categories VALUES ('城市人文','urban',NULL,NULL,NULL,2,0)`).run()
+    for (const params of [{ category: '城市人文' }, { category: 'urban' }, { category: 'unknown' },
+      { category: 'urban', q: '简介' }]) {
+      const html = await home(params)
+      expect(html).toContain('当前分类不可用，清除筛选后可浏览全部知识库。')
+      expect(html).not.toContain('更短的关键词')
+      expect(html).toMatch(/href="\/"[^>]*>清除搜索和筛选</)
+    }
+  })
+
+  it('有效分类和纯关键词搜索保留各自的空结果说明', async () => {
+    await db.prepare(`INSERT INTO categories VALUES ('DESIGN','art',NULL,NULL,NULL,1,1)`).run()
+    expect(await home({ category: 'art', q: '不存在' })).toContain('当前分类为「DESIGN」。清除筛选后可浏览全部知识库。')
+    expect(await home({ q: '不存在' })).toContain('试试更短的关键词，或查看全部知识库。')
+  })
+
   it('preserves derived categories, ranking and safe card projections without metadata', async () => {
     const feed = await catalog()
     expect(feed.categories.map(({ name }) => name)).toEqual(['生活', 'Design', '城市人文'])

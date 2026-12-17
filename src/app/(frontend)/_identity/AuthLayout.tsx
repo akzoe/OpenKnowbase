@@ -12,7 +12,7 @@ export function AuthLayout({ children }: { children: ReactNode }) {
         <div className={cn('panel stack', styles.card)}>{children}</div>
         <aside className={styles.promo} aria-hidden="true">
           <figure className={styles.promoFigure}>
-            <Image src="/clay/reading.webp" alt="" width={1200} height={900} unoptimized />
+            <Image src="/illustrations/reading.svg" alt="" width={480} height={360} unoptimized />
           </figure>
         </aside>
       </div>

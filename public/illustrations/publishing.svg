@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 360" fill="none">
+  <defs>
+    <linearGradient id="mint" x2=".85" y2=".8">
+      <stop stop-color="#c4ffbf"/><stop offset=".55" stop-color="#18e299"/><stop offset="1" stop-color="#0c8c5e"/>
+    </linearGradient>
+    <linearGradient id="page">
+      <stop stop-color="#b1ecd9"/><stop offset=".25" stop-color="#f4fff9"/><stop offset="1" stop-color="#fefdfb"/>
+    </linearGradient>
+    <path id="star" d="M0 -12Q1 -1 10 0Q1 1 0 12Q-1 1 -10 0Q-1 -1 0 -12" fill="#18e299"/>
+    <pattern id="hatch" width="4" height="4" patternUnits="userSpaceOnUse">
+      <path d="M0 4L4 0" stroke="#0c8c5e" stroke-width=".7"/>
+    </pattern>
+  </defs>
+  <g stroke="#0c8c5e" opacity=".42" stroke-dasharray="3 5">
+    <ellipse cx="240" cy="183" rx="213" ry="77" transform="rotate(-23 240 183)"/>
+    <path d="M45 251L373 61M80 308L434 103M58 103l334 201"/>
+  </g>
+  <g stroke="#086946" stroke-linejoin="round">
+    <g id="sheet">
+      <path d="M54 191L225 93L429 202L256 305Z" fill="url(#mint)"/>
+      <path d="M54 191v7l202 114 173-103v-7L256 305Z" fill="url(#hatch)"/>
+    </g>
+    <use href="#sheet" y="-17"/>
+    <path d="M54 157L225 59L429 168L256 271Z" fill="url(#page)"/>
+    <path d="M101 155l114-66 57 31-115 67Z" fill="url(#mint)"/>
+    <path d="M101 155l52-3 27-40 35 20 24-8 33-4-115 67Z" fill="url(#hatch)"/>
+    <path d="M177 198l111-65M188 204l74-43M199 210l60-35M210 216l38-22M221 222l72-42"/>
+    <g transform="rotate(32 285 178)">
+      <path d="M285 178l-15-41V-9q15-9 30 0v146Z" fill="url(#mint)"/>
+      <path d="M285 178l-15-41q15-6 30 0Z" fill="#fefdfb"/>
+      <path d="M285 178l-5-14h10Z" fill="#086946"/>
+      <path d="M279 135V10M291 135V10M270 11q15-9 30 0M270 5q15-9 30 0"/>
+    </g>
+  </g>
+  <use href="#star" x="105" y="78"/><use href="#star" x="391" y="258"/><use href="#star" x="233" y="32"/>
+</svg>

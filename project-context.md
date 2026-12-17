@@ -16,6 +16,10 @@
 
 ## Tracker
 
+2026-12-17 本地已调整知识库详情阅读按钮、首页创作者入口和失效分类提示。见[前台入口与筛选](docs/verification.md#2026-12-17-前台入口与筛选)。未发布。
+
+2026-12-17 本地界面已改用 [Mintlify 设计规范](docs/subsystems.md#共用界面)。主站、运营工作区、Payload 和停用页共用同一套配色。复查[主题和窄屏布局](docs/verification.md#2026-12-17-mintlify-界面)。当前改动未发布。
+
 2026-12-17 预生产已部署 `93cf76b`。[四个合成账户](docs/operations.md#预生产测试账户)已验证登录、角色页面、阅读范围和退出。已有测试商品，订单和授权在验收时均为零。下一步用现有读者跑 Airwallex Demo 交易，同时用可收信的新邮箱测注册和找回。首笔交易前后按[现场验收](docs/pilot-acceptance.md)核对证据。
 
 2026-12-17 的[全站界面整备](docs/verification.md#2026-12-17-全站界面整备)沿用 Clay 主题。复查[共用界面](docs/subsystems.md#共用界面)时，重点看窄屏导航、危险操作确认和运营表单失败后保留输入。
@@ -26,7 +30,7 @@
 
 2026-12-16 的 [Clay 界面改造](docs/verification.md#2026-12-16-clay-界面改造)覆盖主站页面、创作者工作区、运营后台、Payload 和 `/learn`。使用[发现与阅读](docs/subsystems.md#发现与阅读)和[验收入口](docs/verification.md#快速检查)复查搜索焦点、图片和运营表单。
 
-2026-12-16 的 [Ubuntu 快照修复](docs/verification.md#2026-12-16-ubuntu-快照修复)解决通用凭据扫描误报和项目快照缺少文档的问题。当前 Clay 工作区已通过 Ubuntu Docker 的构建、集成、HTTP 和浏览器检查。
+2026-12-16 的 [Ubuntu 快照修复](docs/verification.md#2026-12-16-ubuntu-快照修复)解决通用凭据扫描误报和项目快照缺少文档的问题。当时的 Clay 工作区已通过 Ubuntu Docker 的构建、集成、HTTP 和浏览器检查。
 
 2026-12-16 的[经验台账与自动守护](docs/verification.md#2026-12-16-经验台账与自动守护)由当前会话负责，范围是经验台账、复盘流程和文档守护测试。上次[文档维护](docs/verification.md#2026-12-16-初始化与目录复查)记录了本地初始化、失败恢复和目录行为，[重建维护入口](docs/verification.md#2026-12-16-重建维护入口)保留了会员笔记回归测试的依据。未提供外部任务编号。
 

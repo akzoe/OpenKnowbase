@@ -68,6 +68,23 @@ test('按分类、排序和关键词查找知识库，并能清除无结果的�
   await expect(more).toHaveCount(0)
 })
 
+test('失效分类提示清除筛选，清除后恢复目录', async ({ page }) => {
+  await page.goto('/?category=missing-category-e2e#explore')
+  const feed = page.locator('#explore')
+  await expect(feed.getByRole('searchbox')).toHaveValue('')
+  const message = feed.getByText('当前分类不可用，清除筛选后可浏览全部知识库。')
+  const clear = feed.getByRole('link', { name: '清除搜索和筛选' })
+  for (const width of [320, 1280]) {
+    await page.setViewportSize({ width, height: 800 })
+    await expect(message).toBeVisible()
+    await expect(clear).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+  }
+  await clear.click()
+  await expect(page).toHaveURL((url) => url.pathname === '/' && !url.search)
+  await expect(catalogLink(page, city.title)).toBeVisible()
+})
+
 test('长关键词、计数和排序在手机和桌面都不横向溢出', async ({ page }) => {
   const q = '从家门口的路口出发，学着看懂长椅、摊位和人行道。用速写、计时和回访'
   await page.goto(`/?${new URLSearchParams({ q })}#explore`)

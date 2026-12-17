@@ -27,6 +27,9 @@ const nextConfig: NextConfig = {
         '/bind-phone',
       ].map((source) => ({ source, destination: '/login', permanent: true })),
       { source: '/verify/wechat', destination: '/recover', permanent: true },
+      ...['terms', 'privacy', 'cookies', 'copyright', 'contact', 'about'].map((section) => ({
+        source: `/${section}`, destination: `/legal/${section}`, permanent: true,
+      })),
       { source: '/search', destination: '/', permanent: true },
       { source: '/categories', destination: '/', permanent: true },
       { source: '/explore', destination: '/#explore', permanent: true },

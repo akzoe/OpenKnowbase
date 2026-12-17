@@ -1,7 +1,7 @@
 import { randomInt } from 'node:crypto'
 import { expect, type Locator, type Page } from '@playwright/test'
 import { confirmAction } from '../helpers/confirm'
-import { city, expectLocked, openMemberNote } from '../helpers/catalog'
+import { city, expectLocked, openCity, openMemberNote } from '../helpers/catalog'
 import { login, test } from '../helpers/login'
 
 async function checkOrderStep(main: Locator, label: string, action: Locator) {
@@ -12,13 +12,14 @@ async function checkOrderStep(main: Locator, label: string, action: Locator) {
   await page.mouse.move(0, 0)
   const colors = await main.evaluate((element) => {
     const probe = document.createElement('span')
-    probe.style.cssText = 'display:none;color:var(--ink);background-color:var(--accent)'
+    probe.style.cssText = 'display:none;color:var(--foreground-primary);background-color:var(--brand-8)'
     element.appendChild(probe)
-    const { color: ink, backgroundColor: accent } = getComputedStyle(probe)
+    const { color: ink, backgroundColor: tint } = getComputedStyle(probe)
     probe.remove()
-    return { ink, accent }
+    return { ink, tint }
   })
-  await expect(step).toHaveCSS('background-color', colors.accent)
+  expect(colors.tint).not.toBe('rgba(0, 0, 0, 0)')
+  await expect(step).toHaveCSS('background-color', colors.tint)
   await expect(action).toHaveCSS('background-color', colors.ink)
 
   const viewport = page.viewportSize()!
@@ -95,6 +96,15 @@ async function refund(admin: Page, reference: string) {
   )
 }
 
+async function expectReadingAction(page: Page, name: string, path: string) {
+  const action = page.locator('#purchase').getByRole('link', { name })
+  for (const width of [320, 1280]) {
+    await page.setViewportSize({ width, height: 800 })
+    await expect(action).toBeVisible()
+    await expect(action).toHaveAttribute('href', path)
+  }
+}
+
 test('读者支付后可继续阅读，管理员退款后我的知识库和笔记页同步收回阅读权限', async ({ page, adminPage }) => {
   await login(page, 'reader')
   const path = await openMemberNote(page)
@@ -104,6 +114,11 @@ test('读者支付后可继续阅读，管理员退款后我的知识库和笔�
   const order = page.getByRole('article').filter({ hasText: reference })
   try {
     await payAndRead(page, reference, path, true)
+    await page.goto('/account/library')
+    await book.getByRole('link', { name: '查看目录' }).click()
+    await expectReadingAction(page, '继续阅读', path)
+    await openCity(page)
+    await expectReadingAction(page, '开始阅读', path)
     await page.goto('/account/library')
     await book.getByRole('link', { name: /继续阅读/ }).click()
     await expect(page).toHaveURL((url) => url.pathname === path)

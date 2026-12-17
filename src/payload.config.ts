@@ -59,12 +59,19 @@ export default buildConfig({
     importMap: {
       baseDir: path.resolve(dirname),
     },
-    // Use the same light palette as the operations workspace.
-    theme: 'light',
+    components: {
+      beforeDashboard: ['@/app/(payload)/Brand#DashboardHeader'],
+      graphics: {
+        Icon: '@/app/(payload)/Brand#Icon',
+        Logo: '@/app/(payload)/Brand#Logo',
+      },
+    },
+    theme: 'all',
     meta: {
       // Appended to every admin page <title> (e.g. "Login · OpenKnowbase 后台").
       // appendTitleSuffix joins with a single space, hence the leading bullet.
       titleSuffix: '· OpenKnowbase 后台',
+      icons: [{ url: '/openknowbase.svg' }],
     },
   },
   collections: [

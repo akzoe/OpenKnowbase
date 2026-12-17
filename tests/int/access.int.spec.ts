@@ -1,7 +1,9 @@
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { GET } from '@/app/(frontend)/api/knowledge-notes/[id]/route'
 import { recordOpening } from '@/app/(frontend)/kb-note/[id]/actions'
+import ProductPage from '@/app/(frontend)/kb-profile/[id]/page'
 import { activeGrant, getBase, getCreator, listBases, listNotes } from '@/lib/catalog'
 import { readerLibrary } from '@/lib/account-library'
 import { noteMetadata, publicNoteOffer, readNote } from '@/lib/reading'
@@ -90,6 +92,42 @@ function requestNote(id = '11') {
     params: Promise.resolve({ id }),
   })
 }
+
+describe('知识库详情阅读入口', () => {
+  const directory = [
+    { id: 10, title: '开头', audience: 'public' },
+    { id: 11, title: '修改', audience: 'members' },
+    { id: 12, title: '结尾', audience: 'members' },
+  ]
+
+  async function panel(returnTo?: string, notes = directory) {
+    Object.assign(base, { category: '写作', description: '写作练习' })
+    find.mockImplementation(({ collection }) => ({ docs: collection === 'notes' ? notes : [] }))
+    const html = renderToStaticMarkup(await ProductPage({
+      params: Promise.resolve({ id: '2' }), searchParams: Promise.resolve({ returnTo }),
+    }))
+    const purchase = html.match(/<aside[^>]*id="purchase"[^>]*>(.*?)<\/aside>/s)?.[1]
+    expect(purchase).toContain('订阅有效')
+    return purchase
+  }
+
+  it('仅指定本库目录中的笔记时显示继续阅读', async () => {
+    viewer.mockResolvedValue(reader)
+    for (const target of [undefined, 'https://example.org/', '/kb-note/999']) {
+      expect(await panel(target)).toMatch(/<a [^>]*href="\/kb-note\/11"[^>]*>开始阅读<\/a>/)
+    }
+    expect(await panel('/kb-note/12?q=1#part')).toMatch(/<a [^>]*href="\/kb-note\/12"[^>]*>继续阅读<\/a>/)
+    expect(await panel('/kb-note/10')).toMatch(/<a [^>]*href="\/kb-note\/10"[^>]*>继续阅读<\/a>/)
+  })
+
+  it('访客授权沿用公开笔记回退和空目录提示', async () => {
+    guestGrant.mockResolvedValue({ id: 4 })
+    expect(await panel(undefined, directory.slice(0, 1))).toMatch(/<a [^>]*href="\/kb-note\/10"[^>]*>开始阅读<\/a>/)
+    const empty = await panel(undefined, [])
+    expect(empty).toContain('创作者发布新笔记后')
+    expect(empty).not.toContain('/kb-note/')
+  })
+})
 
 describe('public catalog and audience-safe reads', () => {
   it('only lists effective, active and unrestricted offerings and projects safe fields', async () => {

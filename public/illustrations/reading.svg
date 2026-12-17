@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 360" fill="none">
+  <defs>
+    <linearGradient id="mint" x2=".85" y2=".8">
+      <stop stop-color="#c4ffbf"/><stop offset=".55" stop-color="#18e299"/><stop offset="1" stop-color="#0c8c5e"/>
+    </linearGradient>
+    <linearGradient id="page">
+      <stop stop-color="#b1ecd9"/><stop offset=".25" stop-color="#f4fff9"/><stop offset="1" stop-color="#fefdfb"/>
+    </linearGradient>
+    <path id="star" d="M0 -12Q1 -1 10 0Q1 1 0 12Q-1 1 -10 0Q-1 -1 0 -12" fill="#18e299"/>
+    <pattern id="hatch" width="4" height="4" patternUnits="userSpaceOnUse">
+      <path d="M0 4L4 0" stroke="#0c8c5e" stroke-width=".7"/>
+    </pattern>
+  </defs>
+  <g stroke="#0c8c5e" opacity=".38">
+    <circle cx="240" cy="180" r="153" stroke-dasharray="3 5"/>
+    <path d="M26 260L405 45M44 154L344 325M42 225L341 55M83 291L441 87" stroke-dasharray="2 4"/>
+  </g>
+  <g transform="matrix(1 .54 -1 .54 226 38)" stroke="#086946" stroke-linejoin="round" stroke-width="1.4">
+    <rect x="12" y="16" width="184" height="240" rx="9" fill="url(#hatch)"/>
+    <rect width="184" height="240" rx="8" fill="#0c8c5e"/>
+    <rect x="-14" y="-14" width="184" height="240" rx="8" fill="url(#mint)"/>
+    <path d="M164 1l14 14v209q0 8-8 8H16L3 219H160Q164 219 164 214Z" fill="#fefdfb"/>
+    <path d="M171 10v211q0 5-6 5H11M175 12v211q0 6-7 6H14" opacity=".55"/>
+    <rect x="-18" y="-21" width="184" height="240" rx="7" fill="url(#page)"/>
+    <path d="M-10-21H7v240h-17q-8 0-8-8V-13q0-8 8-8Z" fill="url(#mint)"/>
+    <path d="M13-21v240M36 12h98M36 23h71M55 180h64"/>
+    <circle cx="86" cy="98" r="50" fill="url(#hatch)"/>
+    <circle cx="86" cy="98" r="37" fill="url(#mint)"/>
+    <path d="M86 55Q89 95 126 98Q89 101 86 141Q83 101 46 98Q83 95 86 55Z" fill="white"/>
+    <path d="M98 224h28v58l-14-14-14 14Z" fill="#18e299"/>
+  </g>
+  <use href="#star" x="115" y="77"/><use href="#star" x="370" y="265"/><use href="#star" x="346" y="55"/>
+</svg>

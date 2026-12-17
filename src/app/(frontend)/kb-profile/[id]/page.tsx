@@ -112,7 +112,11 @@ export default async function ProductPage({ params, searchParams }: Props) {
             <>
               <h2>订阅有效</h2>
               <p>{firstNote ? '你可以直接阅读目录中的笔记。' : '创作者发布新笔记后，你可以在这里阅读。'}</p>
-              {firstNote && <Link className={cn('btn primary', styles.cta)} prefetch={false} href={`/kb-note/${firstNote.id}`}>继续阅读</Link>}
+              {firstNote && (
+                <Link className={cn('btn primary', styles.cta)} prefetch={false} href={`/kb-note/${firstNote.id}`}>
+                  {requested ? '继续阅读' : '开始阅读'}
+                </Link>
+              )}
             </>
           ) : terms.length && author ? (
             <>

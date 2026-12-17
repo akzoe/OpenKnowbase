@@ -1,8 +1,8 @@
 # OpenKnowbase 上线前条款核对
 
-四份简体中文草案共用 `2026-12-17-draft.1`。这是审阅编号，尚无生效日期。按面向中国大陆读者的情形识别风险，经营地、适用法和法院管辖仍须结合事实确定。文本和测试都不能证明已具备经营资质或已合规。
+六份简体中文草案共用 `2026-12-17-draft.2`。这是审阅编号，尚无生效日期。按面向中国大陆读者的情形识别风险，经营地、适用法和法院管辖仍须结合事实确定。文本和测试都不能证明已具备经营资质或已合规。
 
-[正文](../src/app/(frontend)/legal/sections.ts)与[版本号](../src/app/(frontend)/legal/version.ts)用于 `/legal/terms`、`/legal/privacy`、`/legal/creator`、`/legal/payment`。保留 `/legal` 和旧的 `#terms`、`#privacy`、`#creator`、`#payment` 跳转。页面头部和搜索摘要须区分草案与生效稿。
+[正文](../src/app/(frontend)/legal/sections.ts)与[版本号](../src/app/(frontend)/legal/version.ts)用于 `/legal/terms`、`/legal/privacy`、`/legal/cookies`、`/legal/copyright`、`/legal/creator`、`/legal/payment`。`/legal/contact` 和 `/legal/about` 是使用说明，不参与签约。页面统一使用 OpenKnowbase 作为责任主体的品牌名称。登记主体、收款方和真实联系方式仍需核实。保留 `/legal` 和旧的 `#terms`、`#privacy`、`#creator`、`#payment` 跳转。页面头部和搜索摘要须区分草案与生效稿。
 
 ## 上线前须完成
 
@@ -24,6 +24,12 @@
 | 注销与维权 | [读者注销](../src/lib/identity-operations.ts)清除资料、头像、原登录信息及会话，[数据库触发器](../src/migrations/20261218_020000_social.ts)移除第三方关联。账户编号、订单、阅读、工单、回复、审计仍可保留。 | 按字段列明依据、开始时间、最短必要期限、到期删除或匿名化方式、备份和争议保留例外。特别复核阅读记录和工单自由文本。注销不能视为已匿名化。给创作者及已注销者提供行权渠道。 |
 
 每个服务商和接收方都要列明签约实体、联系方法、受托或独立处理角色、数据种类、方式、目的、地点、期限和权利请求程序。核对合同、再委托、境外访问和实际数据流。依法完成影响评估及所需的单独告知和同意。逐项判断数据本地化、出境安全评估、标准合同、认证及豁免。某项手续豁免不能直接推定其他义务消失。无法确认时暂停涉及该数据流的正式业务。
+
+## 浏览器存储核对
+
+- [会话](../src/lib/identity-operations.ts)沿用 Payload 的登录期限，当前默认 2 小时。更新依赖后复核。[第三方授权](../src/lib/social-http.ts)分别使用 10 分钟、60 秒和 45 秒的浏览器标识、中转信息和反馈提示。
+- [付款回跳](../src/app/(frontend)/payment/start.ts)保存笔记路径 1 天。[模拟支付凭证](../src/lib/order-proof.ts)对游客订单分别设置 1 小时和 400 天。阅读还要检查授权状态。
+- [发现页](../src/app/(frontend)/_discovery/events.tsx)用会话存储关联统计事件。[续读记录](../src/app/(frontend)/kb-note/[id]/actions.ts)按账户和知识库保存，优先保留会员笔记。[推荐排序](../src/app/(frontend)/_discovery/catalog.ts)按知识库汇总读者数。
 
 ## 注册、签约和付款提示
 

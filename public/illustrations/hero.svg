@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 340" fill="none">
+  <defs>
+    <linearGradient id="mint" x2=".85" y2=".8">
+      <stop stop-color="#c4ffbf"/><stop offset=".55" stop-color="#18e299"/><stop offset="1" stop-color="#0c8c5e"/>
+    </linearGradient>
+    <linearGradient id="page">
+      <stop stop-color="#b1ecd9"/><stop offset=".25" stop-color="#f4fff9"/><stop offset="1" stop-color="#fefdfb"/>
+    </linearGradient>
+    <path id="star" d="M0 -12Q1 -1 10 0Q1 1 0 12Q-1 1 -10 0Q-1 -1 0 -12" fill="#18e299"/>
+    <pattern id="hatch" width="4" height="4" patternUnits="userSpaceOnUse">
+      <path d="M0 4L4 0" stroke="#0c8c5e" stroke-width=".7"/>
+    </pattern>
+  </defs>
+  <g stroke="#0c8c5e" stroke-width=".85">
+    <g opacity=".44">
+      <ellipse cx="280" cy="181" rx="258" ry="92" transform="rotate(-14 280 181)" stroke-dasharray="3 5"/>
+      <ellipse cx="280" cy="182" rx="237" ry="82" transform="rotate(14 280 182)"/>
+      <path d="M280 9V322M62 206l213 101 221-101M59 208V118M501 208V118" stroke-dasharray="2 5"/>
+      <path d="M35 146h10m-5-5v10M473 43h10m-5-5v10M112 268h10m-5-5v10M506 188h10m-5-5v10M275 316h10m-5-5v10"/>
+    </g>
+    <g fill="#18e299">
+      <circle cx="64" cy="265" r="3.5"/><circle cx="496" cy="97" r="3.5"/>
+      <circle cx="122" cy="87" r="3"/><circle cx="463" cy="264" r="3"/>
+    </g>
+  </g>
+  <g stroke="#086946" stroke-linejoin="round">
+    <path d="M70 200L252 164Q280 167 308 164L490 200V208L297 294Q280 305 263 294L70 208Z" fill="#0c8c5e"/>
+    <path d="M70 200L280 118L490 200L296 286Q280 298 264 286Z" fill="url(#mint)"/>
+    <g id="leaf">
+      <path d="M280 286Q328 244 472 197V169L280 243Z" fill="url(#page)"/>
+      <path d="M280 281Q334 237 472 192M280 276Q336 231 472 187M280 271Q338 225 472 182M280 266Q340 219 472 177" opacity=".55"/>
+      <path d="M280 264Q343 215 472 170L398 105Q305 130 280 182Z" fill="#fefdfb"/>
+      <path d="M280 263Q345 196 469 154L391 94Q304 130 280 182Z" fill="url(#page)"/>
+      <path d="M280 261Q330 194 456 132L372 76Q298 119 280 182Z" fill="url(#mint)"/>
+      <path d="M280 261Q330 194 456 132L372 76Q298 119 280 182Z" fill="url(#hatch)" opacity=".68"/>
+      <path d="M280 261Q319 178 430 115L350 65Q293 107 280 182Z" fill="url(#page)"/>
+      <path d="M280 261Q303 163 403 96L338 55Q284 113 280 182Z" fill="url(#page)"/>
+      <path d="M301 193Q329 141 383 102M306 171Q332 128 375 98M310 152Q332 118 366 93M314 133Q335 105 359 88" opacity=".6"/>
+      <path d="M280 261Q284 147 355 78L312 43Q276 108 280 182Z" fill="url(#mint)"/>
+      <path d="M280 248Q284 144 345 77L315 52Q278 121 280 183" fill="url(#hatch)" opacity=".8"/>
+    </g>
+    <use href="#leaf" transform="translate(560) scale(-1 1)"/>
+    <path d="M386 230l30-13v47l-15-5-15 19z" fill="#18e299"/>
+  </g>
+  <use href="#star" x="280" y="67" transform="translate(-140 -33.5) scale(1.5)"/>
+  <use href="#star" x="74" y="103"/><use href="#star" x="485" y="236"/>
+  <use href="#star" x="388" y="41"/><use href="#star" x="191" y="275"/>
+</svg>

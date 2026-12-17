@@ -14,24 +14,31 @@ const providerNotices = [
 ] as const
 
 export function LegalDocument({ section }: { section: LegalSection }) {
+  const guide = 'guide' in section
   return (
     <main className={cn('wrap page', styles.layout)}>
       <article className={cn('panel stack', styles.document)}>
         <header>
-          <p className="eyebrow">上线前草案 · 尚未生效 <span>{legalVersion}</span></p>
+          {!guide && <p className="eyebrow">上线前草案 · 尚未生效 <span>{legalVersion}</span></p>}
           <h1>{section.label}</h1>
           <p><strong>{section.text}</strong></p>
-          <p className="muted">运营主体、经营地址、联系方式、适用法及生效日期待核实。本稿仅供审阅。</p>
+          <p className="muted">责任主体为 OpenKnowbase。{!guide && '经营地址、适用法及生效日期待核实。本稿仅供审阅。'}</p>
         </header>
-        {section.clauses.map(({ heading, paragraphs }) => (
-          <section key={heading}>
-            <h2>{heading}</h2>
-            {paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+        {section.clauses.map((clause) => (
+          <section key={clause.heading}>
+            <h2>{clause.heading}</h2>
+            {clause.paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+            {'links' in clause && (
+              <div className="row">
+                {clause.links.map(([label, href]) => <Link key={href} href={href}>{label}</Link>)}
+              </div>
+            )}
           </section>
         ))}
         {section.id === 'privacy' && (
           <section>
-            <h2>服务商公开说明</h2>
+            <h2>浏览器存储与服务商</h2>
+            <p>在<Link href="/legal/cookies">《Cookie 政策》</Link>中查看有效期、清除方法及对登录和支付的影响。</p>
             <p>以下链接前往服务商网站，部分为英文。具体适用文本和处理地点仍须按签约主体及地区核实。</p>
             <ul>
               {providerNotices.map(([label, href]) => (
@@ -40,14 +47,18 @@ export function LegalDocument({ section }: { section: LegalSection }) {
             </ul>
           </section>
         )}
-        <footer>
-          <Link href="/account/orders">我的订单</Link>
-          <Link href="/support">售后与举报记录</Link>
-          <Link href="/account/profile">个人资料</Link>
-        </footer>
+        {section.id !== 'contact' && (
+          <footer>
+            <Link href="/legal/contact">联系我们</Link>
+            <Link href="/support">售后与举报记录</Link>
+            {section.id === 'cookies' && <Link href="/legal/privacy">隐私政策</Link>}
+            {section.id === 'privacy' && <Link href="/account/profile">个人资料</Link>}
+            {section.id === 'payment' && <Link href="/account/orders">我的订单</Link>}
+          </footer>
+        )}
       </article>
       <nav aria-labelledby="toc-heading" className={styles.directory}>
-        <h2 id="toc-heading">条款目录</h2>
+        <h2 id="toc-heading">法律与帮助</h2>
         <ol>
           {legalSections.map(({ id, label, summary }, index) => (
             <li key={id}>

@@ -24,8 +24,8 @@ export default async function Onboarding() {
         <li><strong>定价与开售</strong><p>为 30 天或 365 天订阅定价，商品审核通过后自行开售。</p></li>
       </ol>
       <figure className={styles.onboardFigure}>
-        <Image src="/clay/publishing.webp" alt="叠放的书本与铅笔，象征整理并发布知识库"
-          width={1200} height={900} unoptimized />
+        <Image src="/illustrations/publishing.svg" alt=""
+          width={480} height={360} unoptimized />
       </figure>
     </div>
     <section className={cn('panel stack', styles.apply)}>

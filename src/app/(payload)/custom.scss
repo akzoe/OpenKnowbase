@@ -1,272 +1,181 @@
-@import url('../clay.css');
-
-/*
- * Clay theme for the Payload admin. Shared tokens (paper, ink, line, lime,
- * pastel blue/coral/sand, radii) come from ../clay.css; the variables below
- * retint Payload's elevation and semantic scales. Payload's own rules live in
- * @layer payload-default, so these unlayered overrides win without !important.
- */
-
-/* Warm neutral elevation scale: ink text, paper canvas, hairline borders. */
-:root {
-  --color-base-0: var(--surface);
-  --color-base-50: #faf9f6;
-  --color-base-100: var(--subtle);
-  --color-base-150: var(--line);
-  --color-base-200: #c2bcb4;
-  --color-base-250: #b1aba2;
-  --color-base-300: #9e9990;
-  --color-base-350: #8c877e;
-  --color-base-400: var(--tertiary);
-  --color-base-450: #6b6760;
-  --color-base-500: #5e5a54;
-  --color-base-550: var(--muted);
-  --color-base-600: #4d4a45;
-  --color-base-650: #45423d;
-  --color-base-700: #3c3934;
-  --color-base-750: #32302c;
-  --color-base-800: var(--ink);
-  --color-base-850: #171614;
-  --color-base-900: #121110;
-  --color-base-950: #0c0b0a;
-  --color-base-1000: #000000;
-}
-
-/* Success reads as calm blue (blue-ink family). */
-:root {
-  --color-success-50: #f0f8ff;
-  --color-success-100: #e3f3ff;
-  --color-success-150: #cfe9fb;
-  --color-success-200: #b3dcf7;
-  --color-success-250: #8cc8ee;
-  --color-success-300: #62afe1;
-  --color-success-350: #4194cd;
-  --color-success-400: #347db5;
-  --color-success-450: #2c6c9f;
-  --color-success-500: #285483;
-  --color-success-550: #234d7a;
-  --color-success-600: #1f446c;
-  --color-success-650: #1b3b5e;
-  --color-success-700: #173251;
-  --color-success-750: #142c46;
-  --color-success-800: #11263c;
-  --color-success-850: #0e2033;
-  --color-success-900: #0c1b2b;
-  --color-success-950: #07111d;
-}
-
-/* Warning reads as sand with warm brown ink. */
-:root {
-  --color-warning-50: #fbf7ec;
-  --color-warning-100: #f6f0e3;
-  --color-warning-150: #f0e7d2;
-  --color-warning-200: #e8d9b8;
-  --color-warning-250: #dfc997;
-  --color-warning-300: #d4b672;
-  --color-warning-350: #c8a352;
-  --color-warning-400: #bb9038;
-  --color-warning-450: #ac7e2b;
-  --color-warning-500: #8f651c;
-  --color-warning-550: #7f5a19;
-  --color-warning-600: #745117;
-  --color-warning-650: #6b4b14;
-  --color-warning-700: #5e4112;
-  --color-warning-750: #523811;
-  --color-warning-800: #45300f;
-  --color-warning-850: #37260c;
-  --color-warning-900: #2a1d0a;
-  --color-warning-950: #1c1307;
-}
-
-/* Error reads as clay coral with rust ink. */
-:root {
-  --color-error-50: #fff3ed;
-  --color-error-100: #ffe7dc;
-  --color-error-150: #ffd4c2;
-  --color-error-200: #fbb8a0;
-  --color-error-250: #f39577;
-  --color-error-300: #e97658;
-  --color-error-350: #d95e42;
-  --color-error-400: #c84c32;
-  --color-error-450: #b3442d;
-  --color-error-500: #a13e28;
-  --color-error-550: #923723;
-  --color-error-600: #81301f;
-  --color-error-650: #712a1c;
-  --color-error-700: #602419;
-  --color-error-750: #511e15;
-  --color-error-800: #421811;
-  --color-error-850: #34130e;
-  --color-error-900: #26100a;
-  --color-error-950: #170905;
-}
+@import url('../../../public/theme.css');
 
 :root {
-  --admin-nav-bg: var(--sand);
-  --admin-secondary-text: var(--muted);
-  --theme-border-color: var(--line);
-  --theme-bg: var(--paper);
-  --theme-input-bg: var(--surface);
-  --theme-text: var(--ink);
-  --theme-overlay: rgb(27 26 24 / 50%);
-  --style-radius-s: 8px;
-  --style-radius-m: var(--radius-control);
-  --style-radius-l: var(--radius);
-  --font-body: var(--sans);
-  --font-serif: var(--sans);
-  --accessibility-outline: 2px solid var(--blue-ink);
+  --color-base-0: #fff;
+  --color-base-50: #faf8f5;
+  --color-base-100: #f1f0ee;
+  --color-base-150: #ebe9e6;
+  --color-base-200: #d9d7d4;
+  --color-base-250: #cfcdca;
+  --color-base-300: #bcc1be;
+  --color-base-350: #a8afad;
+  --color-base-400: #969e9b;
+  --color-base-450: #838e89;
+  --color-base-500: #717d79;
+  --color-base-550: #5c6864;
+  --color-base-600: #485450;
+  --color-base-650: #3c4743;
+  --color-base-700: #323c38;
+  --color-base-750: #29302d;
+  --color-base-800: #1e2421;
+  --color-base-850: #1e1f21;
+  --color-base-900: #121715;
+  --color-base-950: #111216;
+  --color-base-1000: #0a0b0f;
+  --theme-border-color: var(--border-tertiary);
+  --theme-bg: var(--background-primary);
+  --theme-input-bg: var(--base-default);
+  --theme-text: var(--foreground-primary);
+  --theme-overlay: var(--overlay);
+  --style-radius-s: 2px;
+  --style-radius-m: var(--control-radius);
+  --style-radius-l: var(--card-radius);
+  --font-body: var(--font-sans);
+  --font-serif: var(--serif);
+  --font-mono: var(--mono);
+  --accessibility-outline: 2px solid var(--brand-base);
 }
 
-html[data-theme='dark'] {
-  --admin-nav-bg: var(--theme-elevation-50);
-  --admin-secondary-text: var(--theme-elevation-650);
-  --accessibility-outline: 2px solid var(--accent);
-  --theme-border-color: var(--theme-elevation-150);
-  --theme-input-bg: var(--theme-elevation-50);
-  --theme-bg: var(--theme-elevation-0);
-  --theme-text: var(--theme-elevation-1000);
-  --theme-overlay: rgb(12 11 10 / 75%);
-}
+html[data-theme='light'] { color-scheme: light; }
+html[data-theme='dark'] { color-scheme: dark; }
 
-:where(h1, h2, h3, h4, h5, h6) {
-  text-wrap: balance;
-  overflow-wrap: anywhere;
-}
-
-p {
-  text-wrap: pretty;
-}
-
-.table,
-time,
-input[type='number'] {
+body {
+  font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  accent-color: var(--brand-base);
 }
 
-.table thead {
-  color: var(--admin-secondary-text);
-}
+:focus-visible { outline: var(--accessibility-outline); outline-offset: 2px; }
+::selection { background-color: var(--brand-20); color: var(--foreground-primary); }
+:where(h1, h2, h3, h4) { text-wrap: balance; overflow-wrap: anywhere; }
+h1 { font: 400 clamp(2rem, 1.6rem + 1.5vw, 3.125rem)/1.12 var(--serif); letter-spacing: -0.04em; }
+h2 { font-weight: 500; letter-spacing: -0.02em; }
+p { text-wrap: pretty; }
+.table thead { color: var(--foreground-secondary); background: var(--background-secondary); }
+.table thead th { font-weight: 500; }
+.table td { overflow-wrap: anywhere; }
+.table tbody tr:hover { background: var(--brand-8); }
 
-.table thead th {
-  font-weight: 600;
-}
-
-.table td {
-  overflow-wrap: anywhere;
-}
-
-.btn,
-.nav__link {
-  transition: none;
-}
-.btn--style-primary {
-  --bg-color: var(--accent);
-  --hover-bg: var(--accent-strong);
-  --color: var(--ink);
-  --hover-color: var(--ink);
-}
-
-.btn--style-primary.btn--disabled {
-  --bg-color: var(--theme-elevation-100);
-  --color: var(--admin-secondary-text);
-  --hover-bg: var(--bg-color);
-  --hover-color: var(--color);
+.btn { border-radius: var(--control-radius); }
+.btn--style-primary:not(.btn--disabled) {
+  --bg-color: var(--foreground-primary);
+  --hover-bg: var(--foreground-secondary);
+  --color: var(--foreground-invert);
+  --hover-color: var(--foreground-invert);
+  box-shadow: var(--shadow-button);
 }
 
 .btn--style-secondary {
-  --color: var(--theme-text);
-  --btn-border: 1px solid var(--theme-elevation-400);
-  --hover-color: var(--theme-text);
-  --hover-btn-border: 1px solid var(--theme-text);
+  --color: var(--foreground-primary);
+  --btn-border: 1px solid var(--border-tertiary);
+  --hover-color: var(--foreground-primary);
+  --hover-btn-border: 1px solid var(--border-control);
 }
 
-/* Sand navigation rail with a lime selected pill and ink label. */
+.app-header__step-nav-wrapper,
+.app-header__step-nav { min-inline-size: 0; }
+
 .nav {
-  background-color: var(--admin-nav-bg);
-  border-inline-end-color: var(--theme-border-color);
+  background-color: var(--background-secondary);
+  border-inline-end: 1px solid var(--border-line);
 }
 
 .nav__link {
-  padding-block: 0.5rem;
-  overflow-wrap: anywhere;
-  padding-inline-start: 0.625rem;
-  padding-inline-end: 0.75rem;
+  padding: 0.5rem 0.75rem;
   margin-inline-end: 0.625rem;
-  border-radius: var(--radius-control);
+  border-radius: var(--control-radius);
+  overflow-wrap: anywhere;
   text-decoration: none;
 }
 
 .nav__link:hover {
-  background-color: var(--theme-bg);
-  color: var(--theme-text);
+  background-color: var(--base-default);
+  color: var(--foreground-primary);
   text-decoration: none;
 }
 
 .nav__link:has(> .nav__link-indicator) {
-  background-color: var(--accent);
-  color: var(--ink);
-  font-weight: 650;
-}
-
-.nav__link-indicator {
-  background: var(--ink);
-}
-
-.nav-group__toggle:hover,
-.nav-group__toggle:focus-visible {
-  color: var(--theme-text);
-}
-
-.nav-group__toggle:hover .stroke,
-.nav-group__toggle:focus-visible .stroke {
-  stroke: var(--theme-text);
-}
-
-/*
- * Brand replacement: collapse Payload's inline SVG logo and render the product
- * name on the login wrapper instead. Structure verified against
- * @payloadcms/ui graphics/Logo and the compiled login styles.
- */
-svg.graphic-logo {
-  position: absolute;
-  width: 0;
-  height: 0;
-  overflow: hidden;
-  pointer-events: none;
-}
-
-svg.graphic-logo path {
-  fill: var(--ink);
-}
-
-.login__brand {
-  position: relative;
-  min-height: 40px;
-  align-items: center;
-  flex-direction: column;
-}
-
-.login__brand::before {
-  content: 'OpenKnowbase';
-  display: block;
-  width: 100%;
-  color: var(--theme-text);
-  font-family: var(--font-body);
-  font-size: clamp(1.5rem, 6vw, 1.875rem);
-  font-weight: 700;
-  line-height: 1.15;
-  text-align: center;
-}
-
-.login__brand::after {
-  content: '后台';
-  display: block;
-  width: 100%;
-  margin-top: 0.375rem;
-  color: var(--admin-secondary-text);
-  font-family: var(--font-body);
-  font-size: 0.9375rem;
+  background-color: var(--brand-8);
+  color: var(--brand-ink);
   font-weight: 500;
-  line-height: 1.4;
-  text-align: center;
+}
+
+.nav__link-indicator { background: var(--brand-base); }
+.nav-group__toggle { color: var(--foreground-secondary); font: 500 0.85rem/1.5 var(--mono); letter-spacing: 0.6px; }
+
+.okb-logo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--foreground-primary);
+  font: 650 clamp(1.5rem, 6vw, 1.875rem)/1.15 var(--font-sans);
+  text-decoration: none;
+  letter-spacing: -0.05em;
+}
+
+.okb-dashboard {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--grid-gap);
+  margin-block-end: 2rem;
+  padding-block: 1.5rem 2rem;
+  border-block-end: 1px solid var(--border-line);
+}
+
+.okb-dashboard span {
+  font: 500 12px/16px var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: var(--brand-ink);
+}
+
+.okb-dashboard h1 { margin: 0.5rem 0 0; }
+.okb-dashboard nav { display: flex; flex-wrap: wrap; gap: 0.625rem; }
+.okb-dashboard a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0.625rem 1rem;
+  background: var(--base-default);
+  border-radius: var(--control-radius);
+  box-shadow: inset 0 0 0 1px var(--border-tertiary), var(--shadow-button);
+  color: var(--foreground-primary);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.okb-dashboard a:first-child { background: var(--foreground-primary); color: var(--foreground-invert); }
+.okb-dashboard a:hover { box-shadow: inset 0 0 0 1px var(--brand-base), var(--shadow-button); }
+.collections__card-list { gap: var(--grid-gap); }
+.collections .card {
+  border: 0;
+  background: var(--base-default);
+  border-radius: var(--card-radius);
+  box-shadow: inset 0 0 0 1px var(--border-tertiary);
+}
+
+.collections .card:hover { box-shadow: inset 0 0 0 1px var(--brand-20), var(--shadow-drop); }
+.collections .card__title { font: 500 1.25rem/1.4 var(--font-sans); }
+.collections .card__title::after {
+  content: '';
+  display: inline-block;
+  width: 0.65em;
+  height: 0.65em;
+  margin-inline-start: 0.5em;
+  background: linear-gradient(135deg, transparent 44%, var(--brand-base) 45% 55%, transparent 56%);
+  border-block-start: 1.5px solid var(--brand-base);
+  border-inline-end: 1.5px solid var(--brand-base);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .btn, .nav__link { transition: background-color 180ms var(--ease-out-soft), color 180ms var(--ease-out-soft); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn, .nav__link, .card { transition: none; }
 }
