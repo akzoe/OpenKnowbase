@@ -77,10 +77,10 @@ export async function exchangeCode(config: Config, code: string, nonce: string, 
       ...(provider === 'google' ? { code_verifier: verifier } : {}),
     }),
   })
-  if (!response.ok) throw new Error('授权码验证失败')
+  if (!response.ok) throw new Error('Authorization code verification failed')
   const tokens: unknown = await response.json()
   if (!tokens || typeof tokens !== 'object' || !('id_token' in tokens) || typeof tokens.id_token !== 'string') {
-    throw new Error('缺少身份令牌')
+    throw new Error('Missing identity token')
   }
   const { payload } = await jwtVerify(tokens.id_token, keys, {
     algorithms: ['RS256'], issuer, audience: client, requiredClaims: ['exp', 'iat', 'sub', 'nonce'],
@@ -89,7 +89,7 @@ export async function exchangeCode(config: Config, code: string, nonce: string, 
   if (payload.nonce !== nonce || payload.aud !== client ||
       (payload.azp !== undefined && payload.azp !== client) ||
       typeof payload.sub !== 'string' || !payload.sub.trim() || payload.sub.length > 255) {
-    throw new Error('身份令牌不匹配')
+    throw new Error('Identity token mismatch')
   }
   const email = normalizeEmail(payload.email)
   const verified = payload.email_verified === true || payload.email_verified === 'true'

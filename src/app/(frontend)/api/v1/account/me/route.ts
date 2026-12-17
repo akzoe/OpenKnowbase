@@ -13,6 +13,6 @@ export async function GET(request: Request) {
     const { id, username, displayName, bio, role, createdAt } = user
     return v1Response(request, { user: { id, username, displayName, bio, role, createdAt } })
   } catch {
-    return v1Response(request, null, 500, { code: 'INTERNAL_ERROR', message: '加载账户失败' })
+    return v1Response(request, null, 500, { code: 'INTERNAL_ERROR', message: 'Couldn’t load your account' })
   }
 }

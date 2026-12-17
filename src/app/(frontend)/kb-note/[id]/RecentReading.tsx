@@ -12,7 +12,7 @@ export function RecentReading({ id }: { id: number }) {
       void recordOpening(id).then((saved) => {
         if (!saved) setFailed(true)
       }).catch(() => {
-        console.warn('未能保存最近阅读')
+        console.warn('Couldn’t save your reading position')
         setFailed(true)
       })
     }
@@ -23,8 +23,8 @@ export function RecentReading({ id }: { id: number }) {
   if (!failed) return null
   return (
     <div className="notice row">
-      <span role="status">未能保存阅读记录，换设备后可能无法从本篇继续。</span>
-      <button className="btn secondary" type="button" onClick={() => window.location.reload()}>刷新重试</button>
+      <span role="status">Your reading position wasn’t saved. You may lose your place when switching devices.</span>
+      <button className="btn secondary" type="button" onClick={() => window.location.reload()}>Refresh and retry</button>
     </div>
   )
 }

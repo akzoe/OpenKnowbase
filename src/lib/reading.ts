@@ -40,7 +40,7 @@ const noteContext = cache(async (id: number) => {
   if (!row) return null
   const { baseId, baseTitle, creator, baseRestricted, effectiveVersion, price30, price365, onSale, ...note } = row
   const base = { id: baseId, title: baseTitle, creator, restricted: !!baseRestricted, effectiveVersion, price30, price365 }
-  return { note, base, onSale: !!onSale, title: note.title?.trim() || '未命名笔记' }
+  return { note, base, onSale: !!onSale, title: note.title?.trim() || 'Untitled note' }
 })
 
 // Metadata never depends on who requested the page, including its creator.

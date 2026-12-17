@@ -109,7 +109,7 @@ pnpm run test:int --exclude tests/int/creator.int.spec.ts --exclude tests/int/me
 | L13 | 2026-12-17 | 验收中断 | 验收脚本固定局域网地址。主机切换稳定别名后，脚本在传输前退出。 | 按当前环境核对主机别名、密钥算法和远端身份。 | `tests/int/maintenance.int.spec.ts`「checks the stable Ubuntu host alias and key before transferring a snapshot」 | 执行主机或传输方式变化时复查。 | [渠道切换](#2026-12-17-登录和支付渠道切换) |
 | L14 | 2026-12-17 | 预览中断 | 浏览器测试读者订单时本地 SQLite 报锁冲突。多个路由包可重复初始化同一个库的代理。 | 在 Node 进程内共享本地 Wrangler 代理。远程迁移与原生 Worker 单独取绑定。 | `tests/int/media.int.spec.ts`「shares local D1 and R2 when separate bundles load the Payload configuration」 | 替换本地存储时用隔离订单验证跨路由读写。 | [渠道切换](#2026-12-17-登录和支付渠道切换) |
 | L15 | 2026-12-17 | 浏览器测试中断 | 用 Playwright 的 `browser.newPage()` 创建管理页后，再打开同一登录状态的第二个页面会失败。 | 用 `browser.newContext()` 创建独立的管理员环境，在其中打开两个页面，结束后关闭整个环境。 | `tests/e2e/admin.e2e.spec.ts`「新读者收到指定分成邀请后申请，管理员审核后才能看自己的收益」 | 更换浏览器测试框架或账户初始化方式时复查。 | [界面整备](#2026-12-17-全站界面整备) |
-| L16 | 2026-12-17 | 窄屏排版 | 320 像素时，后台等宽导航使“售后与举报”末字独占一行。只检查整页宽度和导航高度会漏报。 | 按标签长度分配空间，逐项检查文字行数和导航总行数。 | `tests/e2e/layout.e2e.spec.ts`「管理后台七个入口在手机和桌面都能完整显示」 | 更改导航名称、数量或断点时复查。 | [窄屏截图复查](#2026-12-17-全站界面整备) |
+| L16 | 2026-12-17 | 窄屏排版 | 320 像素时，后台等宽导航使“售后与举报”末字独占一行。英文前台的登录按钮也曾单独换行。只检查整页宽度和导航高度会漏报。 | 按标签长度分配空间，逐项检查文字行数和导航总行数。英文前台另检查首尾入口是否同排。 | `tests/e2e/layout.e2e.spec.ts`「管理后台七个入口在手机和桌面都能完整显示」和 `tests/e2e/layout.e2e.spec.ts`「首页首屏显示阅读与订阅条件，页脚可直接进入法律与帮助」 | 更改导航名称、数量或断点时复查。 | [窄屏截图复查](#2026-12-17-全站界面整备)和[英文导航](#2026-12-17-英文前台) |
 | L17 | 2026-12-17 | 发现计数 | 301 个匹配项在第 50 页误称“共 300 个”。分页上限隐藏了加载入口。 | 单独判断是否还有未展示的结果。 | `tests/int/discovery.int.spec.ts`「counts displayed cards for $size bases with $query」 | 更改分页或结果统计时复查。 | [目录和订单修正](#2026-12-17-目录和订单修正) |
 | L18 | 2026-12-17 | 订单配色 | 订单主按钮使用全站强调色，和进度条当前步骤同色。 | 订单操作复用默认按钮，检查颜色和类名。 | `tests/int/payment-pages.int.spec.ts`「keeps payment as the main action while the order is pending」 | 更改按钮或订单进度条时复查。 | [目录和订单修正](#2026-12-17-目录和订单修正) |
 | L21 | 2026-12-17 | 支付误报 | 单看开始时间会误报仍在正常核对的支付，也会漏掉不足 30 分钟但补偿已停的订单。 | 对照会话号和补偿计划，停滞的待付单进后台。 | `tests/int/pilot-acceptance.int.spec.ts`「distinguishes a scheduled checkout from a stalled or untracked payment」 | 调整核对队列或补偿时复查。 | [交易队列](#2026-12-17-交易队列) |
@@ -132,6 +132,10 @@ L19、L20 随一次性预生产导入工具退役。远程开发代理曾挂起�
 5. 按[验收与恢复](#验收与恢复)在[维护记录](#维护记录)写下改动、命令、实际受测内容和未覆盖项。重复处理同一事件时，台账和记录保持原内容。
 
 ## 维护记录
+
+### 2026-12-17 英文前台
+
+在本机隔离副本中执行 `pnpm migrate && pnpm seed && pnpm build`。英文首页原导航在 320 像素下首尾入口相差 44 像素，旧的整页宽度检查仍通过。给[首屏测试](../tests/e2e/layout.e2e.spec.ts)补上首尾入口位置断言，在修改样式前复现失败。缩短英文书库入口并调整小屏间距后复查 320、768 和 1280 像素。用 `pnpm run test:int`、`node scripts/verify-preview.mjs` 和 `pnpm run test:e2e` 核对英文示例、中文后台和跨区跳转。未连接实际商户或投递真实邮件。
 
 ### 2026-12-17 前台入口与筛选
 

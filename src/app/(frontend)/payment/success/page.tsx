@@ -9,7 +9,7 @@ import { orderReference, notePath, paymentUrl } from '../receipt'
 import { localDate, money, OrderFrame, type Query, Unavailable } from '../flow'
 import styles from '../payment.module.css'
 
-export const metadata = { title: '支付结果', robots: { index: false } }
+export const metadata = { title: 'Payment result', robots: { index: false } }
 
 export default async function SuccessPage({ searchParams }: { searchParams: Promise<Query> }) {
   const query = await searchParams
@@ -26,7 +26,7 @@ export default async function SuccessPage({ searchParams }: { searchParams: Prom
   if (!order.startsAt || !order.endsAt) return <Unavailable retry={payment} />
 
   const sandbox = order.provider === 'sandbox'
-  const channel = order.provider === 'airwallex' ? 'Airwallex 支付' : 'Stripe 历史支付'
+  const channel = order.provider === 'airwallex' ? 'Airwallex payment' : 'Legacy Stripe payment'
   const returnTo = notePath(query.returnTo) ||
     (!sandbox ? notePath((await cookies()).get(`okb-note-${reference}`)?.value) : '')
 
@@ -35,25 +35,25 @@ export default async function SuccessPage({ searchParams }: { searchParams: Prom
   const destination = notes.some(({ id }) => `/kb-note/${id}` === returnTo)
     ? returnTo : `/kb-profile/${order.baseId}`
   return (
-    <OrderFrame step={3} title="支付成功">
+    <OrderFrame step={3} title="Payment successful">
       <div className={styles.product}>
         <h2>{order.title}</h2>
-        <p>{sandbox ? '模拟支付' : channel} {money(order.amount)} · {order.termDays} 天{sandbox && ' · 未实际扣款'}</p>
-        {user && <p>{localDate(order.startsAt)} 至 {localDate(order.endsAt)}（北京时间）</p>}
-        <p className="muted">订单号　{order.reference}</p>
+        <p>{sandbox ? 'Demo payment' : channel} {money(order.amount)} · {order.termDays} days{sandbox && ' · No charge made'}</p>
+        {user && <p>{localDate(order.startsAt)} through {localDate(order.endsAt)} (Beijing time)</p>}
+        <p className="muted">Order number {order.reference}</p>
       </div>
       {!user && (
         <p className="notice">
-          本次购买的阅读凭证保存在当前浏览器。清除浏览器数据或更换设备后，需要登录购买账户。
+          Your reading receipt is stored in this browser. After clearing browser data or changing devices, sign in to the purchasing account.
         </p>
       )}
       <div className="row">
-        <Link className="btn" href={destination} prefetch={false}>开始阅读</Link>
+        <Link className="btn" href={destination} prefetch={false}>Start reading</Link>
         {user ? (
-          <Link className="btn secondary" href="/account/library">我的知识库</Link>
+          <Link className="btn secondary" href="/account/library">My library</Link>
         ) : (
           <Link className="btn secondary" href={`/recover?intent=setup&returnTo=${encodeURIComponent(destination)}`}>
-            设置密码
+            Set password
           </Link>
         )}
       </div>

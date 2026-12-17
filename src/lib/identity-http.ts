@@ -15,18 +15,18 @@ export async function readBody(request: Request): Promise<Record<string, unknown
 export async function authResponse(request: Request, action: 'login' | 'logout') {
   const headers = { 'Cache-Control': 'private, no-store' }
   const fail = (error: string, status: number) => Response.json({ error }, { status, headers })
-  if (!sameOrigin(request)) return fail('验证请求无效。', 403)
+  if (!sameOrigin(request)) return fail('Invalid verification request.', 403)
   try {
     if (action === 'logout') {
       await signOut()
     } else {
       const input = await readBody(request)
-      if (!input) return fail('请输入邮箱或原登录手机号，以及密码。', 400)
+      if (!input) return fail('Enter your email or existing phone number and password.', 400)
       const result = await signIn(input)
       if ('error' in result) return fail(result.error, result.status)
     }
     return Response.json({ success: true }, { headers })
   } catch {
-    return fail('账户服务暂不可用。', 503)
+    return fail('Account service unavailable.', 503)
   }
 }

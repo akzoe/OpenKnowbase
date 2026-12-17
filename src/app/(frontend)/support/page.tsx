@@ -3,12 +3,12 @@ import { cn } from '@/lib/cn'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { requireUser } from '@/lib/auth'
-import { noteReasons, orderReasons, parseSupportTarget, readerSupport, submitSupport, supportStatuses } from '@/lib/support'
+import { parseSupportTarget, readerSupport, submitSupport } from '@/lib/support'
 import { SubmitOrder } from '../payment/SubmitOrder'
-import { TicketDetails, ticketTitle } from './details'
+import { noteReasons, orderReasons, supportStatuses, TicketDetails, ticketTitle } from './details'
 import styles from './support.module.css'
 
-export const metadata = { title: '售后与举报', robots: { index: false } }
+export const metadata = { title: 'Support and reports', robots: { index: false } }
 
 async function submit(form: FormData) {
   'use server'
@@ -36,23 +36,23 @@ export default async function SupportPage({ searchParams }: {
   return (
     <main className={cn('wrap page stack', styles.shell)}>
       <header>
-        <h1>售后与举报</h1>
-        {!showOrderLink && <Link className="btn secondary" href="/account/orders">我的订单</Link>}
+        <h1>Support and reports</h1>
+        {!showOrderLink && <Link className="btn secondary" href="/account/orders">My orders</Link>}
       </header>
-      <p>从「我的订单」发起售后或申诉，或在笔记页举报内容。运营人员会人工核对，处理进度和回复显示在这里。提交申请不会自动退款。</p>
-      {unavailable && <p role="alert" className="error">无法提交，请从自己的订单或可查看的笔记重新进入。</p>}
-      {query.result === 'submitted' && <p role="status" className="notice">已提交，请在下方查看进度。</p>}
-      {query.result === 'unchanged' && <p role="alert" className="error">同类问题可能正在处理，或内容已更改。请先核对下方记录。</p>}
-      {query.result === 'failed' && <p role="alert" className="error">未能确认提交结果。请先核对下方记录，再决定是否重试。</p>}
+      <p>Request help or appeal from My orders, or report a note from its page. Staff review each request. Check progress and replies here. Requests don’t automatically issue refunds.</p>
+      {unavailable && <p role="alert" className="error">Couldn’t submit. Start again from your own order or a note you can view.</p>}
+      {query.result === 'submitted' && <p role="status" className="notice">Submitted. Track progress below.</p>}
+      {query.result === 'unchanged' && <p role="alert" className="error">A similar request may be open, or the content may have changed. Check your records below.</p>}
+      {query.result === 'failed' && <p role="alert" className="error">Couldn’t confirm submission. Check your records below before retrying.</p>}
       {item && (
         <form className="panel stack" action={submit} aria-labelledby="target">
-          <h2 id="target">{item.kind === 'order' ? '售后与申诉' : '举报笔记'} · {item.title}</h2>
+          <h2 id="target">{item.kind === 'order' ? 'Support and appeals' : 'Report note'} · {item.title}</h2>
           {item.kind === 'order' ? (
             <>
               <input type="hidden" name="order" value={item.reference} />
-              <p className="muted">订单号 <code>{item.reference}</code></p>
+              <p className="muted">Order number <code>{item.reference}</code></p>
               <fieldset>
-                <legend>申请类型（必选）</legend>
+                <legend>Request type (required)</legend>
                 {Object.entries(orderReasons).map(([value, label]) => (
                   <label className={styles.choice} htmlFor={value} key={value}>
                     <input id={value} type="radio" name="reason" value={value} required defaultChecked={value === 'SERVICE'} />
@@ -64,38 +64,38 @@ export default async function SupportPage({ searchParams }: {
           ) : (
             <>
               <input type="hidden" name="note" value={item.id} />
-              <label className="field" htmlFor="reason">举报原因（必选）
+              <label className="field" htmlFor="reason">Report reason (required)
                 <select id="reason" name="reason" defaultValue="" required>
-                  <option value="" disabled>请选择举报原因</option>
+                  <option value="" disabled>Select a reason</option>
                   {Object.entries(noteReasons).map(([value, label]) => <option value={value} key={value}>{label}</option>)}
                 </select>
               </label>
             </>
           )}
           <div className="field">
-            <label htmlFor="description">问题说明（必填）</label>
-            <p className="muted" id="help">限 500 字。请说明遇到的问题和希望如何处理。请勿填写密码、验证码、银行卡号或他人隐私。</p>
+            <label htmlFor="description">Description (required)</label>
+            <p className="muted" id="help">In up to 500 characters, describe the issue and desired outcome. Leave out passwords, codes, card numbers and other people’s private information.</p>
             <textarea id="description" name="description" rows={4} maxLength={500} required
               aria-invalid={invalid || undefined} aria-describedby={invalid ? 'help invalid' : 'help'} />
-            {invalid && <p role="alert" className="error" id="invalid">请选择类型或原因，并填写 1 至 500 字的问题说明。</p>}
+            {invalid && <p role="alert" className="error" id="invalid">Choose a type or reason and enter a description of 1–500 characters.</p>}
           </div>
           <div className="row">
-            <SubmitOrder primary label={item.kind === 'order' ? '提交申请' : '提交举报'} />
-            <Link className="btn secondary" href="/support">取消</Link>
+            <SubmitOrder primary label={item.kind === 'order' ? 'Submit request' : 'Submit report'} />
+            <Link className="btn secondary" href="/support">Cancel</Link>
           </div>
         </form>
       )}
       <header>
-        <h2>我的记录</h2>
-        <span className="muted">共 {history.totalDocs} 条 · 北京时间</span>
+        <h2>My requests</h2>
+        <span className="muted">{history.totalDocs} {history.totalDocs === 1 ? 'request' : 'requests'} · Beijing time</span>
       </header>
       {!history.docs.length && (
         <div className={cn('panel', styles.empty)}>
-          <p className="muted">此页暂无记录。</p>
+          <p className="muted">No records on this page.</p>
           {page > 1 ? (
-            <Link className="btn secondary" href="/support">返回第一页</Link>
+            <Link className="btn secondary" href="/support">Back to first page</Link>
           ) : showOrderLink && (
-            <Link className="btn secondary" href="/account/orders">我的订单</Link>
+            <Link className="btn secondary" href="/account/orders">My orders</Link>
           )}
         </div>
       )}
@@ -109,10 +109,10 @@ export default async function SupportPage({ searchParams }: {
         </article>
       ))}
       {(history.totalPages > 1 || page > 1) && (
-        <nav className="row" aria-label="记录翻页">
-          {page > 1 && <Link className="btn secondary" href={`/support?page=${Math.min(history.totalPages, page - 1)}`}>上一页</Link>}
-          <span>第 {page} 页，共 {history.totalPages} 页</span>
-          {page < history.totalPages && <Link className="btn secondary" href={`/support?page=${page + 1}`}>下一页</Link>}
+        <nav className="row" aria-label="Request pagination">
+          {page > 1 && <Link className="btn secondary" href={`/support?page=${Math.min(history.totalPages, page - 1)}`}>Previous</Link>}
+          <span>Page {page} of {history.totalPages}</span>
+          {page < history.totalPages && <Link className="btn secondary" href={`/support?page=${page + 1}`}>Next</Link>}
         </nav>
       )}
     </main>

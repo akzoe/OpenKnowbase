@@ -40,9 +40,9 @@ async function readEvent(request: Request) {
 }
 
 export async function POST(request: Request) {
-  if (!sameOrigin(request)) return Response.json({ error: '验证请求无效。' }, { status: 403, headers })
+  if (!sameOrigin(request)) return Response.json({ error: 'Invalid verification request.' }, { status: 403, headers })
   const event = await readEvent(request).catch(() => null)
-  if (!event) return Response.json({ error: '事件记录无效' }, { status: 400, headers })
+  if (!event) return Response.json({ error: 'Invalid event' }, { status: 400, headers })
   try {
     const db = await database()
     const now = Date.now()
@@ -58,6 +58,6 @@ export async function POST(request: Request) {
     `).bind(event.eventName, event.journeyId, event.base, event.count, now, event.journeyId, now - 60_000).run()
     return new Response(null, { status: 204, headers })
   } catch {
-    return Response.json({ error: '事件记录失败' }, { status: 500, headers })
+    return Response.json({ error: 'Couldn’t record event' }, { status: 500, headers })
   }
 }

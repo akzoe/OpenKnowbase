@@ -1,11 +1,11 @@
 import NotFound from './(frontend)/not-found'
 import './(frontend)/styles.css'
 
-export const metadata = { title: '找不到页面 · OpenKnowbase' }
+export const metadata = { title: 'Page not found · OpenKnowbase' }
 
 export default function GlobalNotFound() {
   return (
-    <html lang="zh-CN" className="okb">
+    <html lang="en" className="okb">
       <body><NotFound /></body>
     </html>
   )

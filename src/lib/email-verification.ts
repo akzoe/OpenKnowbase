@@ -7,9 +7,9 @@ import { emailMode, sendEmailCode, type EmailPurpose } from '@/lib/email-provide
 import { normalizeEmail } from '@/lib/identity'
 import { siteOrigin } from '@/lib/site-origin'
 
-export const unavailable = '邮箱验证暂不可用，请稍后再试。'
-const invalid = '验证码有误或已失效，请检查后重试或重新获取。'
-const limited = '请求过于频繁，请等 60 秒再试。达到每小时上限后，请稍后再试。'
+export const unavailable = 'Email verification is unavailable. Try again later.'
+const invalid = 'Code invalid or expired. Check it or request another.'
+const limited = 'Too many requests. Wait 60 seconds before trying again. If you reached the hourly limit, try again later.'
 
 function digest(value: string) {
   const key = process.env.PAYLOAD_SECRET

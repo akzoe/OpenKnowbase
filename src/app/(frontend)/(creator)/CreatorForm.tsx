@@ -26,15 +26,15 @@ function Actions({ command, primary, secondary, tone = 'primary', confirmation }
     value: command.type === 'withdraw' ? 'yes' : command.type === 'note' ? 'publish' : 'submit',
     disabled: pending,
   }
-  const label = pending && !saving ? '处理中…' : primary
+  const label = pending && !saving ? 'Processing…' : primary
   return <div className={styles.actions}>
     {secondary && (
       <button className="btn secondary" type="submit" name="intent" value="save" disabled={pending}>
-        {saving ? '保存中…' : secondary}
+        {saving ? 'Saving…' : secondary}
       </button>
     )}
     {confirmation ? (
-      <ConfirmSubmit {...submit} danger={tone === 'danger'} title={`确认${primary}？`} description={confirmation} confirmLabel={`确定${primary}`}>
+      <ConfirmSubmit {...submit} danger={tone === 'danger'} title={`Confirm action — ${primary}?`} description={confirmation} confirmLabel={primary}>
         {label}
       </ConfirmSubmit>
     ) : <button {...submit} type="submit">{label}</button>}

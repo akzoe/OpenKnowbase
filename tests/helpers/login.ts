@@ -24,18 +24,18 @@ export async function fillPrivate(field: Locator, value: string) {
 
 export async function verifyEmail(device: Page, email: string, password: string | null, action: string) {
   const main = device.getByRole('main')
-  const send = main.getByRole('button', { name: '获取模拟验证码' })
+  const send = main.getByRole('button', { name: 'Get demo code' })
   await expect(send).toBeVisible()
-  const form = main.locator('form').filter({ has: device.getByRole('button', { name: '获取模拟验证码' }) })
-  await fillPrivate(form.getByLabel('邮箱', { exact: true }), email)
+  const form = main.locator('form').filter({ has: device.getByRole('button', { name: 'Get demo code' }) })
+  await fillPrivate(form.getByLabel('Email', { exact: true }), email)
   await form.getByRole('checkbox').check()
   await send.click()
   await expect(main.locator('#code-hint strong').or(main.getByRole('alert'))).toBeVisible()
   await expect(main.getByRole('alert')).toHaveCount(0)
   const code = await main.locator('#code-hint strong').innerText()
   if (!/^\d{6}$/.test(code)) throw new Error('Invalid preview code')
-  await fillPrivate(main.getByLabel('验证码', { exact: true }), code)
-  if (password) await fillPrivate(main.getByLabel('新密码', { exact: true }), password)
+  await fillPrivate(main.getByLabel('Verification code', { exact: true }), code)
+  if (password) await fillPrivate(main.getByLabel('New password', { exact: true }), password)
   await main.getByRole('button', { name: action, exact: true }).click()
 }
 
@@ -48,18 +48,18 @@ export async function phoneLogin(page: Page, phone: string, passphrase: string) 
   }
 
   if (new URL(page.url()).searchParams.get('mode') !== 'phone') {
-    await page.getByRole('link', { name: '手机号登录', exact: true }).click()
+    await page.getByRole('link', { name: 'Phone sign-in', exact: true }).click()
   }
-  await loginWithPassword(page, '手机号', phone, passphrase)
+  await loginWithPassword(page, 'Phone number', phone, passphrase)
 }
 
-export async function loginWithPassword(page: Page, label: '手机号' | '邮箱', value: string, passphrase: string) {
+export async function loginWithPassword(page: Page, label: 'Phone number' | 'Email', value: string, passphrase: string) {
   requireSandbox()
-  const form = page.getByRole('main').locator('form').filter({ has: page.getByLabel('密码', { exact: true }) })
+  const form = page.getByRole('main').locator('form').filter({ has: page.getByLabel('Password', { exact: true }) })
   await fillPrivate(form.getByLabel(label, { exact: true }), value)
-  await fillPrivate(form.getByLabel('密码', { exact: true }), passphrase)
+  await fillPrivate(form.getByLabel('Password', { exact: true }), passphrase)
   await form.getByRole('checkbox').check()
-  await form.getByRole('button', { name: '登录', exact: true }).click()
+  await form.getByRole('button', { name: 'Sign in', exact: true }).click()
 }
 
 export async function signIn(page: Page, role: keyof typeof phones) {

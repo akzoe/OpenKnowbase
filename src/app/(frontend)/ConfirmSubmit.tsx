@@ -10,10 +10,11 @@ type Props = Omit<ComponentPropsWithoutRef<'button'>, 'type' | 'onClick'> & {
   title: string
   description: string
   confirmLabel: string
+  cancelLabel?: string
   danger?: boolean
 }
 
-export function ConfirmSubmit({ title, description, confirmLabel, danger, children, disabled, ...props }: Props) {
+export function ConfirmSubmit({ title, description, confirmLabel, cancelLabel = 'Cancel', danger, children, disabled, ...props }: Props) {
   const trigger = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
   const { pending } = useFormStatus()
@@ -41,7 +42,7 @@ export function ConfirmSubmit({ title, description, confirmLabel, danger, childr
             <AlertDialog.Title>{title}</AlertDialog.Title>
             <AlertDialog.Description>{description}</AlertDialog.Description>
             <div className="row">
-              <AlertDialog.Cancel className="btn secondary">取消</AlertDialog.Cancel>
+              <AlertDialog.Cancel className="btn secondary">{cancelLabel}</AlertDialog.Cancel>
               <AlertDialog.Action
                 className={cn('btn', danger ? 'danger' : 'primary')}
                 disabled={blocked}

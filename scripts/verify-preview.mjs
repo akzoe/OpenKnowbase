@@ -33,12 +33,14 @@ async function request(path, status = 200, method = 'GET') {
 }
 
 const documents = {
-  terms: '服务条款', privacy: '隐私政策', cookies: 'Cookie 政策', copyright: '版权声明',
-  creator: '创作者协议', payment: '支付与退款说明', contact: '联系我们', about: '关于我们',
+  terms: 'Terms of Service', privacy: 'Privacy Policy', cookies: 'Cookie Policy', copyright: 'Copyright',
+  creator: 'Creator Agreement', payment: 'Payment and Refund Policy', contact: 'Contact', about: 'About',
 }
 for (const [section, title] of Object.entries(documents)) {
   const page = await request(`/legal/${section}`)
-  assert.ok((await page.text()).includes(`<h1>${title}</h1>`), `Missing ${section} document`)
+  const html = await page.text()
+  assert.match(html, /<html[^>]* lang="en"/)
+  assert.ok(html.includes(`<h1>${title}</h1>`), `Missing ${section} document`)
 }
 console.log(`Covered ${pages.length - 1 + Object.keys(documents).length} page entries`)
 
@@ -52,9 +54,9 @@ for (const path of ['/api/orders', '/api/v1/account/me']) {
   assert.ok((await response.json()).error)
 }
 
-const response = await request('/api/discovery?q=城市观察笔记')
+const response = await request('/api/discovery?q=City Field Notes')
 const { knowledgeBases } = await response.json()
-const book = knowledgeBases.find(({ title }) => title === '城市观察笔记')
+const book = knowledgeBases.find(({ title }) => title === 'City Field Notes')
 assert.ok(book, 'Preview catalog must include the seeded book')
 assert.equal(book.noteCount, 3)
 assert.equal(book.purchaseHint.priceMinorUnits, 1990)
@@ -111,6 +113,7 @@ for (const [methods, paths] of Object.entries(retiredMethods)) {
 }
 for (const path of ['/learn/retired', '/feed', '/account/inbox', '/admin/analytics', '/creator-post/1']) {
   const retired = await request(path, 410)
-  await retired.body?.cancel()
+  const lang = path.startsWith('/admin/') ? 'zh-CN' : 'en'
+  assert.ok((await retired.text()).includes(`<html lang="${lang}">`), path)
 }
 console.log(`${checks} preview HTTP requests passed`)

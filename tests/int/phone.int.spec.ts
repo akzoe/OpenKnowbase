@@ -179,7 +179,7 @@ describe('verified email registration and recovery', () => {
     expect(url).toBe('https://api.resend.com/emails')
     expect(options).toMatchObject({ method: 'POST', redirect: 'error', cache: 'no-store' })
     const body = JSON.parse(String(options?.body))
-    expect(body).toMatchObject({ from: 'notify@example.com', to: [email], subject: expect.stringContaining('注册') })
+    expect(body).toMatchObject({ from: 'notify@example.com', to: [email], subject: expect.stringContaining('Create account') })
     expect(sentCode()).toMatch(/^\d{6}$/)
     expect(String(options?.body)).not.toContain(original)
     const stored = db.prepare('SELECT * FROM email_challenges').get()!
@@ -205,12 +205,12 @@ describe('verified email registration and recovery', () => {
   it.each(["ABORT, 'offline'", 'IGNORE'])('requires current terms and a recorded audit before activation (%s)', async failure => {
     const stale = form()
     stale.set('legalVersion', 'old')
-    expect((await registerReader({}, stale)).error).toContain('协议')
+    expect((await registerReader({}, stale)).error).toContain('agreement')
     expect(send).not.toHaveBeenCalled()
     const state = await registerReader({}, form())
     const staleSubmit = form(state)
     staleSubmit.set('legalVersion', 'old')
-    expect((await registerReader({}, staleSubmit)).error).toContain('协议')
+    expect((await registerReader({}, staleSubmit)).error).toContain('agreement')
     expect(payload.create).not.toHaveBeenCalled()
     db.exec(`CREATE TRIGGER failed_audit BEFORE INSERT ON audit_events BEGIN SELECT RAISE(${failure}); END`)
     expect((await registerReader({}, form(state))).error).toBeTruthy()
@@ -243,7 +243,7 @@ describe('verified email registration and recovery', () => {
     sandbox()
     seed()
     const state = await registerReader({}, form())
-    expect((await registerReader({}, form(state, replacement))).error).toContain('登录或找回密码')
+    expect((await registerReader({}, form(state, replacement))).error).toContain('signing in, resetting your password')
     const attempt = await recover({}, form())
     expect((await recover({}, form(attempt, replacement))).error).toBeTruthy()
     expect(payload.update).not.toHaveBeenCalled()
@@ -327,7 +327,7 @@ describe('verified email registration and recovery', () => {
     sandbox()
     const state = await registerReader({}, form())
     payload.login.mockRejectedValueOnce(new Error('unavailable'))
-    expect((await registerReader({}, form(state))).error).toContain('注册成功')
+    expect((await registerReader({}, form(state))).error).toContain('Registration complete')
     expect(payload.create).toHaveBeenCalledOnce()
     await expect(login({}, form(state))).rejects.toThrow(checkout)
   })
@@ -349,8 +349,8 @@ describe('email verification boundaries', () => {
     vi.stubEnv('OKB_LOCAL', '0')
     vi.stubEnv('OKB_SANDBOX', '0')
     vi.stubEnv('RESEND_API_KEY', '')
-    expect((await registerReader({}, form())).error).toContain('暂不可用')
-    expect((await recover({}, form())).error).toContain('暂不可用')
+    expect((await registerReader({}, form())).error).toContain('unavailable')
+    expect((await recover({}, form())).error).toContain('unavailable')
     expect(send).not.toHaveBeenCalled()
     expect(payload.create).not.toHaveBeenCalled()
     expect(payload.update).not.toHaveBeenCalled()
@@ -360,14 +360,14 @@ describe('email verification boundaries', () => {
     sandbox()
     vi.stubEnv('OKB_ENV', environment)
     expect(emailMode()).toBe('disabled')
-    expect((await registerReader({}, form())).error).toContain('暂不可用')
+    expect((await registerReader({}, form())).error).toContain('unavailable')
     expect(send).not.toHaveBeenCalled()
   })
 
   it('limits concurrent sends, binds the address and purpose, and expires a code after five minutes', async () => {
     vi.useFakeTimers()
     const results = await Promise.all([registerReader({}, form()), registerReader({}, form())])
-    expect(results.filter(r => r.error?.includes('频繁'))).toHaveLength(1)
+    expect(results.filter(r => r.error?.includes('Too many requests'))).toHaveLength(1)
     const state = results.find(r => r.challenge)!
     const other = form(state)
     other.set('email', 'someone@example.com')
@@ -394,9 +394,9 @@ describe('email verification boundaries', () => {
     const state = await registerReader({}, form())
     const unconfirmed = form(state)
     unconfirmed.delete('consent')
-    expect((await registerReader({}, unconfirmed)).error).toContain('同意')
+    expect((await registerReader({}, unconfirmed)).error).toContain('accept')
     for (const invalid of ['short', ' '.repeat(8), 'x'.repeat(129)]) {
-      expect((await registerReader({}, form(state, invalid))).error).toContain('密码')
+      expect((await registerReader({}, form(state, invalid))).error).toContain('8–128 characters')
     }
     expect(payload.create).not.toHaveBeenCalled()
     expect(send).not.toHaveBeenCalled()
@@ -418,14 +418,14 @@ describe('email verification boundaries', () => {
   it('replaces old challenges, shares production limits across purposes, and resets the hourly cap', async () => {
     vi.useFakeTimers()
     const state = await registerReader({}, form())
-    expect((await recover({}, form())).error).toContain('频繁')
+    expect((await recover({}, form())).error).toContain('Too many requests')
     for (let n = 1; n < 5; n++) {
       vi.advanceTimersByTime(60000)
       expect((await recover({}, form())).challenge).toBeTruthy()
     }
     expect((await registerReader({}, form(state))).error).toBeTruthy()
     vi.advanceTimersByTime(60000)
-    expect((await registerReader({}, form())).error).toContain('频繁')
+    expect((await registerReader({}, form())).error).toContain('Too many requests')
     expect(send).toHaveBeenCalledTimes(5)
     vi.advanceTimersByTime(3300000)
     expect((await registerReader({}, form())).challenge).toBeTruthy()
@@ -440,7 +440,7 @@ describe('email verification boundaries', () => {
         request.set('email', `user${i}@example.com`)
         expect((await registerReader({}, request)).challenge).toBeTruthy()
       }
-      expect((await registerReader({}, form())).error).toContain('频繁')
+      expect((await registerReader({}, form())).error).toContain('Too many requests')
       expect(JSON.stringify(db.prepare('SELECT * FROM email_limits').all())).not.toContain('192.0.2.1')
     } finally {
       requestHeaders.delete('cf-connecting-ip')
@@ -452,7 +452,7 @@ describe('email verification boundaries', () => {
     const state = await recover({}, form())
     db.exec('ALTER TABLE email_challenges RENAME TO unavailable')
     try {
-      expect((await recover({}, form(state, replacement))).error).toContain('暂不可用')
+      expect((await recover({}, form(state, replacement))).error).toContain('unavailable')
     } finally {
       db.exec('ALTER TABLE unavailable RENAME TO email_challenges')
     }
@@ -464,12 +464,12 @@ describe('email verification boundaries', () => {
     vi.useFakeTimers()
     const request = form()
     request.delete('consent')
-    expect((await registerReader({}, request)).error).toContain('同意')
+    expect((await registerReader({}, request)).error).toContain('accept')
     expect(send).not.toHaveBeenCalled()
     send.mockRejectedValueOnce(new Error(email)).mockResolvedValueOnce(Response.json({ email }, { status: 503 }))
     for (const action of [registerReader, recover]) {
       const state = await action({}, form())
-      expect(state.error).toContain('暂不可用')
+      expect(state.error).toContain('unavailable')
       expect(JSON.stringify(state)).not.toContain(email)
       vi.advanceTimersByTime(60000)
     }

@@ -60,6 +60,6 @@ export function WorkspaceSubmit({ command, children, className, confirmation }: 
     },
   }
   return confirmation
-    ? <ConfirmSubmit {...props} {...confirmation}>{label}</ConfirmSubmit>
+    ? <ConfirmSubmit cancelLabel="取消" {...props} {...confirmation}>{label}</ConfirmSubmit>
     : <button type="submit" {...props}>{label}</button>
 }

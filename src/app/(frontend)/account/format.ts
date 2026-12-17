@@ -1,4 +1,4 @@
-const date = new Intl.DateTimeFormat('zh-CN', {
+const options: Intl.DateTimeFormatOptions = {
   timeZone: 'Asia/Shanghai',
   year: 'numeric',
   month: 'short',
@@ -6,10 +6,12 @@ const date = new Intl.DateTimeFormat('zh-CN', {
   hour: '2-digit',
   minute: '2-digit',
   hourCycle: 'h23',
-})
+}
+const date = new Intl.DateTimeFormat('en-US', options)
+const adminDate = new Intl.DateTimeFormat('zh-CN', options)
 
-export function beijingTime(iso: string) {
-  return date.format(Date.parse(iso))
+export function beijingTime(iso: string, admin = false) {
+  return (admin ? adminDate : date).format(Date.parse(iso))
 }
 
 export function price(fen: number) {

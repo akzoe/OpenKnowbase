@@ -4,19 +4,19 @@ import { CreatorForm } from '../CreatorForm'
 import { Back, ProductInputs } from '../ui'
 import styles from '../creator.module.css'
 
-export const metadata = { title: '创建知识库' }
+export const metadata = { title: 'Create a knowledge base' }
 
 export default async function CreateKnowledgeBase() {
   await requireRole('creator', '/kb-create')
   return <div className={cn('stack', styles.focus)}>
     <Back />
     <header className={styles.heading}>
-      <h1>创建知识库</h1>
-      <p className="muted">创建后仅自己可见。你可以先写笔记、设置价格，再提交商品审核。</p>
+      <h1>Create a knowledge base</h1>
+      <p className="muted">Only you can see it at first. Write notes and set prices before submitting the listing for review.</p>
     </header>
     <section className="panel stack">
-      <h2>知识库基本信息</h2>
-      <CreatorForm command={{ type: 'create' }} label="创建知识库" primary="创建知识库">
+      <h2>Knowledge base details</h2>
+      <CreatorForm command={{ type: 'create' }} label="Create a knowledge base" primary="Create a knowledge base">
         <ProductInputs />
       </CreatorForm>
     </section>

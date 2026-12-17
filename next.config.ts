@@ -52,7 +52,10 @@ const nextConfig: NextConfig = {
           source: '/api/users/:username((?!(?:[0-9]+|access|count|distinct|init|login|logout|me|unlock|verify|versions)$)[A-Za-z0-9_]{2,30})',
           destination: '/api/creator-public/:username',
         },
-        ...retiredPages.map((path) => ({ source: `${path}/:rest*`, destination: '/learn/retired' })),
+        ...retiredPages.map((path) => ({
+          source: `${path}/:rest*`,
+          destination: path.startsWith('/admin/') ? '/learn/retired-admin' : '/learn/retired',
+        })),
       ],
       afterFiles: [],
       fallback: [],

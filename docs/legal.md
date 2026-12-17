@@ -1,6 +1,6 @@
 # OpenKnowbase 上线前条款核对
 
-六份简体中文草案共用 `2026-12-17-draft.2`。这是审阅编号，尚无生效日期。按面向中国大陆读者的情形识别风险，经营地、适用法和法院管辖仍须结合事实确定。文本和测试都不能证明已具备经营资质或已合规。
+六份英文草案共用 `2026-12-17-draft.3-en`。原中文草案的同意记录保留原版本号。这是审阅编号，尚无生效日期。按面向中国大陆读者的情形识别风险，经营地、适用法和法院管辖仍须结合事实确定。文本和测试都不能证明已具备经营资质或已合规。
 
 [正文](../src/app/(frontend)/legal/sections.ts)与[版本号](../src/app/(frontend)/legal/version.ts)用于 `/legal/terms`、`/legal/privacy`、`/legal/cookies`、`/legal/copyright`、`/legal/creator`、`/legal/payment`。`/legal/contact` 和 `/legal/about` 是使用说明，不参与签约。页面统一使用 OpenKnowbase 作为责任主体的品牌名称。登记主体、收款方和真实联系方式仍需核实。保留 `/legal` 和旧的 `#terms`、`#privacy`、`#creator`、`#payment` 跳转。页面头部和搜索摘要须区分草案与生效稿。
 

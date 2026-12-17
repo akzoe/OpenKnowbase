@@ -31,14 +31,14 @@ function newReference(buyerId: number, key: string | null) {
 }
 
 export async function POST(request: Request) {
-  if (!sameOrigin(request)) return failure(403, '请求来源无效')
+  if (!sameOrigin(request)) return failure(403, 'Invalid request origin')
   if (request.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !== 'application/json') {
-    return failure(415, '请使用 JSON 提交订单')
+    return failure(415, 'Submit your order as JSON')
   }
   const provider = paymentProvider()
-  if (!provider) return failure(503, '支付服务未开放')
+  if (!provider) return failure(503, 'Payments are unavailable')
   const buyer = await viewer()
-  if (!buyer) return failure(401, '请先登录')
+  if (!buyer) return failure(401, 'Sign in first')
 
   const key = request.headers.get('idempotency-key')
   const body: unknown = await request.json().catch(() => null)
@@ -47,16 +47,16 @@ export async function POST(request: Request) {
       (key !== null && !/^[\w.:-]{1,128}$/.test(key)) ||
       (body.provider !== undefined && body.provider !== provider) ||
       body.acceptedTerms !== true || (body.termDays !== 30 && body.termDays !== 365)) {
-    return failure(400, '请确认期限并同意相关协议')
+    return failure(400, 'Confirm the duration and accept the agreements')
   }
   const baseId = positiveId(body.knowledgeBaseId)
   const versionId = positiveId(body.versionId)
-  if (!baseId || !versionId) return failure(400, '知识库编号或版本无效')
+  if (!baseId || !versionId) return failure(400, 'Invalid knowledge base ID or version')
 
   let reference: string | undefined
   try {
     const offer = await checkoutOffer(baseId)
-    if (!offer || offer.versionId !== versionId) return failure(409, '请重新确认订阅选项')
+    if (!offer || offer.versionId !== versionId) return failure(409, 'Confirm your subscription option again')
     reference = newReference(buyer.id, key)
     const orderNumber = await createOrder({
       reference,
@@ -69,6 +69,6 @@ export async function POST(request: Request) {
     return paymentResponse(orderNumber, 201)
   } catch (error) {
     reportTransactionFailure('create', reference)
-    return error instanceof OrderError ? failure(409, '请重新确认订单') : failure(500, '暂时无法提交订单')
+    return error instanceof OrderError ? failure(409, 'Confirm your order again') : failure(500, 'Couldn’t submit your order. Try again later.')
   }
 }

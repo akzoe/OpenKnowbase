@@ -6,7 +6,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ use
   const { username } = await params
   try {
     const author = username.length <= 100 ? await getCreatorByUsername(username) : null
-    if (!author) return Response.json({ error: '找不到创作者' }, { status: 404, headers })
+    if (!author) return Response.json({ error: 'Creator not found' }, { status: 404, headers })
     const bases = (await listBases()).filter((base) => creatorId(base) === author.id)
     const cards = await cardsFor(bases)
     const user = {
@@ -18,6 +18,6 @@ export async function GET(_request: Request, { params }: { params: Promise<{ use
     }))
     return Response.json({ user, knowledgeBases }, { headers })
   } catch {
-    return Response.json({ error: '创作者主页加载失败' }, { status: 500, headers })
+    return Response.json({ error: 'Couldn’t load the creator page' }, { status: 500, headers })
   }
 }

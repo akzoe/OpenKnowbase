@@ -61,7 +61,7 @@ for (let attempt = 0; ; attempt++) {
   }
 }
 assert.equal((await ready.json()).status, 'ready')
-const title = '城市观察笔记'
+const title = 'City Field Notes'
 const catalog = await (await get('/api/discovery')).json()
 assert.ok(catalog.knowledgeBases.length > 0 && catalog.categories.length > 0)
 const filtered = await (await get(`/api/discovery?q=${encodeURIComponent(title)}`)).json()
@@ -196,7 +196,7 @@ console.log(`media probe: admin/reader/guest create refused with 403, rows uncha
 // -- reading access inside workerd
 const notes = d1(
   `select n.id, n.audience from notes n join knowledge_bases b on b.id = n.base_id
-   where b.title = '城市观察笔记' and b.sale_status = 'active' and b.sale_blocked = 0 and b.restricted = 0
+   where b.title = 'City Field Notes' and b.sale_status = 'active' and b.sale_blocked = 0 and b.restricted = 0
      and n.status = 'published' and n.restricted = 0
    order by n.position, n.id`,
 )
@@ -297,13 +297,13 @@ assert.equal(guestProbe.status, 403, `guest probe after restart returned ${guest
 
 const home = await fetch(base + '/', { headers: { connection: 'close' } })
 assert.equal(home.status, 200)
-assert.ok((await home.text()).includes('城市观察笔记'), 'unrelated route must serve seeded content after restart')
+assert.ok((await home.text()).includes('City Field Notes'), 'unrelated route must serve seeded content after restart')
 
 const { execFileSync: run } = await import('node:child_process')
 const noteRows = JSON.parse(run(
   './node_modules/.bin/wrangler',
   ['d1', 'execute', 'D1', '--local', '--persist-to', '.wrangler/state', '--json', '--command',
-   "select n.id from notes n join knowledge_bases b on b.id = n.base_id where b.title = '城市观察笔记' and n.status = 'published' and n.audience = 'members' and n.restricted = 0 and b.restricted = 0 order by n.position, n.id limit 1"],
+   "select n.id from notes n join knowledge_bases b on b.id = n.base_id where b.title = 'City Field Notes' and n.status = 'published' and n.audience = 'members' and n.restricted = 0 and b.restricted = 0 order by n.position, n.id limit 1"],
   { encoding: 'utf8', timeout: 60_000 },
 ))[0].results[0].id
 const locked = await (await fetch(base + `/api/knowledge-notes/${noteRows}`, { headers: { connection: 'close' } })).json()

@@ -22,8 +22,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const author = await fetchAuthor((await params).username)
   const origin = siteOrigin()
   return {
-    title: `${author.displayName} 的知识库`,
-    description: author.bio.slice(0, 150) || `${author.displayName} 在 OpenKnowbase 的创作者主页。`,
+    title: `${author.displayName}’s knowledge bases`,
+    description: author.bio.slice(0, 150) || `${author.displayName}’s creator page on OpenKnowbase.`,
     alternates: origin ? { canonical: `${origin}/creator-profile/${encodeURIComponent(author.username)}` } : undefined,
   }
 }
@@ -46,11 +46,11 @@ export default async function AuthorPage({ params }: Props) {
         </div>
       </header>
       <section className={styles.feed}>
-        <div className={styles.sectionHead}><h2>知识库</h2><span className={styles.count}>共 {cards.length} 个</span></div>
+        <div className={styles.sectionHead}><h2>Knowledge bases</h2><span className={styles.count}>{cards.length}</span></div>
         {cards.length ? <CardGrid cards={cards} authorPage /> : (
           <div className={styles.empty}>
-            <h3>还没有公开知识库</h3>
-            <Link className="btn secondary" href="/#explore">浏览其他知识库</Link>
+            <h3>No public knowledge bases yet</h3>
+            <Link className="btn secondary" href="/#explore">Browse other knowledge bases</Link>
           </div>
         )}
       </section>

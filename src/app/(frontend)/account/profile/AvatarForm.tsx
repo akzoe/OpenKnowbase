@@ -20,7 +20,7 @@ export function AvatarForm({ initial, name }: { initial: string | null; name: st
     setNotice('')
     const file = body?.get('file')
     if (file instanceof File && file.size > 5 * 1024 * 1024) {
-      setError('头像不能超过 5 MB。')
+      setError('Your profile photo must be 5 MB or smaller.')
       return
     }
     setPending(true)
@@ -30,14 +30,14 @@ export function AvatarForm({ initial, name }: { initial: string | null; name: st
         data?: { avatarUrl: string | null }; error?: { message: string }
       }
       if (!response.ok || !result.data) {
-        setError(result.error?.message || '头像未更新，请稍后重试。')
+        setError(result.error?.message || 'Couldn’t update your photo. Try again later.')
         return
       }
       setUrl(result.data.avatarUrl)
-      setNotice(body ? '头像已更新。' : '头像已移除。')
+      setNotice(body ? 'Profile photo updated.' : 'Profile photo removed.')
       form.current?.reset()
     } catch {
-      setError('头像未更新，请检查网络连接后重试。')
+      setError('Couldn’t update your photo. Check your connection and try again.')
     } finally {
       setPending(false)
     }
@@ -45,7 +45,7 @@ export function AvatarForm({ initial, name }: { initial: string | null; name: st
 
   return (
     <form ref={form} action={endpoint} method="post" encType="multipart/form-data"
-      className={styles.avatar} aria-label="账户头像"
+      className={styles.avatar} aria-label="Profile photo"
       onSubmit={(event) => {
         event.preventDefault()
         const { submitter } = event.nativeEvent as SubmitEvent
@@ -54,18 +54,18 @@ export function AvatarForm({ initial, name }: { initial: string | null; name: st
       }}>
       <div className="row">
         {url ? (
-          <Image alt="当前头像" src={url} width={72} height={72} unoptimized className={styles.portrait} />
+          <Image alt="Current photo" src={url} width={72} height={72} unoptimized className={styles.portrait} />
         ) : (
           <span className={styles.portrait} aria-hidden="true">{Array.from(name)[0]}</span>
         )}
-        <label htmlFor="avatar-file">选择头像</label>
+        <label htmlFor="avatar-file">Choose a photo</label>
       </div>
-      <small className="muted" id="avatar-hint">JPG、PNG 或 WebP，最大 5 MB。仅自己可见。</small>
+      <small className="muted" id="avatar-hint">JPG, PNG or WebP up to 5 MB. Only you can see it.</small>
       <input type="file" name="file" id="avatar-file" aria-describedby="avatar-hint"
         accept="image/jpeg,image/png,image/webp" required disabled={pending} />
       <div className="row">
         <button className="btn secondary" type="submit" disabled={pending}>
-          {pending ? '处理中…' : '上传头像'}
+          {pending ? 'Processing…' : 'Upload photo'}
         </button>
         {url && (
           <ConfirmSubmit
@@ -75,11 +75,11 @@ export function AvatarForm({ initial, name }: { initial: string | null; name: st
             danger
             formNoValidate
             disabled={pending}
-            title="确认移除头像？"
-            description="当前头像将被删除。需要恢复时，请重新上传图片。"
-            confirmLabel="确定移除"
+            title="Remove profile photo?"
+            description="Your current photo will be deleted. To restore it, upload it again."
+            confirmLabel="Remove"
           >
-            移除头像
+            Remove photo
           </ConfirmSubmit>
         )}
       </div>

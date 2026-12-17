@@ -86,7 +86,7 @@ export default async function Finance({ searchParams }: PageProps) {
                 <input name="reason" maxLength={300} required pattern=".*\S.*" aria-describedby="terms-help" />
               </label>
               <p id="terms-help" className="muted">限 300 字。请勿填写银行账号或个人证件号码。登记仅影响新订单，平台承担渠道手续费。</p>
-              <ConfirmSubmit className="btn primary" name="action" value="terms"
+              <ConfirmSubmit cancelLabel="取消" className="btn primary" name="action" value="terms"
                 title={`确认${termsLabel}？`} confirmLabel={`确定${termsLabel}`}
                 description={`请核对账户 #${creator} 的分成比例和协议。登记后，新订单将按这份约定计算分成。`}>
                 {termsLabel}
@@ -109,7 +109,7 @@ export default async function Finance({ searchParams }: PageProps) {
               <input name="receipt" autoComplete="off" autoCapitalize="none" spellCheck={false} required pattern="[A-Za-z0-9_\-]{6,80}" />
             </label>
             <label className={styles.check}><input type="checkbox" name="confirmed" value="yes" required /> 我已核对渠道账单和付款凭证，确认款项已付。</label>
-            <ConfirmSubmit className="btn primary" name="action" value="settle"
+            <ConfirmSubmit cancelLabel="取消" className="btn primary" name="action" value="settle"
               title="确认登记已付款？" confirmLabel="确定登记结算"
               description={`账户 #${creator} 截至流水 #${through} 的 ${fen(amount)} 将记为已付。只登记线下付款，不会转账。凭证只能登记一次。`}>
               登记结算

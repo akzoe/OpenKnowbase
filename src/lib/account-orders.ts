@@ -4,10 +4,10 @@ import { cms } from '@/lib/cms'
 import type { Order } from '@/payload-types'
 
 export const orderStatuses = {
-  pending: '待支付',
-  paid: '已支付',
-  cancelled: '已取消',
-  refunded: '已退款',
+  pending: 'Awaiting payment',
+  paid: 'Paid',
+  cancelled: 'Canceled',
+  refunded: 'Refunded',
 } as const
 
 const pageSize = 20

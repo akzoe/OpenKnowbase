@@ -18,8 +18,8 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   const guide = 'guide' in section
   const origin = siteOrigin()
   return {
-    title: guide ? label : `${label}（上线前草案）`,
-    description: guide ? text : `尚未生效。${text}`,
+    title: guide ? label : `${label} (Pre-launch draft)`,
+    description: guide ? text : `Not yet in effect. ${text}`,
     alternates: origin ? { canonical: `${origin}/legal/${id}` } : undefined,
   }
 }

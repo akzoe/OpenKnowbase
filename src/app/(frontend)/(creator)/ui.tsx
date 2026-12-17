@@ -16,13 +16,13 @@ export function missing(error: unknown): never {
 
 export function Back({ id }: { id?: number }) {
   return <Link className={styles.back} href={id ? `/creator-products/${id}` : '/creator-dashboard'}>
-    <span aria-hidden="true">←</span> {id ? '返回知识库' : '创作工作台'}
+    <span aria-hidden="true">←</span> {id ? 'Back to knowledge base' : 'Creator dashboard'}
   </Link>
 }
 
 export function SaleState({ base }: { base: KnowledgeBase }) {
-  const state = base.restricted ? '已限制访问' : base.saleBlocked ? '平台停售'
-    : !base.effectiveVersion ? '未上架' : base.saleStatus === 'active' ? '在售' : '已停售'
+  const state = base.restricted ? 'Access restricted' : base.saleBlocked ? 'Sales suspended'
+    : !base.effectiveVersion ? 'Unlisted' : base.saleStatus === 'active' ? 'On sale' : 'Sales stopped'
   const tone = base.restricted ? 'restricted' : base.saleBlocked ? 'blocked'
     : !base.effectiveVersion ? 'draft' : base.saleStatus === 'active' ? 'active' : 'stopped'
   return <span className={styles.tag} data-state={tone}>{state}</span>
@@ -31,31 +31,31 @@ export function SaleState({ base }: { base: KnowledgeBase }) {
 export function terms(product: ProductDraft) {
   return ([30, 365] as const).flatMap(days => {
     const price = product[`price${days}`]
-    return price ? [`${days} 天 ¥${(price / 100).toFixed(2)}`] : []
-  }).join(' · ') || '未设置价格'
+    return price ? [`${days} days · ¥${(price / 100).toFixed(2)}`] : []
+  }).join(' · ') || 'No price set'
 }
 
 export function ProductInputs({ draft }: { draft?: ProductDraft }) {
   return <>
-    <label className="field" htmlFor="title">知识库名称
+    <label className="field" htmlFor="title">Knowledge base name
       <input required id="title" name="title" maxLength={120} defaultValue={draft?.title} />
     </label>
-    <label className="field" htmlFor="description">简介
+    <label className="field" htmlFor="description">Description
       <textarea required id="description" name="description" maxLength={3000} rows={5}
-        placeholder="介绍适合的读者、收录内容与更新计划" defaultValue={draft?.description} />
+        placeholder="Describe the audience, topics and update schedule" defaultValue={draft?.description} />
     </label>
-    <label className="field" htmlFor="category">分类
+    <label className="field" htmlFor="category">Category
       <input required id="category" name="category" maxLength={40} defaultValue={draft?.category} />
     </label>
     <fieldset className={styles.group}>
-      <legend>订阅价格</legend>
-      <p className="muted" id="price-hint">价格最多保留两位小数。不提供的时长填 0。送审时至少一项价格要大于 0。</p>
+      <legend>Subscription price</legend>
+      <p className="muted" id="price-hint">Use up to two decimal places. Enter 0 for an unavailable duration. Set at least one price above 0 before submitting.</p>
       <div className={styles.prices}>
         {([30, 365] as const).map(days => {
           const name = `price${days}` as const
-          return <label key={name} className="field" htmlFor={name}>{days} 天（元）
+          return <label key={name} className="field" htmlFor={name}>{days} days (CNY)
             <input id={name} name={name} required inputMode="decimal" aria-describedby="price-hint"
-              pattern="[0-9]+([.][0-9]{1,2})?" title="请填写非负价格，最多两位小数"
+              pattern="[0-9]+([.][0-9]{1,2})?" title="Enter a nonnegative price with up to two decimal places"
               defaultValue={draft ? (draft[name] / 100).toFixed(2) : '0'} />
           </label>
         })}

@@ -5,7 +5,7 @@ import { normalizePhone, phoneEmail } from '@/lib/identity'
 // For server-side checkout only. A buyer ID is never evidence of phone ownership.
 export async function resolveGuestBuyer(input: string): Promise<number> {
   const phone = normalizePhone(input)
-  if (!phone) throw new Error('请输入 11 位中国大陆手机号。')
+  if (!phone) throw new Error('Enter an 11-digit mainland China phone number.')
 
   const payload = await cms()
   const findBuyer = async () => {
@@ -39,7 +39,7 @@ export async function resolveGuestBuyer(input: string): Promise<number> {
     }
   }
   if (!buyer || buyer.disabled || buyer.role !== 'reader') {
-    throw new Error('暂时无法创建订单，请稍后再试。')
+    throw new Error('Couldn’t create the order. Try again later.')
   }
   return buyer.id
 }

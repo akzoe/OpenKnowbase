@@ -41,24 +41,24 @@ function progress(bases: KnowledgeBase[], notes: NoteSummary[]) {
   })
   const best = candidates.sort((a, b) => b.completed - a.completed)[0]
   const steps = [
-    ['public-knowledge-base', '填写知识库简介'], ['public-preview', '发布公开笔记'],
-    ['member-knowledge-note', '发布付费笔记'], ['product-draft', '配置订阅时长与价格'],
+    ['public-knowledge-base', 'Add a description'], ['public-preview', 'Publish a public note'],
+    ['member-knowledge-note', 'Publish a subscriber note'], ['product-draft', 'Set durations and prices'],
   ].map(([key, label], index) => ({ key, label, complete: best?.ready[index] ?? false }))
   return {
     steps, completed: best?.completed ?? 0, total: steps.length, complete: best?.completed === steps.length,
-    nextAction: best ? { label: steps.find(step => !step.complete)?.label ?? '管理知识库', href: `/creator-products/${best.id}` }
-      : { label: '创建知识库', href: '/kb-create' },
+    nextAction: best ? { label: steps.find(step => !step.complete)?.label ?? 'Manage knowledge base', href: `/creator-products/${best.id}` }
+      : { label: 'Create a knowledge base', href: '/kb-create' },
   }
 }
 
 export async function GET(request: Request) {
   try {
     const user = await viewer()
-    if (!user || user.disabled) return v1Response(request, null, 401, { code: 'UNAUTHORIZED', message: '请先登录。' })
-    if (user.role !== 'creator') return v1Response(request, null, 403, { code: 'FORBIDDEN', message: '需要创作者权限。' })
+    if (!user || user.disabled) return v1Response(request, null, 401, { code: 'UNAUTHORIZED', message: 'Sign in first.' })
+    if (user.role !== 'creator') return v1Response(request, null, 403, { code: 'FORBIDDEN', message: 'Creator access required.' })
     const ids = new URL(request.url).searchParams.getAll('knowledgeBaseId')
     if (ids.length > 1 || (ids.length && (!/^[1-9]\d*$/.test(ids[0]) || !Number.isSafeInteger(Number(ids[0]))))) {
-      return v1Response(request, null, 400, { code: 'VALIDATION_FAILED', message: '知识库编号无效。' })
+      return v1Response(request, null, 400, { code: 'VALIDATION_FAILED', message: 'Invalid knowledge base ID.' })
     }
     const payload = await cms()
     const { docs: bases } = await payload.find({
@@ -85,6 +85,6 @@ export async function GET(request: Request) {
       launchProgress: progress(bases, notes),
     })
   } catch {
-    return v1Response(request, null, 500, { code: 'INTERNAL_ERROR', message: '加载创作工作台失败。' })
+    return v1Response(request, null, 500, { code: 'INTERNAL_ERROR', message: 'Couldn’t load the creator dashboard.' })
   }
 }

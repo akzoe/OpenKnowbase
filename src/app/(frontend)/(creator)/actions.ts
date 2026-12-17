@@ -17,13 +17,13 @@ export type Command =
 async function run(command: Command, data: FormData) {
   function value(key: string) {
     const item = data.get(key)
-    if (typeof item !== 'string') throw new CreatorError('请检查表单，补全必填项。')
+    if (typeof item !== 'string') throw new CreatorError('Check the form and complete all required fields.')
     return item
   }
 
   switch (command.type) {
     case 'apply':
-      if (value('agree') !== 'yes') throw new CreatorError('请先阅读并同意创作者协议。')
+      if (value('agree') !== 'yes') throw new CreatorError('Read and accept the Creator Agreement first.')
       await requestCreator(value('displayName'), value('username'), value('bio'), command.invitation)
       revalidatePath('/admin/users')
       return '/creator-onboarding'
@@ -49,7 +49,7 @@ async function run(command: Command, data: FormData) {
       return `/creator-products/${command.id}?done=${command.status}`
     case 'note': {
       const audience = value('audience')
-      if (audience !== 'members' && audience !== 'public') throw new CreatorError('请选择笔记可见性。')
+      if (audience !== 'members' && audience !== 'public') throw new CreatorError('Select who can read this note.')
       const publish = data.get('intent') === 'publish'
       const id = await saveNote(command.base, command.id, {
         title: value('title'), summary: value('summary'), body: value('body'),
@@ -62,14 +62,14 @@ async function run(command: Command, data: FormData) {
       return `/creator-products/${command.base}?done=published#notes`
     }
     case 'withdraw': {
-      if (data.get('confirm') !== 'yes') throw new CreatorError('请先确认撤回此笔记。')
+      if (data.get('confirm') !== 'yes') throw new CreatorError('Confirm that you want to withdraw this note.')
       const base = await withdrawNote(command.id, command.updatedAt)
       revalidatePath(`/kb-note/${command.id}`)
       revalidatePath(`/kb-profile/${base}`)
       return `/creator-products/${base}?done=withdrawn#notes`
     }
     default:
-      throw new CreatorError('无法识别此操作，请刷新页面。')
+      throw new CreatorError('Unknown action. Refresh the page.')
   }
 }
 

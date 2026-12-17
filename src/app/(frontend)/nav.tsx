@@ -9,7 +9,7 @@ import { logout } from '@/lib/auth-actions'
 import { cn } from '@/lib/cn'
 import type { User } from '@/payload-types'
 
-function AccountActions({ path }: { path: string }) {
+function AccountActions({ path, admin }: { path: string; admin: boolean }) {
   const panel = useRef<HTMLDivElement>(null)
   const fallback = useRef<HTMLDetailsElement>(null)
   const supportsPopover = useHydrated() && 'popover' in HTMLElement.prototype
@@ -25,7 +25,7 @@ function AccountActions({ path }: { path: string }) {
         <circle cx="12" cy="7.5" r="4" />
         <path d="M4 21a8 7 0 0 1 16 0" />
       </svg>
-      <span>我的账户</span>
+      <span>{admin ? '我的账户' : 'My account'}</span>
       <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.5">
         <path d="m2 4 4 4 4-4" />
       </svg>
@@ -34,13 +34,13 @@ function AccountActions({ path }: { path: string }) {
   const actions = (
     <>
       <Link href="/account/profile" aria-current={path === '/account/profile' ? 'page' : undefined} onClick={close}>
-        个人资料
+        {admin ? '个人资料' : 'Profile'}
       </Link>
       <Link href="/account/orders" aria-current={path === '/account/orders' ? 'page' : undefined} onClick={close}>
-        我的订单
+        {admin ? '我的订单' : 'My orders'}
       </Link>
       <form action={logout}>
-        <button type="submit">退出登录</button>
+        <button type="submit">{admin ? '退出登录' : 'Sign out'}</button>
       </form>
     </>
   )
@@ -49,7 +49,7 @@ function AccountActions({ path }: { path: string }) {
   if (!supportsPopover) {
     return (
       <details ref={fallback} className="site-account">
-        <summary className={toggle} aria-label="我的账户">{label}</summary>
+        <summary className={toggle} aria-label={admin ? '我的账户' : 'My account'}>{label}</summary>
         <div className="site-actions">{actions}</div>
       </details>
     )
@@ -57,7 +57,7 @@ function AccountActions({ path }: { path: string }) {
 
   return (
     <div className="site-account">
-      <button type="button" className={toggle} popoverTarget="account-actions" aria-label="我的账户">
+      <button type="button" className={toggle} popoverTarget="account-actions" aria-label={admin ? '我的账户' : 'My account'}>
         {label}
       </button>
       <div ref={panel} id="account-actions" className="site-actions" popover="auto">
@@ -67,10 +67,10 @@ function AccountActions({ path }: { path: string }) {
   )
 }
 
-function SearchLink({ onHome }: { onHome: boolean }) {
+function SearchLink({ onHome, admin }: { onHome: boolean; admin: boolean }) {
   return (
     <a className="site-nav-link site-search" href={onHome ? '#search-knowledge-bases' : '/#search-knowledge-bases'}
-      aria-label="打开知识库搜索">
+      aria-label={admin ? '打开知识库搜索' : 'Open knowledge base search'}>
       <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75">
         <circle cx="10.5" cy="10.5" r="6.5" />
         <path d="m15.5 15.5 4.5 4.5" strokeLinecap="round" />
@@ -79,17 +79,17 @@ function SearchLink({ onHome }: { onHome: boolean }) {
   )
 }
 
-export function Navigation({ role }: { role?: User['role'] }) {
+export function Navigation({ role, admin }: { admin: boolean; role?: User['role'] }) {
   const path = usePathname().replace(/\.html$/, '')
   const workspace = role === 'creator' ? '/creator-dashboard' : '/creator-onboarding'
   const links = [
-    { href: '/', label: '发现', active: /^\/(kb-profile|kb-note|creator-profile)\//.test(path) },
-    { href: '/account/library', label: '我的知识库' },
+    { href: '/', label: (admin ? '发现' : 'Discover'), active: /^\/(kb-profile|kb-note|creator-profile)\//.test(path) },
+    { href: '/account/library', label: (admin ? '我的知识库' : 'Library') },
     role === 'admin'
-      ? { href: '/admin/orders', label: '管理后台', active: path.startsWith('/admin/') }
+      ? { href: '/admin/orders', label: (admin ? '管理后台' : 'Admin'), active: path.startsWith('/admin/') }
       : {
           href: workspace,
-          label: '创作者',
+          label: (admin ? '创作者' : 'Creator'),
           active: /^\/(creator-products|creator-earnings|kb-create|kb-note-edit)(\/|$)/.test(path),
         },
   ]
@@ -98,7 +98,7 @@ export function Navigation({ role }: { role?: User['role'] }) {
     : '/login'
 
   return (
-    <nav className="site-nav" aria-label="主导航">
+    <nav className="site-nav" aria-label={admin ? '主导航' : 'Main navigation'}>
       {links.map(({ href, label, active }) => (
         <Link
           key={href}
@@ -109,13 +109,13 @@ export function Navigation({ role }: { role?: User['role'] }) {
           {label}
         </Link>
       ))}
-      <SearchLink onHome={path === '/'} />
-      {role ? <AccountActions key={path} path={path} /> : (
+      <SearchLink admin={admin} onHome={path === '/'} />
+      {role ? <AccountActions admin={admin} key={path} path={path} /> : (
         <div className="site-guest">
           <Link href="/orders/lookup" className="site-nav-link" aria-current={path === '/orders/lookup' ? 'page' : undefined}>
-            查询订单
+            {admin ? '查询订单' : 'Find orders'}
           </Link>
-          <Link className="btn site-login" href={login}>登录</Link>
+          <Link className="btn site-login" href={login}>{admin ? '登录' : 'Sign in'}</Link>
         </div>
       )}
     </nav>

@@ -134,7 +134,7 @@ async function home(params: Query = {}) {
 describe('首页创作者入口', () => {
   it('创作者在有结果、筛选无结果和空目录时均可进入工作台', async () => {
     viewer.mockResolvedValue({ id: 9, role: 'creator' })
-    const action = /<a [^>]*href="\/creator-dashboard"[^>]*>进入工作台<\/a>/g
+    const action = /<a [^>]*href="\/creator-dashboard"[^>]*>Open dashboard<\/a>/g
     const results = await home()
     expect(results.match(action)).toHaveLength(2)
     expect(results).not.toContain('/creator-onboarding')
@@ -148,8 +148,8 @@ describe('首页创作者入口', () => {
   it.each([null, 'reader', 'admin'])('保留非创作者的申请链接 %s', async (role) => {
     if (role) viewer.mockResolvedValue({ id: 9, role })
     const html = await home()
-    expect(html).toMatch(/href="\/creator-onboarding"[^>]*>成为创作者</)
-    expect(html).toMatch(/href="\/creator-onboarding"[^>]*>申请成为创作者</)
+    expect(html).toMatch(/href="\/creator-onboarding"[^>]*>Become a creator</)
+    expect(html).toMatch(/href="\/creator-onboarding"[^>]*>Apply to become a creator</)
     expect(html).not.toContain('/creator-dashboard')
   })
 })
@@ -178,14 +178,14 @@ describe('catalog pagination', () => {
 
   it.each([
     { size: 301, query: 'q=不存在', shown: 0, prefix: '', more: false },
-    { size: 7, query: 'page=1', shown: 6, prefix: '已显示', more: true },
-    { size: 7, query: 'page=2', shown: 7, prefix: '共', more: false },
-    { size: 301, query: 'page=49', shown: 294, prefix: '已显示', more: true },
-    { size: 300, query: 'page=50', shown: 300, prefix: '共', more: false },
-    { size: 301, query: 'page=50', shown: 300, prefix: '已显示', more: false },
-    { size: 301, query: 'page=51&sort=latest', shown: 300, prefix: '已显示', more: false },
-    { size: 301, query: 'page=50&q=排版', shown: 300, prefix: '共', more: false },
-    { size: 301, query: 'page=50&category=设计', shown: 300, prefix: '共', more: false },
+    { size: 7, query: 'page=1', shown: 6, prefix: 'Showing', more: true },
+    { size: 7, query: 'page=2', shown: 7, prefix: 'Total', more: false },
+    { size: 301, query: 'page=49', shown: 294, prefix: 'Showing', more: true },
+    { size: 300, query: 'page=50', shown: 300, prefix: 'Total', more: false },
+    { size: 301, query: 'page=50', shown: 300, prefix: 'Showing', more: false },
+    { size: 301, query: 'page=51&sort=latest', shown: 300, prefix: 'Showing', more: false },
+    { size: 301, query: 'page=50&q=排版', shown: 300, prefix: 'Total', more: false },
+    { size: 301, query: 'page=50&category=设计', shown: 300, prefix: 'Total', more: false },
   ])('counts displayed cards for $size bases with $query', async ({ size, query, shown, prefix, more }) => {
     listBases.mockClear().mockResolvedValue(bases.slice(0, size))
     const params = Object.fromEntries(new URLSearchParams(query))
@@ -193,9 +193,9 @@ describe('catalog pagination', () => {
     expect(listBases).toHaveBeenCalledTimes(1)
     expect(html.match(/<article\b/g) ?? []).toHaveLength(shown)
     const label = html.match(/aria-live="polite"[^>]*>([^<]+)/)?.[1]
-    expect(label).toBe(prefix ? `${prefix} ${shown} 个` : undefined)
-    if (!shown) expect(html).toContain('没有找到匹配的知识库')
-    expect(html.includes('加载更多知识库')).toBe(more)
+    expect(label).toBe(prefix ? `${prefix} ${shown}` : undefined)
+    if (!shown) expect(html).toContain('No matching knowledge bases')
+    expect(html.includes('Load more knowledge bases')).toBe(more)
     expect(html).not.toContain('page=51')
 
     const options = optionsFor(params)
@@ -203,7 +203,7 @@ describe('catalog pagination', () => {
     const result = await discover(options)
     expect(result.knowledgeBases).toHaveLength(shown)
     expect(result.hasMore).toBe(more)
-    expect(result.hasUndisplayedMatches).toBe(prefix === '已显示')
+    expect(result.hasUndisplayedMatches).toBe(prefix === 'Showing')
   })
 
   it('keeps the capped count flag private at the discovery endpoint', async () => {
@@ -221,16 +221,16 @@ describe('catalog categories', () => {
     for (const params of [{ category: '城市人文' }, { category: 'urban' }, { category: 'unknown' },
       { category: 'urban', q: '简介' }]) {
       const html = await home(params)
-      expect(html).toContain('当前分类不可用，清除筛选后可浏览全部知识库。')
-      expect(html).not.toContain('更短的关键词')
-      expect(html).toMatch(/href="\/"[^>]*>清除搜索和筛选</)
+      expect(html).toContain('This category is unavailable. Clear filters to see all knowledge bases.')
+      expect(html).not.toContain('shorter search')
+      expect(html).toMatch(/href="\/"[^>]*>Clear search and filters</)
     }
   })
 
   it('有效分类和纯关键词搜索保留各自的空结果说明', async () => {
     await db.prepare(`INSERT INTO categories VALUES ('DESIGN','art',NULL,NULL,NULL,1,1)`).run()
-    expect(await home({ category: 'art', q: '不存在' })).toContain('当前分类为「DESIGN」。清除筛选后可浏览全部知识库。')
-    expect(await home({ q: '不存在' })).toContain('试试更短的关键词，或查看全部知识库。')
+    expect(await home({ category: 'art', q: '不存在' })).toContain('Filtering by “DESIGN”. Clear filters to browse all knowledge bases.')
+    expect(await home({ q: '不存在' })).toContain('Try a shorter search or browse all knowledge bases.')
   })
 
   it('preserves derived categories, ranking and safe card projections without metadata', async () => {

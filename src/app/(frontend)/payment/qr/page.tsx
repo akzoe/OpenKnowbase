@@ -10,7 +10,7 @@ import { CancelOrderButton, money, OrderFrame, type Query, Unavailable } from '.
 import { SubmitOrder } from '../SubmitOrder'
 import styles from '../payment.module.css'
 
-export const metadata = { title: '订单支付', robots: { index: false } }
+export const metadata = { title: 'Order payment', robots: { index: false } }
 
 export default async function PaymentPage({ searchParams }: { searchParams: Promise<Query> }) {
   const query = await searchParams
@@ -31,11 +31,11 @@ export default async function PaymentPage({ searchParams }: { searchParams: Prom
   }
   if (order.status !== 'pending') {
     return (
-      <OrderFrame step={0} title={order.status === 'cancelled' ? '订单已取消' : '订单已退款'}>
-        <p>{order.title} · {order.termDays} 天</p>
+      <OrderFrame step={0} title={order.status === 'cancelled' ? 'Order canceled' : 'Order refunded'}>
+        <p>{order.title} · {order.termDays} days</p>
         <div className="row">
-          <Link className="btn" href={`/kb-profile/${order.baseId}`}>返回知识库</Link>
-          <Link className="btn secondary" href="/orders/lookup">查询订单</Link>
+          <Link className="btn" href={`/kb-profile/${order.baseId}`}>Back to knowledge base</Link>
+          <Link className="btn secondary" href="/orders/lookup">Find orders</Link>
         </div>
       </OrderFrame>
     )
@@ -72,43 +72,43 @@ export default async function PaymentPage({ searchParams }: { searchParams: Prom
   }
 
   return (
-    <OrderFrame step={2} title="订单支付">
+    <OrderFrame step={2} title="Order payment">
       <div className={styles.product}>
         <h2>{order.title}</h2>
-        <p>{order.termDays} 天 · 一次付费，到期不自动续费</p>
+        <p>{order.termDays} days · One payment, no automatic renewal</p>
         <p className={styles.amount}>{money(order.amount)}</p>
-        <p className="muted">订单号　{reference}</p>
+        <p className="muted">Order number {reference}</p>
       </div>
       {uncertain ? (
-        <p className="error" role="alert">暂时无法确认支付结果。请勿重复付款，稍后重新查询此订单。</p>
+        <p className="error" role="alert">Couldn’t confirm payment. Check this order again later. Do not pay again.</p>
       ) : query.error ? (
         <p className="error" role="alert">
-          {query.error === 'cancel' ? '未能取消，请刷新查看订单状态。' : airwallex
-            ? '暂时无法打开支付页面。订单已保留，请先核对支付结果。'
-            : '暂时无法支付，请返回知识库确认最新订阅选项。'}
+          {query.error === 'cancel' ? 'Couldn’t cancel. Refresh to check the order status.' : airwallex
+            ? 'Couldn’t open the payment page. Your order is saved. Check the payment result first.'
+            : 'Payment unavailable. Check the latest subscription options on the knowledge base page.'}
         </p>
       ) : null}
       {!uncertain && (
         <p className="notice">
-          {!available ? '支付服务暂未开放。' : airwallex
-            ? '还未收到付款确认。如已付款，请稍后重新查询，勿重复支付。'
-            : '预览环境 · 本次模拟支付仅用于体验阅读流程，不会实际扣款。'}
+          {!available ? 'Payments are unavailable.' : airwallex
+            ? 'Payment isn’t confirmed yet. If you paid, check again later. Do not pay twice.'
+            : 'Preview · This simulated payment lets you try reading without a real charge.'}
         </p>
       )}
       <div className="row">
-        {order.provider === 'stripe' && <Link href={`/support?order=${reference}`}>联系售后核对历史订单</Link>}
-        {airwallex && <a className="btn secondary" href={payment}>重新查询</a>}
+        {order.provider === 'stripe' && <Link href={`/support?order=${reference}`}>Contact support about a legacy order</Link>}
+        {airwallex && <a className="btn secondary" href={payment}>Check again</a>}
         {available && (
-          <form action={pay} aria-label={airwallex ? 'Airwallex 支付' : '模拟支付'}>
-            <SubmitOrder label={`${airwallex ? '前往 Airwallex 支付' : '确认模拟支付'} ${money(order.amount)}`} />
+          <form action={pay} aria-label={airwallex ? 'Airwallex payment' : 'Demo payment'}>
+            <SubmitOrder label={`${airwallex ? 'Pay with Airwallex' : 'Confirm demo payment'} ${money(order.amount)}`} />
           </form>
         )}
         {available && (
-          <form action={cancel} aria-label="取消订单">
+          <form action={cancel} aria-label="Cancel order">
             <CancelOrderButton title={order.title} />
           </form>
         )}
-        <Link href={`/kb-profile/${order.baseId}`}>返回知识库</Link>
+        <Link href={`/kb-profile/${order.baseId}`}>Back to knowledge base</Link>
       </div>
     </OrderFrame>
   )

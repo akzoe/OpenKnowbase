@@ -337,6 +337,10 @@
     .site-account-toggle { gap: 0.125rem; }
     .site-account-toggle span { display: none; }
   }
+  @media (max-width: 22rem) {
+    :root.okb:lang(en) .site-nav { font-size: 0.8125rem; }
+    :root.okb:lang(en) .site-login { padding-inline: 0.5rem; }
+  }
   .site-account summary { list-style: none; }
   .site-account summary::-webkit-details-marker { display: none; }
   .site-account[open] .site-actions {

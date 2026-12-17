@@ -4,7 +4,7 @@ import { CreatorForm } from '../../CreatorForm'
 import { Back, missing, pageID } from '../../ui'
 import styles from '../../creator.module.css'
 
-export const metadata = { title: '编辑笔记' }
+export const metadata = { title: 'Edit note' }
 
 export default async function NoteEditor({ params, searchParams }: {
   params: Promise<{ id: string }>
@@ -23,54 +23,54 @@ export default async function NoteEditor({ params, searchParams }: {
     <Back id={base.id} />
     <header>
       <span className="eyebrow">{base.effectiveVersion ? base.title : productDraft(base).title}</span>
-      <h1>{locked ? '查看笔记' : note ? '编辑笔记' : '新建笔记'}</h1>
+      <h1>{locked ? 'View note' : note ? 'Edit note' : 'New note'}</h1>
     </header>
-    {query.done === 'saved' && <p role="status" className="notice">笔记草稿已保存。</p>}
+    {query.done === 'saved' && <p role="status" className="notice">Note draft saved.</p>}
     <section className="panel stack">
       {locked ? <>
-        <p className="notice">{withdrawn ? '笔记已撤回，无法再次发布。' : '此内容已被限制，暂时无法编辑。'}</p>
+        <p className="notice">{withdrawn ? 'This note has been withdrawn and can’t be republished.' : 'Editing is unavailable while this content is restricted.'}</p>
         {note && <><h2>{note.title}</h2><p className={styles.body}>{note.body}</p></>}
       </> : <>
-        <p className="muted">{live ? '草稿仅自己可见。发布修改后，读者才能看到新内容。' : '以下各项均为必填。你可以先保存草稿，准备好后再发布。'}</p>
-        <CreatorForm command={{ type: 'note', base: base.id, id: note?.id ?? null, updatedAt: note?.updatedAt ?? null }} label="编辑笔记"
-          confirmation={live ? '修改将替换读者看到的内容。请核对正文和摘要。' : '发布后无法更改可见性。请核对是否公开，以及摘要中是否包含付费内容。'}
-          key={note?.updatedAt || 'new'} secondary="保存草稿" primary={live ? '发布修改' : '发布笔记'}>
-          <label className="field" htmlFor="title">笔记标题
+        <p className="muted">{live ? 'Only you can see the draft. Publish your changes to show them to readers.' : 'All fields are required. Save a draft and publish when ready.'}</p>
+        <CreatorForm command={{ type: 'note', base: base.id, id: note?.id ?? null, updatedAt: note?.updatedAt ?? null }} label="Edit note"
+          confirmation={live ? 'Your changes will replace the published version. Check the text and summary.' : 'Visibility can’t change after publication. Check who can read the note and keep paid content out of the summary.'}
+          key={note?.updatedAt || 'new'} secondary="Save draft" primary={live ? 'Publish changes' : 'Publish note'}>
+          <label className="field" htmlFor="title">Note title
             <input name="title" id="title" required maxLength={160} defaultValue={draft?.title} />
           </label>
           <div className="field">
-            <label htmlFor="summary">摘要</label>
-            <span className="muted" id="summary-hint">摘要会显示在目录中，请勿透露付费正文。</span>
+            <label htmlFor="summary">Summary</label>
+            <span className="muted" id="summary-hint">Readers can see this summary in the contents. Leave out paid content.</span>
             <textarea name="summary" id="summary" aria-describedby="summary-hint" required maxLength={500} rows={3} defaultValue={draft?.summary} />
           </div>
           <fieldset className={styles.group}>
-            <legend>可见性</legend>
-            <p className="muted" id="audience-hint">发布后无法更改可见性。</p>
+            <legend>Visibility</legend>
+            <p className="muted" id="audience-hint">Visibility can’t change after publication.</p>
             <div className={styles.options}>
               {(['members', 'public'] as const).map(value => <label className={styles.option} key={value} htmlFor={value}>
                 <input id={value} name="audience" type="radio" value={value} required
                   aria-describedby="audience-hint" disabled={live && note.audience !== value}
                   defaultChecked={(draft?.audience || 'members') === value} />
-                {value === 'members' ? '需订阅' : '公开'}
+                {value === 'members' ? 'Subscribers only' : 'Public'}
               </label>)}
             </div>
           </fieldset>
-          <label className="field" htmlFor="position">目录排序（从 0 开始，数字小的排在前面）
+          <label className="field" htmlFor="position">Display order (start at 0, lower numbers first)
             <input name="position" id="position" type="number" inputMode="numeric" min={0} step={1}
               required defaultValue={draft?.position ?? 1} />
           </label>
-          <label className="field" htmlFor="body">正文
+          <label className="field" htmlFor="body">Note text
             <textarea name="body" id="body" className={styles.body} rows={15} required maxLength={100000}
-              placeholder="在这里编写正文" defaultValue={draft?.body} />
+              placeholder="Write your note here" defaultValue={draft?.body} />
           </label>
         </CreatorForm>
       </>}
     </section>
     {live && !locked && <section className={cn('panel', styles.withdraw)}>
       <CreatorForm command={{ type: 'withdraw', id: note.id, updatedAt: note.updatedAt }}
-        label="撤回笔记" primary="撤回笔记" tone="danger"
-        confirmation={`《${note.title}》将移出目录，不能再次发布。符合条件的已有订阅读者仍可阅读最后发布的内容。`}>
-        <p>撤回后，笔记将移出目录，不能再次发布。</p>
+        label="Withdraw note" primary="Withdraw note" tone="danger"
+        confirmation={`“${note.title}” will be removed from the contents and can’t be republished. Eligible subscribers can still read the last published version.`}>
+        <p>Withdrawing removes the note from the contents. You can’t republish it.</p>
       </CreatorForm>
     </section>}
   </div>

@@ -34,7 +34,7 @@ async function createReader(email: string, password: string) {
       AND EXISTS (SELECT 1 FROM audit_events WHERE actor_id = users.id AND action = 'account.register.email'
         AND reason = ?)`).bind(reader.id, email, legalVersion),
   ])
-  if (!activated.meta.changes) throw new Error('无法启用读者账户。')
+  if (!activated.meta.changes) throw new Error('Couldn’t activate this reader account.')
   await markSandboxUser(reader.id)
   return reader.id
 }
@@ -73,17 +73,17 @@ export async function emailFlow(purpose: EmailPurpose, form: FormData): Promise<
   if (mode === 'disabled' || (await headers()).get('origin') !== siteOrigin()) return { error: unavailable }
   if (form.get('consent') !== 'on') return { error: consentRequired }
   if (register && form.get('legalVersion') !== legalVersion) {
-    return { error: '协议版本已更新，请刷新页面后重新阅读并确认。' }
+    return { error: 'The agreement has changed. Refresh, review it and confirm again.' }
   }
   const phone = normalizePhone(user?.phone)
-  const failedBinding = { error: '无法绑定该邮箱。请使用未注册的邮箱，或稍后重试。' }
+  const failedBinding = { error: 'Couldn’t link this email. Use an unregistered address or try again later.' }
   if (binding && (!user || user.disabled || user.role === 'admin' || !phone || user.email !== phoneEmail(phone))) {
     return failedBinding
   }
   const probe = purpose === 'recover' && mode === 'sandbox' && !form.has('email') &&
     normalizePhone(form.get('phone')) === sandboxPhone
   const email = normalizeEmail(form.get('email'))
-  if (!probe && !email) return { error: '请输入有效邮箱。' }
+  if (!probe && !email) return { error: 'Enter a valid email address.' }
   const step = form.get('step')
   if (step === 'request') {
     try {
@@ -98,17 +98,17 @@ export async function emailFlow(purpose: EmailPurpose, form: FormData): Promise<
   const code = String(form.get('code') ?? '')
   const validId = probe ? challenge === 'probe' : /^[a-f0-9-]{36}$/.test(challenge)
   if (step !== 'verify' || !validId || !/^\d{6}$/.test(code)) {
-    return { error: '请先获取并填写 6 位验证码。' }
+    return { error: 'Request a code and enter the 6 digits first.' }
   }
   const password = binding ? '' : form.get('password')
   if (typeof password !== 'string' || (!binding && (password.length < 8 || password.length > 128 || !password.trim()))) {
-    return { error: '请设置 8 至 128 个字符的密码，不能全为空格。', challenge }
+    return { error: 'Use 8–128 characters with at least one non-space character.', challenge }
   }
   if (!email) {
     try {
       await setSession(await resetSandboxPassword(code, password))
     } catch {
-      return { error: '验证失败或验证码已过期，请重新获取验证码。' }
+      return { error: 'Verification failed or the code expired. Request another code.' }
     }
     redirect(returnTo)
   }
@@ -133,15 +133,15 @@ export async function emailFlow(purpose: EmailPurpose, form: FormData): Promise<
       id = await createReader(email, password)
     } catch {
       reportTransactionFailure('register')
-      return { error: '无法注册。请尝试登录或找回密码，或稍后重试。' }
+      return { error: 'Couldn’t register. Try signing in, resetting your password or trying again later.' }
     }
   } else if (!id || !await resetPassword(id, email, password).catch(() => false)) {
-    return { error: '无法设置密码，请确认使用了原账户的邮箱。' }
+    return { error: 'Couldn’t set your password. Check that you used the original account email.' }
   }
   const result = await signIn({ email, password, consent: true }, id).catch(() => null)
   if (!result || 'error' in result) {
     reportTransactionFailure('sign_in')
-    return { error: `${register ? '注册成功' : '密码已更新'}，请用刚设置的密码登录。` }
+    return { error: `${register ? 'Registration complete' : 'Password updated'}. Sign in with your new password.` }
   }
   redirect(returnTo)
 }

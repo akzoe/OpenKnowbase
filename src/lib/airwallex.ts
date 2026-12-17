@@ -62,7 +62,7 @@ export async function createSession(input: { reference: string; amount: number; 
   const returnUrl = `${origin}/payment/qr?reference=${reference}`
   const data = await post(`${sessions}/create`, {
     request_id: `okb-checkout-${reference}`, account_id: account, mode: 'PAYMENT', ui_mode: 'HOSTED',
-    currency: 'CNY', success_url: returnUrl, back_url: returnUrl, locale: 'zh',
+    currency: 'CNY', success_url: returnUrl, back_url: returnUrl, locale: 'en',
     metadata: { reference, amount: String(amount) }, payment_intent_data: { merchant_order_id: reference },
     line_items: [{ quantity: 1, price: {
       currency: 'CNY', pricing_model: 'PER_UNIT', unit_amount: amount / 100, product: { name: title },

@@ -8,13 +8,13 @@ export type Query = Record<string, string | string[] | undefined>
 
 export const money = (fen: number) => `¥${(fen / 100).toFixed(2)}`
 
-export function localDate(date: string) {
-  return new Intl.DateTimeFormat('zh-CN', {
+export function localDate(date: string, admin = false) {
+  return new Intl.DateTimeFormat(admin ? 'zh-CN' : 'en-US', {
     dateStyle: 'long', timeStyle: 'short', timeZone: 'Asia/Shanghai',
   }).format(new Date(date))
 }
 
-const steps = ['确认订单', '支付', '完成']
+const steps = ['Confirm order', 'Payment', 'Complete']
 
 export function OrderFrame({ step, title, children }: {
   step: number
@@ -25,7 +25,7 @@ export function OrderFrame({ step, title, children }: {
     <main className={cn('wrap page', styles.frame)}>
       <section className={cn('panel stack', styles.sheet)} aria-labelledby="order-heading">
         {step > 0 && (
-          <ol className={styles.steps} aria-label="订阅进度">
+          <ol className={styles.steps} aria-label="Subscription progress">
             {steps.map((label, index) => (
               <li key={label} aria-current={step === index + 1 ? 'step' : undefined}>
                 <span aria-hidden="true">0{index + 1}</span> {label}
@@ -45,25 +45,25 @@ export function CancelOrderButton({ title }: { title: string }) {
     <ConfirmSubmit
       className="btn secondary"
       danger
-      title="确认取消订单？"
-      description={`将取消《${title}》的订单。取消后若要订阅，需要重新下单。`}
-      confirmLabel="确认取消"
+      title="Cancel order?"
+      description={`Cancel your order for “${title}”? You’ll need to place a new order to subscribe later.`}
+      confirmLabel="Confirm cancellation"
     >
-      取消订单
+      Cancel order
     </ConfirmSubmit>
   )
 }
 
 export function Unavailable({ loginTo, retry }: { loginTo?: string; retry?: string }) {
   return (
-    <OrderFrame step={0} title="暂时无法查看订单">
-      <p>{retry ? '暂时无法核对订单和阅读权限。请勿重复付款，稍后重新查询。'
-        : '请在下单时使用的浏览器中打开，或登录购买账户查看订单。'}</p>
+    <OrderFrame step={0} title="Order unavailable">
+      <p>{retry ? 'Couldn’t verify your order or access. Check again later before paying again.'
+        : 'Open this page in the browser used for checkout or sign in to the purchasing account.'}</p>
       <div className="row">
-        {retry && <a className="btn" href={retry}>重新查询</a>}
-        {loginTo && <Link className="btn" href={`/login?returnTo=${encodeURIComponent(loginTo)}`}>登录</Link>}
-        <Link className={cn('btn', (retry || loginTo) && 'secondary')} href="/orders/lookup">查询订单</Link>
-        <Link className="btn secondary" href="/account/orders">我的订单</Link>
+        {retry && <a className="btn" href={retry}>Check again</a>}
+        {loginTo && <Link className="btn" href={`/login?returnTo=${encodeURIComponent(loginTo)}`}>Sign in</Link>}
+        <Link className={cn('btn', (retry || loginTo) && 'secondary')} href="/orders/lookup">Find orders</Link>
+        <Link className="btn secondary" href="/account/orders">My orders</Link>
       </div>
     </OrderFrame>
   )

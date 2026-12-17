@@ -144,7 +144,7 @@ async function createComment(data: Extract<WriteInput, { type: 'comment' }>) {
   const db = await database()
   const result = await db
     .prepare('INSERT INTO comments (note_id, author_id, author_name, body) VALUES (?, ?, ?, ?)')
-    .bind(note.id, authorId, authorName || '读者', data.body)
+    .bind(note.id, authorId, authorName || 'Reader', data.body)
     .run()
   return reply({ ok: true, type: 'comment', id: Number(result.meta.last_row_id) }, 201)
 }

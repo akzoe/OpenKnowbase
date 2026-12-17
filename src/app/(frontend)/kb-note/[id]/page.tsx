@@ -20,14 +20,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const meta = id ? await noteMetadata(id) : null
   if (!id || !meta?.indexable) {
     return {
-      title: meta?.title || '知识库笔记',
-      description: 'OpenKnowbase 上的知识库笔记。',
+      title: meta?.title || 'Knowledge base note',
+      description: 'A knowledge base note on OpenKnowbase.',
       robots: { index: false, follow: false },
     }
   }
   const url = articleUrl(id)
   const title = meta.title
-  const description = meta.description || 'OpenKnowbase 上的一篇知识库笔记。'
+  const description = meta.description || 'A knowledge base note on OpenKnowbase.'
   return {
     title, description,
     alternates: url ? { canonical: url } : undefined,
@@ -35,8 +35,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 }
 
-const dateFormat = new Intl.DateTimeFormat('zh-CN', { dateStyle: 'long', timeZone: 'Asia/Shanghai' })
-const priceFormat = new Intl.NumberFormat('zh-CN', {
+const dateFormat = new Intl.DateTimeFormat('en-US', { dateStyle: 'long', timeZone: 'Asia/Shanghai' })
+const priceFormat = new Intl.NumberFormat('en-US', {
   style: 'currency', currency: 'CNY',
 })
 
@@ -48,11 +48,11 @@ export default async function NotePage({ params }: Props) {
   if (note.deliveryKind === 'temporarily_restricted') {
     return (
       <main className={cn('wrap page stack', styles.reading, styles.unavailable)}>
-        <h1>内容暂时不可用</h1>
-        <p>暂时无法阅读，请稍后再试。你的订阅和订单不受影响。</p>
+        <h1>Content unavailable</h1>
+        <p>Try again later. Your subscriptions and orders are unaffected.</p>
         <div className={cn('row', styles.actions)}>
-          <Link className="btn primary" href="/account/library">我的知识库</Link>
-          <Link className="btn secondary" href="/">返回首页</Link>
+          <Link className="btn primary" href="/account/library">My library</Link>
+          <Link className="btn secondary" href="/">Back to home</Link>
         </div>
       </main>
     )
@@ -70,8 +70,8 @@ export default async function NotePage({ params }: Props) {
   const sample = !locked && !note.isOwner && meta?.indexable ? await publicNoteOffer(note.kb_id) : null
   const offers = locked ? note.offers : sample?.offers
   const destination = sample ? `/kb-note/${sample.id}` : path
-  const label = locked ? '需订阅' : note.status === 'draft' ? '草稿' : note.status === 'withdrawn'
-    ? '已撤回' : note.accessLevel === 'public' ? '公开阅读' : '已解锁'
+  const label = locked ? 'Subscribers only' : note.status === 'draft' ? 'Draft' : note.status === 'withdrawn'
+    ? 'Withdrawn' : note.accessLevel === 'public' ? 'Public' : 'Unlocked'
   const article = meta?.indexable && {
     '@context': 'https://schema.org', '@type': 'Article',
     headline: meta.title, description: meta.description, url, mainEntityOfPage: url,
@@ -83,10 +83,10 @@ export default async function NotePage({ params }: Props) {
           dangerouslySetInnerHTML={{ __html: JSON.stringify(article).replace(/</g, '\\u003c') }}
         />
       )}
-      <nav aria-label="笔记导航" className={styles.crumbs}>
+      <nav aria-label="Note navigation" className={styles.crumbs}>
         <ol>
           <li><Link href={profile}>{note.kb.title}</Link></li>
-          <li><Link href={path} prefetch={false} aria-current="page">笔记</Link></li>
+          <li><Link href={path} prefetch={false} aria-current="page">Note</Link></li>
         </ol>
       </nav>
       <div className={styles.layout}>
@@ -95,65 +95,65 @@ export default async function NotePage({ params }: Props) {
             <div className={cn('row', styles.meta)}>
               <span>{label}</span>
               {!locked && (
-                <time dateTime={note.updated_at}>更新于 {dateFormat.format(new Date(note.updated_at))}</time>
+                <time dateTime={note.updated_at}>Updated {dateFormat.format(new Date(note.updated_at))}</time>
               )}
               {!locked && note.isOwner && note.status !== 'withdrawn' && (
-                <Link href={`/kb-note-edit/${id}`}>编辑笔记</Link>
+                <Link href={`/kb-note-edit/${id}`}>Edit note</Link>
               )}
             </div>
             <h1 id="note-title">{note.title}</h1>
           </header>
           {locked ? (
             <section className={styles.excerpt} aria-labelledby="summary-title">
-              <h2 id="summary-title">笔记摘要</h2>
-              <p>{note.excerpt || '此笔记没有公开摘要。'}</p>
+              <h2 id="summary-title">Summary</h2>
+              <p>{note.excerpt || 'No public summary available.'}</p>
             </section>
           ) : (
             <div className={styles.body}>
               {note.content ? note.content.split(/\r?\n\s*\r?\n/).map((paragraph, index) => (
                 <p key={index}>{paragraph}</p>
-              )) : <p>这篇笔记还没有正文。<Link href={profile}>{note.isOwner ? '管理知识库' : '查看目录'}</Link></p>}
+              )) : <p>This note has no text yet.<Link href={profile}>{note.isOwner ? 'Manage knowledge base' : 'View contents'}</Link></p>}
             </div>
           )}
           {!locked && user && !note.isOwner && <RecentReading key={id} id={id} />}
-          {(locked || note.status !== 'draft') && <Link className={styles.report} href={`/support?note=${id}`} prefetch={false}>举报笔记</Link>}
+          {(locked || note.status !== 'draft') && <Link className={styles.report} href={`/support?note=${id}`} prefetch={false}>Report note</Link>}
         </article>
         {offers && (
           <aside className={cn('panel stack', styles.offer)} aria-labelledby="reading-status">
             {offers.length ? (
               <>
-                <h2 id="reading-status">{sample ? `接着读《${sample.title}》` : '订阅后阅读全文'}</h2>
-                <p>订阅《{note.kb.title}》即可阅读库内会员笔记。到期即止，不自动续费。</p>
+                <h2 id="reading-status">{sample ? `Continue with “${sample.title}”` : 'Subscribe to read the full note'}</h2>
+                <p>Subscribe to “{note.kb.title}” to read subscriber notes. Access ends when the term expires, with no automatic renewal.</p>
                 <ul>
                   {offers.map(({ termDays, amount }) => (
-                    <li key={termDays}><span>{termDays} 天</span><strong>{priceFormat.format(amount / 100)}</strong></li>
+                    <li key={termDays}><span>{termDays} days</span><strong>{priceFormat.format(amount / 100)}</strong></li>
                   ))}
                 </ul>
                 <Link className={cn('btn primary', styles.offerCta)} prefetch={false} href={`/checkout/${note.kb_id}?returnTo=${encodeURIComponent(destination)}`}>
-                  订阅知识库
+                  Subscribe
                 </Link>
               </>
             ) : (
               <>
-                <h2 id="reading-status">暂不提供订阅</h2>
-                <p>已有有效订阅的读者仍可阅读。你也可以返回知识库查看目录。</p>
-                <Link className={cn('btn secondary', styles.offerCta)} href={profile}>查看目录</Link>
+                <h2 id="reading-status">Subscriptions unavailable</h2>
+                <p>Current subscribers can still read this note. You can also go back to the contents.</p>
+                <Link className={cn('btn secondary', styles.offerCta)} href={profile}>View contents</Link>
               </>
             )}
-            {!user && <Link className={styles.login} href={`/login?returnTo=${encodeURIComponent(destination)}`}>已订阅？登录阅读</Link>}
+            {!user && <Link className={styles.login} href={`/login?returnTo=${encodeURIComponent(destination)}`}>Already subscribed? Sign in to read</Link>}
           </aside>
         )}
       </div>
       {(navigation?.previousNoteId || navigation?.nextNoteId) && (
-        <nav aria-label="笔记翻页" className={styles.adjacent}>
+        <nav aria-label="Browse notes" className={styles.adjacent}>
           {navigation.previousNoteId && (
             <Link href={`/kb-note/${navigation.previousNoteId}`} prefetch={false} rel="prev">
-              <span>上一篇笔记</span>{navigation.previousTitle}
+              <span>Previous note</span>{navigation.previousTitle}
             </Link>
           )}
           {navigation.nextNoteId && (
             <Link href={`/kb-note/${navigation.nextNoteId}`} prefetch={false} rel="next">
-              <span>下一篇笔记</span>{navigation.nextTitle}
+              <span>Next note</span>{navigation.nextTitle}
             </Link>
           )}
         </nav>

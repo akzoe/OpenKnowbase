@@ -1,6 +1,6 @@
 import { v1Response } from '@/lib/account-api'
 
-const postsMessage = '帖子公开接口已停用，请从笔记页面阅读。'
+const postsMessage = 'The public posts API has been retired. Read notes on the site.'
 
 function gone(error: string) {
   return Response.json({ error }, { status: 410, headers: { 'Cache-Control': 'no-store' } })
@@ -15,5 +15,5 @@ export function retiredV1Posts(request: Request) {
 }
 
 export function retiredFeature() {
-  return gone('此接口已停用。')
+  return gone('This endpoint has been retired.')
 }

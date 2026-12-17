@@ -6,7 +6,7 @@ import { login, test } from '../helpers/login'
 
 async function checkOrderStep(main: Locator, label: string, action: Locator) {
   const page = main.page()
-  const step = main.getByRole('list', { name: '订阅进度' }).locator('[aria-current="step"]')
+  const step = main.getByRole('list', { name: 'Subscription progress' }).locator('[aria-current="step"]')
   await expect(step).toHaveText(label)
   await expect(action).toBeVisible()
   await page.mouse.move(0, 0)
@@ -36,17 +36,17 @@ async function checkOrderStep(main: Locator, label: string, action: Locator) {
 }
 
 async function submitOrder(page: Page, days: 30 | 365, phone?: string) {
-  await page.getByRole('link', { name: '订阅知识库', exact: true }).click()
-  await expect(page.getByRole('heading', { name: '确认订单' })).toBeVisible()
+  await page.getByRole('link', { name: 'Subscribe', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Confirm order' })).toBeVisible()
   const main = page.getByRole('main')
   await expect(main).toContainText(city.title)
   if (phone) await main.locator('input[name="phone"]').fill(phone)
-  await main.getByRole('radio', { name: new RegExp(`${days}\\s*天`) }).check()
+  await main.getByRole('radio', { name: new RegExp(`${days}\\s*days`) }).check()
   const consent = main.getByRole('checkbox')
   await expect(consent).not.toBeChecked()
   await consent.check()
-  const submit = main.getByRole('button', { name: '提交订单' })
-  await checkOrderStep(main, '01 确认订单', submit)
+  const submit = main.getByRole('button', { name: 'Place order' })
+  await checkOrderStep(main, '01 Confirm order', submit)
   await submit.click()
   await expect(page).toHaveURL(
     (url) => url.pathname === '/payment/qr' && !!url.searchParams.get('order'),
@@ -57,15 +57,15 @@ async function submitOrder(page: Page, days: 30 | 365, phone?: string) {
 
 async function payAndRead(page: Page, reference: string, path: string, signedIn: boolean) {
   const main = page.getByRole('main')
-  const pay = main.getByRole('button', { name: /确认模拟支付/ })
-  await checkOrderStep(main, '02 支付', pay)
+  const pay = main.getByRole('button', { name: /Confirm demo payment/ })
+  await checkOrderStep(main, '02 Payment', pay)
   await pay.click()
   await expect(page).toHaveURL(
     (url) => url.pathname === '/payment/success' && url.searchParams.get('order') === reference,
   )
-  await expect(page.getByRole('heading', { name: '支付成功' })).toBeVisible()
-  const read = main.getByRole('link', { name: '开始阅读' })
-  await checkOrderStep(main, '03 完成', read)
+  await expect(page.getByRole('heading', { name: 'Payment successful' })).toBeVisible()
+  const read = main.getByRole('link', { name: 'Start reading' })
+  await checkOrderStep(main, '03 Complete', read)
   // The signed-in reader's recent reading entry is written after hydration.
   const opening = signedIn && page.waitForResponse(
     (response) => response.request().method() === 'POST' && new URL(response.url()).pathname === path,
@@ -115,26 +115,26 @@ test('读者支付后可继续阅读，管理员退款后我的知识库和笔�
   try {
     await payAndRead(page, reference, path, true)
     await page.goto('/account/library')
-    await book.getByRole('link', { name: '查看目录' }).click()
-    await expectReadingAction(page, '继续阅读', path)
+    await book.getByRole('link', { name: 'View contents' }).click()
+    await expectReadingAction(page, 'Continue reading', path)
     await openCity(page)
-    await expectReadingAction(page, '开始阅读', path)
+    await expectReadingAction(page, 'Start reading', path)
     await page.goto('/account/library')
-    await book.getByRole('link', { name: /继续阅读/ }).click()
+    await book.getByRole('link', { name: /Continue reading/ }).click()
     await expect(page).toHaveURL((url) => url.pathname === path)
     await expect(page.getByRole('main')).toContainText(city.memberBody)
     await page.goto('/account/orders')
-    await expect(order).toContainText('已支付')
+    await expect(order).toContainText('Paid')
     await expect(order).toContainText(city.title)
   } finally {
     // Even if a post-payment assertion fails, leave the shared reader ready for a new run.
     await refund(adminPage, reference)
   }
   await page.goto('/account/orders')
-  await expect(order).toContainText('已退款')
+  await expect(order).toContainText('Refunded')
   await page.goto('/account/library')
-  await expect(book).toContainText('已失效')
-  await expect(book.getByRole('link', { name: /继续阅读|开始阅读/ })).toHaveCount(0)
+  await expect(book).toContainText('Inactive')
+  await expect(book.getByRole('link', { name: /Continue reading|Start reading/ })).toHaveCount(0)
   await page.goto(path)
   await expectLocked(page)
 })
@@ -149,7 +149,7 @@ test('游客凭订单阅读，不能进入账户，退款后阅读凭证失效',
     const lookup = page.getByRole('main')
     await lookup.locator('input[name="phone"]').fill(phone)
     await lookup.getByRole('checkbox').check()
-    await lookup.getByRole('button', { name: '查询订单', exact: true }).click()
+    await lookup.getByRole('button', { name: 'Find orders', exact: true }).click()
     await expect(lookup).toContainText(reference)
     await expect(lookup).toContainText(city.title)
     await page.goto('/account/library')
@@ -174,11 +174,11 @@ test('未支付订单可在订单中心取消，全程不授予阅读权限', as
   await expectLocked(page)
   await page.goto('/account/orders')
   const order = page.getByRole('article').filter({ hasText: reference })
-  await expect(order).toContainText('待支付')
-  await order.getByRole('button', { name: '取消订单' }).click()
-  await confirmAction(page, '确认取消')
-  await expect(order).toContainText('已取消')
-  await expect(order.getByRole('link', { name: '继续支付' })).toHaveCount(0)
+  await expect(order).toContainText('Awaiting payment')
+  await order.getByRole('button', { name: 'Cancel order' }).click()
+  await confirmAction(page, 'Confirm cancellation')
+  await expect(order).toContainText('Canceled')
+  await expect(order.getByRole('link', { name: 'Continue payment' })).toHaveCount(0)
   await page.goto(path)
   await expectLocked(page)
 })

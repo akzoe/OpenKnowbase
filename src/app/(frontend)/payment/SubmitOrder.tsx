@@ -10,7 +10,7 @@ export function SubmitOrder({ label, primary = false }: {
   const { pending } = useFormStatus()
   return (
     <button type="submit" className={cn('btn', primary && 'primary')} disabled={pending}>
-      {pending ? '处理中…' : label}
+      {pending ? 'Processing…' : label}
     </button>
   )
 }

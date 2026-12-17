@@ -76,7 +76,7 @@ describe('售后与举报', () => {
     user = { ...reader, id: 2 }
     for (const order of ['A-1', 'missing']) {
       const html = renderToStaticMarkup(await SupportPage({ searchParams: Promise.resolve({ order }) }))
-      expect(html).toContain('无法提交')
+      expect(html).toContain('Couldn’t submit')
       expect(html).not.toMatch(/我的书|A-1|订阅未生效/)
       expect(await submitSupport(form({ ...request, order, buyer_id: '1' }))).toBe('unavailable')
     }
@@ -151,11 +151,11 @@ describe('售后与举报', () => {
 
   it('renders the selected target, public feedback and paginated history in both workspaces', async () => {
     const orderPage = renderToStaticMarkup(await SupportPage({ searchParams: Promise.resolve({ order: request.order }) }))
-    expect(orderPage).toContain('订单申诉')
-    expect(orderPage).toContain('提交申请')
+    expect(orderPage).toContain('Order appeal')
+    expect(orderPage).toContain('Submit request')
     const reportPage = renderToStaticMarkup(await SupportPage({ searchParams: Promise.resolve({ note: report.note }) }))
     expect(reportPage).toContain('公开笔记')
-    expect(reportPage).toContain('提交举报')
+    expect(reportPage).toContain('Submit report')
     await submitSupport(form(report))
     user = admin
     const html = renderToStaticMarkup(await SupportQueue({ searchParams: Promise.resolve({}) }))
@@ -171,9 +171,9 @@ describe('售后与举报', () => {
     expect(next.docs).toHaveLength(1)
     user = reader
     const history = renderToStaticMarkup(await SupportPage({ searchParams: Promise.resolve({}) }))
-    expect(history).toContain('已受理')
+    expect(history).toContain('In progress')
     expect(history).toContain(reply.reason)
-    expect(history).toContain('下一页')
+    expect(history).toContain('Next')
     expect(history).not.toContain('处理并回复')
   })
 

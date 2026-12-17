@@ -12,13 +12,13 @@ const statusNames = {
 export async function GET(request: Request) {
   try {
     const user = await viewer()
-    if (!user || user.disabled) return json({ error: '请先登录' }, 401)
+    if (!user || user.disabled) return json({ error: 'Sign in first' }, 401)
     const page = parseOrderPage(new URL(request.url).searchParams.get('page'))
-    if (!page) return json({ error: '页码无效' }, 400)
+    if (!page) return json({ error: 'Invalid page number' }, 400)
 
     const { orders, pagination } = await readerOrders(user.id, page)
     if (pagination.total && page > pagination.totalPages) {
-      return json({ error: '订单页码超出范围' }, 404)
+      return json({ error: 'Order page out of range' }, 404)
     }
     // Preserve the original public API's order vocabulary and CNY major units.
     return json({
@@ -43,6 +43,6 @@ export async function GET(request: Request) {
       pagination,
     })
   } catch {
-    return json({ error: '加载订单失败' }, 500)
+    return json({ error: 'Couldn’t load the order' }, 500)
   }
 }

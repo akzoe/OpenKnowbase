@@ -9,7 +9,7 @@ import type { User } from '@/payload-types'
 
 type Input = Record<string, unknown>
 type Result = { error: string; status: number } | { user: User }
-export const consentRequired = '请先阅读并同意服务条款和隐私政策。'
+export const consentRequired = 'Read and accept the Terms of Service and Privacy Policy first.'
 
 export async function setSession(token: string) {
   const payload = await cms()
@@ -108,13 +108,13 @@ export async function signIn(input: Input, expectedId?: number): Promise<Result>
   const phone = normalizePhone(input.phone)
   const email = normalizeEmail(input.email)
   if ((input.email != null && input.phone != null) || (!phone && !email)) {
-    return { error: '请输入有效邮箱或原登录手机号。', status: 400 }
+    return { error: 'Enter a valid email or existing phone number.', status: 400 }
   }
   const address = phone ? await legacyEmail(phone) : email
   const result = address && await authenticate(address, input.password)
   if (!result || (phone && result.user.phone !== phone) ||
       (expectedId !== undefined && (result.user.id !== expectedId || result.user.role === 'admin'))) {
-    return { error: '登录失败，请检查账户和密码后重试。', status: 401 }
+    return { error: 'Sign-in failed. Check your account details and password and try again.', status: 401 }
   }
   await setSession(result.token)
   return { user: result.user }
@@ -123,30 +123,30 @@ export async function signIn(input: Input, expectedId?: number): Promise<Result>
 export async function updateProfile(user: User, input: Input): Promise<Result> {
   const keys = Object.keys(input)
   if (!keys.length || keys.some((field) => !['username', 'displayName', 'bio'].includes(field))) {
-    return { error: '请检查需要修改的资料。', status: 400 }
+    return { error: 'Check your profile changes.', status: 400 }
   }
   const data: Partial<Pick<User, 'displayName' | 'username' | 'bio'>> = {}
   if ('username' in input) {
     const username = typeof input.username === 'string' ? input.username.trim() : null
     if (username === null || ((username || user.username) && !isUsernameAvailableFormat(username))) {
-      return { error: '用户名不可用。请使用 2 至 30 个字母、数字或下划线，不能全为数字。', status: 400 }
+      return { error: 'Use 2–30 letters, digits or underscores, including at least one non-digit.', status: 400 }
     }
     data.username = username || null
   }
   if ('displayName' in input) {
     const name = typeof input.displayName === 'string' ? input.displayName.trim() : ''
-    if (!name || name.length > 80) return { error: '请输入显示名称，最多 80 个字符。', status: 400 }
+    if (!name || name.length > 80) return { error: 'Enter a display name of up to 80 characters.', status: 400 }
     data.displayName = name
   }
   if ('bio' in input) {
     if (typeof input.bio !== 'string' || input.bio.trim().length > 500) {
-      return { error: '个人简介最多 500 个字符。', status: 400 }
+      return { error: 'Your bio can have up to 500 characters.', status: 400 }
     }
     data.bio = input.bio.trim()
   }
   const payload = await cms()
   const saved = await payload.update({ collection: 'users', id: user.id, data }).catch(() => null)
-  if (!saved) return { error: '资料未保存，请检查用户名是否已被使用，或稍后重试。', status: 409 }
+  if (!saved) return { error: 'Profile not saved. Check whether the username is taken or try again later.', status: 409 }
   revalidatePath('/account/profile')
   if (user.role === 'creator') {
     if (user.username) revalidatePath(`/creator-profile/${user.username}`)
@@ -158,18 +158,18 @@ export async function updateProfile(user: User, input: Input): Promise<Result> {
 export async function deleteReader(user: User, input: Input): Promise<Result> {
   const legacy = user.phone && normalizePhone(user.phone) === user.phone && user.email === phoneEmail(user.phone)
   if (user.role !== 'reader' || user.disabled || (!legacy && !normalizeEmail(user.email))) {
-    return { error: '当前账户不可自助注销。', status: 403 }
+    return { error: 'This account can’t be deleted through self-service.', status: 403 }
   }
-  if (input.confirm !== true) return { error: '请确认永久注销账户。', status: 400 }
+  if (input.confirm !== true) return { error: 'Confirm permanent account deletion.', status: 400 }
   const verified = await authenticate(user.email, input.password)
   if (!verified || verified.user.id !== user.id || verified.user.role !== 'reader') {
-    return { error: '账户验证失败，请检查当前密码。', status: 401 }
+    return { error: 'Verification failed. Check your current password.', status: 401 }
   }
   // Fail before removing access if private object cleanup needs to be retried.
   try {
     await removeAvatar(user.id)
   } catch {
-    return { error: '暂时无法清除头像，注销未完成，请稍后再试。', status: 503 }
+    return { error: 'Couldn’t remove your photo. Account deletion incomplete. Try again later.', status: 503 }
   }
   const payload = await cms()
   // Keep the numeric ID and transaction history. Remove personal data, credentials
@@ -184,7 +184,7 @@ export async function deleteReader(user: User, input: Input): Promise<Result> {
       sessions: [], resetPasswordToken: null, resetPasswordExpiration: null, resetPasswordRequestedAt: null,
     },
   }).catch(() => null)
-  if (!closed?.disabled) return { error: '注销未完成，请稍后再试。', status: 503 }
+  if (!closed?.disabled) return { error: 'Account deletion incomplete. Try again later.', status: 503 }
   const store = await cookies()
   store.delete(`${payload.config.cookiePrefix}-token`)
   return { user: closed }

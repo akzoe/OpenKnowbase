@@ -16,19 +16,19 @@ function Feedback({ state, id }: { state: AuthState; id?: string }) {
   if (state.error) {
     return <p id={id} className="error" role="alert" ref={error} tabIndex={-1}>{state.error}</p>
   }
-  return state.saved ? <p className="notice" role="status">资料已保存。</p> : null
+  return state.saved ? <p className="notice" role="status">Profile saved.</p> : null
 }
 
 function Phone({ initial = '', locked = false }: { initial?: string; locked?: boolean }) {
   const [phone, setPhone] = useState(initial)
   return (
     <div className="field">
-      <label htmlFor="phone">手机号</label>
+      <label htmlFor="phone">Phone number</label>
       <input
         id="phone" name="phone" type="tel" inputMode="tel" autoComplete="username"
         value={phone} readOnly={locked && !!phone} onChange={(event) => setPhone(event.target.value)}
         autoCapitalize="none" autoCorrect="off" spellCheck={false} enterKeyHint="next"
-        placeholder="输入中国大陆手机号" maxLength={32} required
+        placeholder="Enter a mainland China phone number" maxLength={32} required
       />
     </div>
   )
@@ -38,11 +38,11 @@ function Email({ locked = false }: { locked?: boolean }) {
   const [email, setEmail] = useState('')
   return (
     <div className="field">
-      <label htmlFor="email">邮箱</label>
+      <label htmlFor="email">Email</label>
       <input id="email" name="email" type="email" inputMode="email" autoComplete="username"
         value={email} readOnly={locked} onChange={(event) => setEmail(event.target.value)}
         autoCapitalize="none" autoCorrect="off" spellCheck={false} enterKeyHint="next"
-        placeholder="输入邮箱地址" maxLength={254} required />
+        placeholder="Enter your email address" maxLength={254} required />
     </div>
   )
 }
@@ -51,7 +51,7 @@ function Password({ setup = false }: { setup?: boolean }) {
   const [visible, setVisible] = useState(false)
   return (
     <div className="field">
-      <label htmlFor="password">{setup ? '新密码' : '密码'}</label>
+      <label htmlFor="password">{setup ? 'New password' : 'Password'}</label>
       <div className={styles.secret}>
         <input
           type={visible ? 'text' : 'password'} id="password" name="password" required
@@ -60,12 +60,12 @@ function Password({ setup = false }: { setup?: boolean }) {
           autoCapitalize="none" autoCorrect="off" spellCheck={false}
           aria-describedby={setup ? 'password-hint' : undefined}
         />
-        <button type="button" aria-label={visible ? '隐藏密码' : '显示密码'} aria-controls="password"
+        <button type="button" aria-label={visible ? 'Hide password' : 'Show password'} aria-controls="password"
           onClick={() => setVisible(!visible)}>
-          {visible ? '隐藏' : '显示'}
+          {visible ? 'Hide' : 'Show'}
         </button>
       </div>
-      {setup && <small id="password-hint" className="muted">8 至 128 个字符，请勿与其他账户共用密码。</small>}
+      {setup && <small id="password-hint" className="muted">Use 8–128 characters and a password unique to this account.</small>}
     </div>
   )
 }
@@ -77,10 +77,10 @@ function Consent() {
       <input type="checkbox" name="consent" id="consent" required checked={accepted}
         onChange={(event) => setAccepted(event.target.checked)} aria-describedby="policies" />
       <p>
-        <label htmlFor="consent">我已阅读并同意</label>
+        <label htmlFor="consent">I’ve read and agree to</label>{' '}
         <span id="policies">
-          <Link href="/legal/terms" target="_blank" rel="noopener">《服务条款》</Link>和
-          <Link href="/legal/privacy" target="_blank" rel="noopener">《隐私政策》</Link>
+          <Link href="/legal/terms" target="_blank" rel="noopener">the Terms of Service</Link> and{' '}
+          <Link href="/legal/privacy" target="_blank" rel="noopener">the Privacy Policy</Link>
         </span>
       </p>
     </div>
@@ -97,7 +97,7 @@ export function LoginForm({ returnTo, legacy }: { returnTo: string; legacy: bool
       <Consent />
       <Feedback state={state} />
       <button type="submit" className="btn primary" disabled={pending}>
-        {pending ? '登录中…' : '登录'}
+        {pending ? 'Signing in…' : 'Sign in'}
       </button>
     </form>
   )
@@ -111,18 +111,18 @@ export function LookupForm() {
         <Phone />
         <Consent />
         <Feedback state={state} />
-        <button type="submit" className="btn primary" disabled={pending}>{pending ? '查询中…' : '查询订单'}</button>
+        <button type="submit" className="btn primary" disabled={pending}>{pending ? 'Looking up…' : 'Find orders'}</button>
       </form>
       {!pending && state.orders && (
-        <section className={cn(styles.resultList, 'stack')} aria-live="polite" aria-label="本机订单">
-          {state.orders.length === 0 && <p className="notice">本浏览器没有匹配的订单凭证。请确认手机号，或登录后查看全部订单。</p>}
+        <section className={cn(styles.resultList, 'stack')} aria-live="polite" aria-label="Orders on this device">
+          {state.orders.length === 0 && <p className="notice">No matching order receipts in this browser. Check your phone number or sign in to see all orders.</p>}
           {state.orders.map((order) => (
             <article className={cn(styles.resultCard, 'stack')} key={order.reference}>
               <h2>{order.title}</h2>
-              <p>{order.termDays} 天 · {price(order.amount)} · {order.status === 'paid' ? '已支付' : '待支付'}</p>
-              <p className="muted">{beijingTime(order.createdAt)}<br />订单号 <bdi>{order.reference}</bdi></p>
+              <p>{order.termDays} days · {price(order.amount)} · {order.status === 'paid' ? 'Paid' : 'Awaiting payment'}</p>
+              <p className="muted">{beijingTime(order.createdAt)}<br />Order number <bdi>{order.reference}</bdi></p>
               <Link className="btn secondary" href={`/payment/${order.status === 'paid' ? 'success' : 'qr'}?order=${encodeURIComponent(order.reference)}`}>
-                {order.status === 'paid' ? '查看购买内容' : '继续支付'}
+                {order.status === 'paid' ? 'View purchase' : 'Continue payment'}
               </Link>
             </article>
           ))}
@@ -143,8 +143,8 @@ export function VerificationForm({ returnTo, purpose, sandbox, phone = '' }: {
   useEffect(() => {
     if (state.challenge && !state.error) codeInput.current?.focus()
   }, [state])
-  const submit = verifying ? (binding ? '确认绑定' : register ? '注册并登录' : '设置新密码并登录')
-    : (sandbox ? '获取模拟验证码' : '获取邮箱验证码')
+  const submit = verifying ? (binding ? 'Confirm link' : register ? 'Register and sign in' : 'Set password and sign in')
+    : (sandbox ? 'Get demo code' : 'Email me a code')
   return (
     <form className="stack" aria-labelledby={binding ? 'bind-heading' : 'auth-heading'} action={action}
       aria-describedby={state.error ? 'verification-error' : undefined}>
@@ -156,11 +156,11 @@ export function VerificationForm({ returnTo, purpose, sandbox, phone = '' }: {
         <>
           <input type="hidden" name="challenge" value={state.challenge} />
           <p className="notice" role="status" id="code-hint">
-            {state.previewCode ? <>模拟验证码 <strong>{state.previewCode}</strong></>
-              : sandbox ? '请输入刚才的模拟验证码' : '请输入邮件中的 6 位验证码'}，5 分钟内有效，仅可使用一次。
+            {state.previewCode ? <>Demo code <strong>{state.previewCode}</strong></>
+              : sandbox ? 'Enter the demo code shown above' : 'Enter the 6-digit code from your email'}. Valid for 5 minutes and one use only.
           </p>
           <div className="field">
-            <label htmlFor="code">验证码</label>
+            <label htmlFor="code">Verification code</label>
             <input ref={codeInput} id="code" name="code" type="text" inputMode="numeric" autoComplete="one-time-code"
               aria-describedby="code-hint" pattern="[0-9]{6}" maxLength={6} required />
           </div>
@@ -170,10 +170,10 @@ export function VerificationForm({ returnTo, purpose, sandbox, phone = '' }: {
       {verifying ? <input type="hidden" name="consent" value="on" /> : <Consent />}
       <Feedback state={state} id="verification-error" />
       <button type="submit" className="btn primary" disabled={pending}>
-        {pending ? '处理中…' : submit}
+        {pending ? 'Processing…' : submit}
       </button>
       {verifying && <button type="submit" name="restart" value="yes" formNoValidate
-        className="btn secondary" disabled={pending}>返回修改或重新获取验证码</button>}
+        className="btn secondary" disabled={pending}>Go back to edit or request another code</button>}
     </form>
   )
 }
@@ -184,24 +184,24 @@ export function DeleteAccount() {
   const [state, action, pending] = useActionState(closeAccount, {})
   return (
     <details>
-      <summary>注销账户<span className="disclosure-icon" aria-hidden="true" /></summary>
-      <form className="stack" action={action} aria-label="注销账户">
-        <p className="error">注销后将清除个人资料并退出所有设备，无法再访问已订阅的知识库和原有订单。交易记录将按规定保留。此操作无法撤销。</p>
-        <p>请用当前密码确认。用 Google 或 Apple 登录且还没有密码的读者，请先退出并用登录邮箱找回密码。</p>
+      <summary>Delete account<span className="disclosure-icon" aria-hidden="true" /></summary>
+      <form className="stack" action={action} aria-label="Delete account">
+        <p className="error">Deleting your account clears your profile and signs you out on all devices. You’ll lose access to subscriptions and past orders. Transaction records are retained as required. This action is permanent.</p>
+        <p>Confirm with your current password. If you use Google or Apple and have no password, sign out and reset your password using your sign-in email first.</p>
         <Password />
         <div className={styles.consent}>
           <input type="checkbox" name="confirm" id="confirm" required />
-          <label htmlFor="confirm">我确认永久注销此账户</label>
+          <label htmlFor="confirm">I confirm permanent deletion of this account</label>
         </div>
         <Feedback state={state} />
         <ConfirmSubmit
-          title="确认永久注销账户？"
-          description="注销后将清除个人资料并退出所有设备，无法再访问已订阅的知识库和原有订单。此操作无法撤销。"
-          confirmLabel="确定注销"
+          title="Permanently delete account?"
+          description="Your profile will be cleared and you’ll be signed out on all devices. You’ll lose access to subscriptions and past orders. This action is permanent."
+          confirmLabel="Delete permanently"
           disabled={pending}
           className="btn danger" danger
         >
-          {pending ? '正在注销…' : '确认注销账户'}
+          {pending ? 'Deleting…' : 'Confirm account deletion'}
         </ConfirmSubmit>
       </form>
     </details>
@@ -221,24 +221,24 @@ export function ProfileForm({ initial }: { initial: ProfileFields }) {
   return (
     <form action={action} aria-labelledby="profile-heading" className={cn('panel stack', styles.profileForm)}>
       <div className="field">
-        <label htmlFor="displayName">显示名称</label>
+        <label htmlFor="displayName">Display name</label>
         <input {...field('displayName')} autoComplete="nickname" maxLength={80} required />
       </div>
       <div className="field">
-        <label htmlFor="username">用户名{!initial.username && '（选填）'}</label>
+        <label htmlFor="username">Username{!initial.username && ' (optional)'}</label>
         <input {...field('username')} autoComplete="off" autoCorrect="off" autoCapitalize="none"
           spellCheck={false} minLength={2} maxLength={30} required={Boolean(initial.username)}
           pattern="[A-Za-z0-9_]{2,30}" aria-describedby="username-hint" />
-        <small id="username-hint" className="muted">2 至 30 个字符，可使用字母、数字和下划线，不能全为数字。</small>
+        <small id="username-hint" className="muted">Use 2–30 letters, digits or underscores, including at least one non-digit.</small>
       </div>
       <div className="field">
-        <label htmlFor="bio">个人简介（选填）</label>
+        <label htmlFor="bio">Bio (optional)</label>
         <textarea {...field('bio')} rows={5} maxLength={500} aria-describedby="bio-hint" />
-        <small className="muted" id="bio-hint">最多 500 个字符，请勿填写手机号等隐私信息。</small>
+        <small className="muted" id="bio-hint">Up to 500 characters. Leave out private information such as your phone number.</small>
       </div>
       <Feedback state={state} />
       <div className="row">
-        <button type="submit" className="btn primary" disabled={pending}>{pending ? '保存中…' : '保存资料'}</button>
+        <button type="submit" className="btn primary" disabled={pending}>{pending ? 'Saving…' : 'Save profile'}</button>
       </div>
     </form>
   )

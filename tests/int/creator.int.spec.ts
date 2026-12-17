@@ -84,12 +84,12 @@ describe.skipIf(process.env.OKB_LOCAL !== '1')('creator workflow on migrated D1'
   it('keeps reader applications separate from creator privileges', async () => {
     actor = reader
     await expect(createBase(product)).rejects.toThrow('forbidden')
-    await expect(requestCreator('测试', 'login', '测试简介', 1)).rejects.toThrow('用户名')
+    await expect(requestCreator('测试', 'login', '测试简介', 1)).rejects.toThrow('username')
     const submit = (id: number) => requestCreator('测试', `writer_test_${reader.id}`, '测试简介', id)
-    await expect(submit(1)).rejects.toThrow('邀请')
+    await expect(submit(1)).rejects.toThrow('invitation')
     const created = await db.prepare(`INSERT INTO creator_terms(creator_id,actor_id,share_bps,reason)
       VALUES (?,?,8000,'测试邀请')`).bind(reader.id, admin.id).run()
-    await expect(submit(created.meta.last_row_id + 1)).rejects.toThrow('邀请')
+    await expect(submit(created.meta.last_row_id + 1)).rejects.toThrow('invitation')
     await submit(created.meta.last_row_id)
     const result = await db.prepare('SELECT role, creator_requested FROM users WHERE id = ?').bind(reader.id).first()
     expect(result).toEqual({ role: 'reader', creator_requested: 1 })
@@ -101,14 +101,14 @@ describe.skipIf(process.env.OKB_LOCAL !== '1')('creator workflow on migrated D1'
   it('preserves version facts, rejects stale forms and separates approval from sale', async () => {
     const base = await createBase(product)
     const id = base.id
-    await expect(setSale(id, 1, 'active')).rejects.toThrow('生效版本')
-    await expect(saveProduct(id, { ...product, price30: 0 }, true, base.updatedAt)).rejects.toThrow('时长')
+    await expect(setSale(id, 1, 'active')).rejects.toThrow('active version')
+    await expect(saveProduct(id, { ...product, price30: 0 }, true, base.updatedAt)).rejects.toThrow('one term')
     await saveProduct(id, product, true, base.updatedAt)
     const first = await versionFor(id)
     expect(first).toMatchObject({ ...product, status: 'pending' })
     await expect(db.prepare('UPDATE product_versions SET price30 = 1 WHERE id = ?').bind(first.id).run())
       .rejects.toThrow(/immutable product version/i)
-    await expect(saveProduct(id, product, false, (await ownedBase(id)).updatedAt)).rejects.toThrow('待审核')
+    await expect(saveProduct(id, product, false, (await ownedBase(id)).updatedAt)).rejects.toThrow('under review')
     await expect(reviewVersion(first.id, 'approved', '')).rejects.toThrow('forbidden')
     actor = admin
     await expect(reviewVersion(first.id, 'rejected', '  ')).rejects.toThrow('原因')
@@ -116,10 +116,10 @@ describe.skipIf(process.env.OKB_LOCAL !== '1')('creator workflow on migrated D1'
     await expect(reviewVersion(first.id, 'approved', '')).rejects.toThrow('审核')
     actor = creator
     const previous = await ownedBase(id)
-    await expect(saveProduct(id, product, true, previous.updatedAt)).rejects.toThrow('修改')
+    await expect(saveProduct(id, product, true, previous.updatedAt)).rejects.toThrow('Change the listing')
     const revision = { ...product, title: '写给初学者', price30: 2500 }
     await saveProduct(id, revision, false, previous.updatedAt)
-    await expect(saveProduct(id, product, false, previous.updatedAt)).rejects.toThrow('其他页面')
+    await expect(saveProduct(id, product, false, previous.updatedAt)).rejects.toThrow('changed elsewhere')
     const saved = await ownedBase(id)
     expect(productDraft(saved)).toEqual(revision)
     expect(saved.effectiveVersion).toBeFalsy()
@@ -132,7 +132,7 @@ describe.skipIf(process.env.OKB_LOCAL !== '1')('creator workflow on migrated D1'
     await reviewVersion(second.id, 'approved', '')
     actor = creator
     expect(await ownedBase(id)).toMatchObject({ ...revision, saleStatus: 'stopped', effectiveVersion: second.id })
-    await expect(setSale(id, first.id, 'active')).rejects.toThrow('生效版本')
+    await expect(setSale(id, first.id, 'active')).rejects.toThrow('active version')
     await setSale(id, second.id, 'active')
     const active = await ownedBase(id)
     expect(active.saleStatus).toBe('active')
@@ -140,7 +140,7 @@ describe.skipIf(process.env.OKB_LOCAL !== '1')('creator workflow on migrated D1'
     expect(await ownedBase(id)).toMatchObject({ ...revision, saleStatus: 'active' })
     await setSale(id, second.id, 'stopped')
     await db.prepare('UPDATE knowledge_bases SET sale_blocked = 1 WHERE id = ?').bind(id).run()
-    await expect(setSale(id, second.id, 'active')).rejects.toThrow('限制')
+    await expect(setSale(id, second.id, 'active')).rejects.toThrow('restricted')
     const events = await db.prepare('SELECT action FROM audit_events WHERE target = ? ORDER BY id')
       .bind(`knowledge-base:${id}`).all()
     expect(events.results).toEqual([{ action: 'sale.active' }, { action: 'sale.stopped' }])
@@ -153,7 +153,7 @@ describe.skipIf(process.env.OKB_LOCAL !== '1')('creator workflow on migrated D1'
     await reviewVersion(replacement.id, 'approved', '')
     actor = creator
     expect(await ownedBase(id)).toMatchObject({ price30: 3000, saleStatus: 'stopped', effectiveVersion: replacement.id })
-    await expect(setSale(id, second.id, 'active')).rejects.toThrow('生效版本')
+    await expect(setSale(id, second.id, 'active')).rejects.toThrow('active version')
   }, 30000)
 
   it('protects live notes from stale drafts, audience changes, other creators and withdrawal edits', async () => {
@@ -161,23 +161,23 @@ describe.skipIf(process.env.OKB_LOCAL !== '1')('creator workflow on migrated D1'
     const id = await saveNote(base.id, null, noteFields, false, null)
     const original = (await ownedNote(id)).note
     expect(original.status).toBe('draft')
-    await expect(withdrawNote(id, original.updatedAt)).rejects.toThrow('已发布')
+    await expect(withdrawNote(id, original.updatedAt)).rejects.toThrow('published notes')
     actor = other
-    await expect(ownedNote(id)).rejects.toThrow('知识库')
-    await expect(saveProduct(base.id, product, false, base.updatedAt)).rejects.toThrow('知识库')
+    await expect(ownedNote(id)).rejects.toThrow('Knowledge base')
+    await expect(saveProduct(base.id, product, false, base.updatedAt)).rejects.toThrow('Knowledge base')
     const otherBase = await createBase(product)
-    await expect(saveNote(otherBase.id, id, noteFields, true, original.updatedAt)).rejects.toThrow('不属于')
+    await expect(saveNote(otherBase.id, id, noteFields, true, original.updatedAt)).rejects.toThrow('belongs to another knowledge base')
     actor = creator
     await db.prepare('UPDATE notes SET restricted = 1 WHERE id = ?').bind(id).run()
-    await expect(saveNote(base.id, id, noteFields, true, original.updatedAt)).rejects.toThrow('受限')
+    await expect(saveNote(base.id, id, noteFields, true, original.updatedAt)).rejects.toThrow('Restricted')
     await db.prepare('UPDATE notes SET restricted = 0 WHERE id = ?').bind(id).run()
     await saveNote(base.id, id, noteFields, true, original.updatedAt)
     const live = (await ownedNote(id)).note
-    await expect(saveNote(base.id, id, { ...noteFields, audience: 'public' }, true, live.updatedAt)).rejects.toThrow('可见性')
+    await expect(saveNote(base.id, id, { ...noteFields, audience: 'public' }, true, live.updatedAt)).rejects.toThrow('visibility')
     const edit = { ...noteFields, body: '未公开的修改' }
     await saveNote(base.id, id, edit, false, live.updatedAt)
-    await expect(saveNote(base.id, id, noteFields, true, live.updatedAt)).rejects.toThrow('其他页面')
-    await expect(withdrawNote(id, live.updatedAt)).rejects.toThrow('其他页面')
+    await expect(saveNote(base.id, id, noteFields, true, live.updatedAt)).rejects.toThrow('changed elsewhere')
+    await expect(withdrawNote(id, live.updatedAt)).rejects.toThrow('changed elsewhere')
     const saved = (await ownedNote(id)).note
     expect(saved.body).toBe(noteFields.body)
     expect(noteDraft(saved)).toEqual(edit)
@@ -188,7 +188,7 @@ describe.skipIf(process.env.OKB_LOCAL !== '1')('creator workflow on migrated D1'
     const final = (await ownedNote(id)).note
     expect(final.withdrawnAt).toBeTruthy()
     expect(final).toMatchObject({ body: edit.body, status: 'withdrawn' })
-    await expect(saveNote(base.id, id, edit, true, final.updatedAt)).rejects.toThrow('撤回')
+    await expect(saveNote(base.id, id, edit, true, final.updatedAt)).rejects.toThrow('withdrawn')
   }, 30000)
 
   it('returns only owned dashboard metadata and guards scoped details', async () => {

@@ -5,12 +5,12 @@ import { checkPayment, orderReference } from '../../../../payment/receipt'
 export async function GET(request: Request) {
   const params = new URL(request.url).searchParams
   const reference = orderReference(...['order_number', 'reference', 'order', 'orderNumber'].flatMap(key => params.getAll(key)))
-  if (!reference) return orderResponse({ error: '订单号无效' }, 400)
+  if (!reference) return orderResponse({ error: 'Invalid order number' }, 400)
   try {
     const { order, uncertain } = await checkPayment(reference)
-    if (!order) return orderResponse({ error: '无法访问此订单' }, 401)
+    if (!order) return orderResponse({ error: 'You don’t have access to this order' }, 401)
     if (uncertain || (order.status === 'paid' && order.provider !== 'sandbox' && (!order.startsAt || !order.endsAt))) {
-      return orderResponse({ error: '暂时无法确认支付和阅读权限，请稍后查询' }, 503)
+      return orderResponse({ error: 'Couldn’t confirm payment or reading access. Check again later.' }, 503)
     }
     if (order.status === 'paid') {
       const current = order.startsAt && order.endsAt && Date.parse(order.endsAt) > Date.now()
@@ -23,6 +23,6 @@ export async function GET(request: Request) {
     return orderResponse({ status: 'failed', failureReason: order.status === 'refunded' ? 'refunded' : 'canceled' })
   } catch {
     reportTransactionFailure('query', reference)
-    return orderResponse({ error: '加载订单失败' }, 500)
+    return orderResponse({ error: 'Couldn’t load the order' }, 500)
   }
 }

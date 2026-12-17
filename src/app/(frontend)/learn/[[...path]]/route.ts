@@ -1,12 +1,14 @@
 // A Route Handler preserves the 410 status even when the rest of the app streams.
-export function GET() {
+export function GET(request: Request) {
+  const path = new URL(request.url).pathname
+  const admin = path.startsWith('/admin/') || path === '/learn/retired-admin'
   return new Response(`<!doctype html>
-<html lang="zh-CN">
+<html lang="${admin ? 'zh-CN' : 'en'}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <link rel="stylesheet" href="/theme.css">
-  <title>页面已停用 · OpenKnowbase</title>
+  <title>${admin ? '页面已停用' : 'Page retired'} · OpenKnowbase</title>
   <style>
     *, *::before, *::after { box-sizing: border-box; }
     body {
@@ -105,16 +107,16 @@ export function GET() {
   </header>
   <main class="shell">
     <section class="panel" aria-labelledby="retired-title">
-      <h1 id="retired-title">此页面已停用</h1>
-      <p class="lede">这个旧链接已失效。你可以在知识库目录中查找其他内容。</p>
-      <nav class="actions" aria-label="继续浏览">
-        <a class="btn primary" href="/#explore">浏览知识库</a>
-        <a class="btn secondary" href="/account">我的账户</a>
+      <h1 id="retired-title">${admin ? '此页面已停用' : 'This page has been retired'}</h1>
+      <p class="lede">${admin ? '这个旧链接已失效。你可以在知识库目录中查找其他内容。' : 'This link is no longer active. Browse knowledge bases to find other content.'}</p>
+      <nav class="actions" aria-label="${admin ? '继续浏览' : 'Keep browsing'}">
+        <a class="btn primary" href="/#explore">${admin ? '浏览知识库' : 'Browse knowledge bases'}</a>
+        <a class="btn secondary" href="/account">${admin ? '我的账户' : 'My account'}</a>
       </nav>
     </section>
   </main>
   <footer class="shell foot">
-    <p>OpenKnowbase · 每个人的随身知识库</p>
+    <p>OpenKnowbase · ${admin ? '每个人的随身知识库' : 'Knowledge to go'}</p>
   </footer>
 </body>
 </html>`, {

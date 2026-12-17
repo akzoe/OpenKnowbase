@@ -6,7 +6,7 @@ import type { KnowledgeBase } from '@/payload-types'
 export type Query = Record<string, string | string[] | undefined>
 export type DiscoveryOptions = ReturnType<typeof optionsFor>
 export type CardData = Awaited<ReturnType<typeof cardsFor>>[number]
-export const loadError = '知识库列表加载失败，请稍后再试。'
+export const loadError = 'Couldn’t load knowledge bases. Try again later.'
 
 function first(value: Query[string], limit = 80) {
   return ((Array.isArray(value) ? value[0] : value) ?? '').trim().slice(0, limit)
@@ -100,7 +100,7 @@ export async function cardsFor(bases: KnowledgeBase[]) {
       description: base.description,
       category: base.category,
       noteCount: badge.noteCount,
-      publicNote: badge.sampleId ? { id: badge.sampleId, title: badge.sampleTitle?.trim() || '未命名笔记' } : null,
+      publicNote: badge.sampleId ? { id: badge.sampleId, title: badge.sampleTitle?.trim() || 'Untitled note' } : null,
       coverImage: coverPath(base.cover),
       user: badge.username ? {
         username: badge.username, displayName: badge.displayName?.trim() || badge.username, avatar: null,

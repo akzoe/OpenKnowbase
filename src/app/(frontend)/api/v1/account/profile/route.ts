@@ -11,19 +11,19 @@ async function change(request: Request, remove: boolean) {
       : status === 503 ? 'SERVICE_UNAVAILABLE' : 'VALIDATION_FAILED'
     return v1Response(request, null, status, { code, message })
   }
-  if (!sameOrigin(request)) return fail(403, '验证请求无效。')
+  if (!sameOrigin(request)) return fail(403, 'Invalid verification request.')
   try {
     const actor = await viewer()
-    if (!actor) return fail(401, '请先登录。')
+    if (!actor) return fail(401, 'Sign in first.')
     const input = await readBody(request)
-    if (!input) return fail(400, '请输入有效的账户信息。')
+    if (!input) return fail(400, 'Enter valid account details.')
     const result = remove ? await deleteReader(actor, input) : await updateProfile(actor, input)
     if ('error' in result) return fail(result.status, result.error)
     if (remove) return v1Response(request, { status: 'deleted' })
     const { id, username, displayName, bio, role, createdAt } = result.user
     return v1Response(request, { user: { id, username, displayName, bio, role, createdAt } })
   } catch {
-    return fail(503, '账户服务暂不可用。')
+    return fail(503, 'Account service unavailable.')
   }
 }
 

@@ -17,15 +17,15 @@ const profile = '/account/profile'
 const headers = { 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' }
 export const feedbackCookie = '__Host-okb-social-status'
 export const feedback = {
-  config: '此登录方式尚未配置，请使用邮箱登录。',
-  consent: '请先阅读并同意服务条款和隐私政策。',
-  expired: '授权已取消或过期，请在原浏览器重新开始。',
-  email: '未收到有效且已验证的邮箱，请检查授权或使用邮箱登录。',
-  existing: '该邮箱已有账户。请先用原方式登录，再到“个人资料”绑定。忘记密码可用邮箱找回。',
-  blocked: '当前账户不可用，请联系支持。',
-  conflict: '绑定未完成。请选择与本站邮箱相同且尚未绑定的账户。',
-  linked: '绑定成功，下次可直接使用此方式登录。',
-  failed: '未能完成授权，请重试或使用邮箱登录。',
+  config: 'This sign-in method is unavailable. Sign in by email.',
+  consent: 'Read and accept the Terms of Service and Privacy Policy first.',
+  expired: 'Authorization canceled or expired. Start again in the original browser.',
+  email: 'No valid verified email received. Check authorization or sign in by email.',
+  existing: 'This email already has an account. Use your original sign-in method, then link it in Profile. You can reset your password by email.',
+  blocked: 'Account unavailable. Contact support.',
+  conflict: 'Couldn’t link. Choose an unlinked account with the same email you use here.',
+  linked: 'Linked. You can use this method next time you sign in.',
+  failed: 'Couldn’t complete authorization. Try again or sign in by email.',
 }
 
 type Status = keyof typeof feedback

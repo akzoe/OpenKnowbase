@@ -6,7 +6,7 @@ import { sections } from './AccountNav'
 import { AccountRedirect } from './AccountRedirect'
 import styles from './account.module.css'
 
-export const metadata = { title: '账户中心', robots: { index: false } }
+export const metadata = { title: 'Account', robots: { index: false } }
 
 export default async function AccountPage() {
   const user = await viewer()
@@ -15,21 +15,21 @@ export default async function AccountPage() {
       <AccountRedirect signedIn={Boolean(user)} />
       <header className={styles.hero}>
         <div className={cn(styles.heroCopy, 'stack')}>
-          <p className={styles.kicker}>读者账户</p>
-          <h1>账户中心</h1>
+          <p className={styles.kicker}>Reader account</p>
+          <h1>Account</h1>
           {user ? (
             <>
-              <p className={styles.lead} role="status">正在打开「我的知识库」…</p>
+              <p className={styles.lead} role="status">Opening My library…</p>
               <div className="row">
-                <Link className="btn primary" href="/account/library">打开我的知识库</Link>
+                <Link className="btn primary" href="/account/library">Open My library</Link>
               </div>
             </>
           ) : (
             <>
-              <p className={styles.lead}>登录后可查看订阅的知识库、订单和个人资料。</p>
+              <p className={styles.lead}>Sign in to see your subscriptions, orders and profile.</p>
               <div className="row">
-                <Link className="btn primary" href="/login?returnTo=%2Faccount%2Flibrary">登录</Link>
-                <Link className="btn secondary" href="/login?mode=register">新用户注册</Link>
+                <Link className="btn primary" href="/login?returnTo=%2Faccount%2Flibrary">Sign in</Link>
+                <Link className="btn secondary" href="/login?mode=register">Create account</Link>
               </div>
             </>
           )}
@@ -38,7 +38,7 @@ export default async function AccountPage() {
           <Image className={styles.heroImg} src="/illustrations/reading.svg" alt="" width={480} height={360} unoptimized />
         </div>
       </header>
-      <nav className={styles.index} aria-label="读者账户">
+      <nav className={styles.index} aria-label="Reader account">
         {sections.map(({ id, title, description }) => (
           <Link className={styles.indexCard} href={`/account/${id}`} key={id}>
             <div className={styles.indexTop}>

@@ -11,7 +11,7 @@ export function Cover({ src, eager = false }: { src: string | null; eager?: bool
 }
 
 export function CreatorLink({ author }: { author: { username: string; displayName: string } | null }) {
-  if (!author) return <span className="muted">创作者</span>
+  if (!author) return <span className="muted">Creator</span>
   return (
     <Link className={styles.author} href={`/creator-profile/${encodeURIComponent(author.username)}`} prefetch={false}>
       <span aria-hidden="true" className={styles.initial}>{Array.from(author.displayName)[0]}</span>
@@ -25,7 +25,7 @@ export function BackLink() {
     <svg width="18" height="18" viewBox="0 0 18 18" stroke="currentColor" strokeWidth="1.5" fill="none" aria-hidden="true">
       <path d="M16 9H2m6-6L2 9l6 6" />
     </svg>
-    发现知识库
+    Discover knowledge bases
   </Link>
 }
 
@@ -43,16 +43,16 @@ export function CardGrid({ cards, authorPage = false }: { cards: CardData[]; aut
             <p className={styles.excerpt}>{card.description}</p>
             {card.publicNote && (
               <Link className={styles.sample} href={`/kb-note/${card.publicNote.id}`} data-base-id={card.id} prefetch={false}>
-                <span>免费试读</span><span>《{card.publicNote.title}》</span>
+                <span>Read a sample</span><span>“{card.publicNote.title}”</span>
               </Link>
             )}
           </div>
           <div className={styles.cardFoot}>
-            {authorPage ? <span className={styles.noteCount}>{card.noteCount} 篇笔记</span> : <CreatorLink author={card.user} />}
+            {authorPage ? <span className={styles.noteCount}>{card.noteCount} {card.noteCount === 1 ? 'note' : 'notes'}</span> : <CreatorLink author={card.user} />}
             <span className={styles.price}>
-              {card.viewerOwnsKnowledgeBase ? '我的创作' : card.readerGrantCurrent ? '已订阅' : card.purchaseHint ? (
-                <><strong>{price(card.purchaseHint.priceMinorUnits)}</strong> 起</>
-              ) : '暂不提供订阅'}
+              {card.viewerOwnsKnowledgeBase ? 'My creations' : card.readerGrantCurrent ? 'Subscribed' : card.purchaseHint ? (
+                <><strong>{price(card.purchaseHint.priceMinorUnits)}</strong> and up</>
+              ) : 'Subscriptions unavailable'}
             </span>
           </div>
         </article>

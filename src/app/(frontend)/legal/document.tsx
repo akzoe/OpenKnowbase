@@ -6,11 +6,11 @@ import { legalVersion } from './version'
 import styles from './legal.module.css'
 
 const providerNotices = [
-  ['Cloudflare 隐私政策', 'https://www.cloudflare.com/privacypolicy/'],
-  ['Resend 隐私政策', 'https://resend.com/legal/privacy-policy'],
-  ['使用 Google 账号登录', 'https://support.google.com/accounts/answer/12921417?hl=zh-Hans'],
-  ['通过 Apple 登录与隐私', 'https://www.apple.com.cn/legal/privacy/data/zh-cn/sign-in-with-apple/'],
-  ['Airwallex 全球隐私政策', 'https://www.airwallex.com/global/terms/privacy-policy'],
+  ['Cloudflare Privacy Policy', 'https://www.cloudflare.com/privacypolicy/'],
+  ['Resend Privacy Policy', 'https://resend.com/legal/privacy-policy'],
+  ['Sign in with Google', 'https://support.google.com/accounts/answer/12921417?hl=en'],
+  ['Sign in with Apple and Privacy', 'https://www.apple.com/legal/privacy/data/en/sign-in-with-apple/'],
+  ['Airwallex Global Privacy Policy', 'https://www.airwallex.com/global/terms/privacy-policy'],
 ] as const
 
 export function LegalDocument({ section }: { section: LegalSection }) {
@@ -19,10 +19,10 @@ export function LegalDocument({ section }: { section: LegalSection }) {
     <main className={cn('wrap page', styles.layout)}>
       <article className={cn('panel stack', styles.document)}>
         <header>
-          {!guide && <p className="eyebrow">上线前草案 · 尚未生效 <span>{legalVersion}</span></p>}
+          {!guide && <p className="eyebrow">Pre-launch draft · Not yet in effect <span>{legalVersion}</span></p>}
           <h1>{section.label}</h1>
           <p><strong>{section.text}</strong></p>
-          <p className="muted">责任主体为 OpenKnowbase。{!guide && '经营地址、适用法及生效日期待核实。本稿仅供审阅。'}</p>
+          <p className="muted">OpenKnowbase is responsible for this service.{!guide && ' The business address, governing law and effective date are pending verification. This draft is for review only.'}</p>
         </header>
         {section.clauses.map((clause) => (
           <section key={clause.heading}>
@@ -37,9 +37,9 @@ export function LegalDocument({ section }: { section: LegalSection }) {
         ))}
         {section.id === 'privacy' && (
           <section>
-            <h2>浏览器存储与服务商</h2>
-            <p>在<Link href="/legal/cookies">《Cookie 政策》</Link>中查看有效期、清除方法及对登录和支付的影响。</p>
-            <p>以下链接前往服务商网站，部分为英文。具体适用文本和处理地点仍须按签约主体及地区核实。</p>
+            <h2>Browser storage and service providers</h2>
+            <p>See <Link href="/legal/cookies">the Cookie Policy</Link> for expiry times, removal instructions and effects on sign-in and payments.</p>
+            <p>The links below open provider websites. The applicable terms and processing locations still need verification for each contracting entity and region.</p>
             <ul>
               {providerNotices.map(([label, href]) => (
                 <li key={href}><a href={href} rel="noreferrer">{label}</a></li>
@@ -49,16 +49,16 @@ export function LegalDocument({ section }: { section: LegalSection }) {
         )}
         {section.id !== 'contact' && (
           <footer>
-            <Link href="/legal/contact">联系我们</Link>
-            <Link href="/support">售后与举报记录</Link>
-            {section.id === 'cookies' && <Link href="/legal/privacy">隐私政策</Link>}
-            {section.id === 'privacy' && <Link href="/account/profile">个人资料</Link>}
-            {section.id === 'payment' && <Link href="/account/orders">我的订单</Link>}
+            <Link href="/legal/contact">Contact</Link>
+            <Link href="/support">Support requests and reports</Link>
+            {section.id === 'cookies' && <Link href="/legal/privacy">Privacy Policy</Link>}
+            {section.id === 'privacy' && <Link href="/account/profile">Profile</Link>}
+            {section.id === 'payment' && <Link href="/account/orders">My orders</Link>}
           </footer>
         )}
       </article>
       <nav aria-labelledby="toc-heading" className={styles.directory}>
-        <h2 id="toc-heading">法律与帮助</h2>
+        <h2 id="toc-heading">Legal and help</h2>
         <ol>
           {legalSections.map(({ id, label, summary }, index) => (
             <li key={id}>

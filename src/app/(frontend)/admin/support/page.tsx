@@ -39,9 +39,9 @@ export default async function SupportQueue({ searchParams }: PageProps) {
         commands.DISMISSED = '驳回'
         const order = ticket.kind === 'order'
         return (
-          <RecordRow key={ticket.id} title={ticketTitle(ticket)} status={supportStatuses[ticket.status]}
+          <RecordRow key={ticket.id} title={ticketTitle(ticket, true)} status={supportStatuses[ticket.status]}
             tone={open ? 'warning' : 'neutral'} meta={<>提交人 #{ticket.reporter}</>}>
-            <TicketDetails ticket={ticket} />
+            <TicketDetails admin ticket={ticket} />
             <p>
               <Link prefetch={false} href={order ? `/admin/orders?q=${encodeURIComponent(ticket.reference)}` : `/kb-note/${ticket.reference}`}>
                 {order ? '核对订单' : '查看笔记'}

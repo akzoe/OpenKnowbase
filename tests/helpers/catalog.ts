@@ -2,12 +2,12 @@ import { expect, type Page } from '@playwright/test'
 
 // Discover database IDs from the catalog so re-seeding never changes the fixture contract.
 export const city = {
-  title: '城市观察笔记',
-  category: '城市人文',
-  publicNote: '在街角停留十五分钟',
-  publicBody: '我把长椅画成一条短横线',
-  memberNote: '画一张有时间的街区地图',
-  memberBody: '蓝铅笔留给傍晚才出现的摊位',
+  title: 'City Field Notes',
+  category: 'Urban life',
+  publicNote: 'Fifteen minutes on a street corner',
+  publicBody: 'I drew each bench as a short line',
+  memberNote: 'Mapping a neighborhood over time',
+  memberBody: 'Save the blue pencil for stalls that only appear at dusk',
 }
 
 export function catalogLink(page: Page, title: string) {
@@ -28,7 +28,7 @@ export async function openMemberNote(page: Page) {
 }
 
 export async function expectLocked(page: Page) {
-  await expect(page.getByRole('heading', { name: '订阅后阅读全文' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Subscribe to read the full note' })).toBeVisible()
   await expect(page.getByRole('main')).not.toContainText(city.memberBody)
   const id = new URL(page.url()).pathname.split('/').pop()
   const preview = await page.request.get(`/api/knowledge-notes/${id}`)

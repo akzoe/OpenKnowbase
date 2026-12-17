@@ -10,7 +10,7 @@ import { localDate, money, OrderFrame, type Query } from '../../payment/flow'
 import { SubmitOrder } from '../../payment/SubmitOrder'
 import styles from '../../payment/payment.module.css'
 
-export const metadata = { title: '确认订单', robots: { index: false } }
+export const metadata = { title: 'Confirm order', robots: { index: false } }
 
 export default async function CheckoutPage({ params, searchParams }: {
   params: Promise<{ knowledgeBaseId: string }>
@@ -30,9 +30,9 @@ export default async function CheckoutPage({ params, searchParams }: {
   const provider = paymentProvider()
   if (!offer || !options.length || !provider || offer.canSell === 0) {
     return (
-      <OrderFrame step={0} title="暂时无法订阅">
-        <p>{!provider ? '支付服务尚未开放。' : offer?.canSell === 0 ? '创作者尚未确认收款约定，暂时不能订阅。' : '此知识库当前没有可用的订阅选项。'}</p>
-        <Link className="btn secondary" href="/">浏览其他知识库</Link>
+      <OrderFrame step={0} title="Subscriptions unavailable">
+        <p>{!provider ? 'Payments are unavailable.' : offer?.canSell === 0 ? 'The creator has yet to confirm payment terms. Subscriptions are unavailable.' : 'This knowledge base has no subscription options available.'}</p>
+        <Link className="btn secondary" href="/">Browse other knowledge bases</Link>
       </OrderFrame>
     )
   }
@@ -52,16 +52,16 @@ export default async function CheckoutPage({ params, searchParams }: {
 
   if (airwallex && !user) {
     return (
-      <OrderFrame step={1} title="登录后继续订阅">
+      <OrderFrame step={1} title="Sign in to subscribe">
         <div className={styles.product}>
           <h2>{offer.title}</h2>
-          <p>{options.map(({ days, price }) => `${days} 天 ${money(price)}`).join(' · ')}</p>
+          <p>{options.map(({ days, price }) => `${days} days ${money(price)}`).join(' · ')}</p>
         </div>
-        <p>还没有账户？请先注册。付款后，换设备登录同一账户也能继续阅读。</p>
+        <p>New here? Register first. After payment, sign in with the same account on any device to keep reading.</p>
         <div className="row">
-          <Link className="btn" href={register}>注册</Link>
-          <Link className="btn secondary" href={login}>登录</Link>
-          <Link prefetch={false} href={returnTo || profile}>返回查看</Link>
+          <Link className="btn" href={register}>Register</Link>
+          <Link className="btn secondary" href={login}>Sign in</Link>
+          <Link prefetch={false} href={returnTo || profile}>Go back</Link>
         </div>
       </OrderFrame>
     )
@@ -88,68 +88,67 @@ export default async function CheckoutPage({ params, searchParams }: {
   }
 
   return (
-    <OrderFrame step={1} title="确认订单">
+    <OrderFrame step={1} title="Confirm order">
       <div className={styles.product}>
         <h2>{offer.title}</h2>
         <p className="muted">
-          {offer.renewAt ? `新期限预计从 ${localDate(offer.renewAt)} 接续。` : '所选期限内可阅读本知识库的会员笔记。'}
-          本单一次付费，到期不自动续费。确认收款后开通。可申请全额退款，法定权利不受影响。
+          {offer.renewAt ? `Your new term is expected to start on ${localDate(offer.renewAt)}.` : 'Read subscriber notes in this knowledge base throughout the selected term.'}
+          Pay once with no automatic renewal. Access starts when payment is confirmed. You can request a full refund. Your statutory rights are unaffected.
         </p>
       </div>
       <form action={submit} className="stack">
         <fieldset className={styles.terms} aria-describedby={query.error === 'terms' ? 'order-error' : undefined}>
-          <legend>选择订阅期限（必选）</legend>
+          <legend>Choose a subscription term (required)</legend>
           <div className={styles.choices}>
             {options.map(({ days, price }) => (
               <label className={styles.choice} key={days} htmlFor={`term-${days}`}>
                 <input type="radio" id={`term-${days}`} name="termDays" value={days}
                   defaultChecked={selected.days === days} required />
-                <span>{days} 天</span>
+                <span>{days} days</span>
                 <strong>{money(price)}</strong>
               </label>
             ))}
           </div>
         </fieldset>
         {user ? (
-          <p>订阅账户　{user.phone?.replace(/^\+86(\d{3})\d{4}/, '$1****') || user.displayName || '当前账户'}</p>
+          <p>Subscription account {user.phone?.replace(/^\+86(\d{3})\d{4}/, '$1****') || user.displayName || 'Current account'}</p>
         ) : (
           <div className="field">
-            <label htmlFor="buyer-phone">手机号（必填）</label>
+            <label htmlFor="buyer-phone">Phone number (required)</label>
             <input type="tel" id="buyer-phone" name="phone" autoComplete="tel" inputMode="tel"
-              required maxLength={32} placeholder="11 位中国大陆手机号"
+              required maxLength={32} placeholder="11-digit mainland China phone number"
               aria-invalid={query.error === 'phone'}
               aria-describedby={query.error === 'phone' ? 'phone-help phone-error' : 'phone-help'} />
             {query.error === 'phone' && (
-              <p className="error" role="alert" id="phone-error">请填写 11 位中国大陆手机号。</p>
+              <p className="error" role="alert" id="phone-error">Enter an 11-digit mainland China phone number.</p>
             )}
             <p className="muted" id="phone-help">
-              订阅将关联此号码。游客付款后可在当前浏览器阅读，也可先
-              <Link href={login}>登录</Link>或<Link href={register}>注册</Link>。
-              预览时用 13800000099 可体验设置密码。
+              Your subscription will be linked to this number. Guests can read in this browser after payment. You can also{' '}
+              <Link href={login}>Sign in</Link> or <Link href={register}>Register</Link>. In preview, use 13800000099 to try setting a password.
             </p>
           </div>
         )}
         <p className="notice">{airwallex
-          ? '提交后将前往 Airwallex 支付。付款成功后，请用此账户登录阅读。'
-          : '预览环境仅支持模拟支付，不会实际扣款。'}</p>
+          ? 'Continue to Airwallex to pay. Once payment succeeds, sign in with this account to read.'
+          : 'This preview uses simulated payments. You won’t be charged.'}</p>
         <div className={styles.consent}>
           <input id="consent" type="checkbox" name="consent" value="yes" required
             aria-describedby={query.error === 'terms' ? 'order-error' : undefined} />
           <div>
-            <label htmlFor="consent">我已阅读并同意（必选）</label>
-            <Link href="/legal/terms" target="_blank">《服务条款》</Link>
-            <Link href="/legal/privacy" target="_blank">《隐私政策》</Link>
-            <Link href="/legal/payment" target="_blank">《支付与退款说明》</Link>
+            <label htmlFor="consent">I’ve read and agree to the following (required)</label>
+            <Link href="/legal/terms" target="_blank">Terms of Service</Link>
+            <Link href="/legal/privacy" target="_blank">Privacy Policy</Link>
+            <Link href="/legal/payment" target="_blank">Payment and Refund Policy</Link>
           </div>
         </div>
         {query.error && query.error !== 'phone' && (
           <p className="error" role="alert" id="order-error">
-            {query.error === 'terms' ? '请选择订阅期限并同意相关协议。' : '暂时无法提交订单，请核对订阅信息后重试。'}
+            {query.error === 'terms' ? 'Select a subscription term and accept the agreements.' : 'Couldn’t submit the order. Check your subscription details and try again.'}
           </p>
         )}
         <div className="row">
-          <SubmitOrder label={airwallex ? '提交订单并前往 Airwallex 支付' : '提交订单'} />
-          <Link className="btn secondary" prefetch={false} href={returnTo || profile}>返回查看</Link>
+          <SubmitOrder label={airwallex ? 'Place order and pay with Airwallex' : 'Place order'} />
+          <Link className="btn secondary" prefetch={false} href={returnTo || profile}>Go back</Link>
         </div>
       </form>
     </OrderFrame>

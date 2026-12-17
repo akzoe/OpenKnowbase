@@ -15,14 +15,14 @@ export async function lookupOrders(_: LookupState, form: FormData): Promise<Look
   if (await viewer()) redirect('/account/orders')
   if (form.get('consent') !== 'on') return { error: consentRequired }
   const phone = normalizePhone(form.get('phone'))
-  if (!phone) return { error: '请输入 11 位中国大陆手机号。' }
+  if (!phone) return { error: 'Enter an 11-digit mainland China phone number.' }
   try {
     const orders = await provenOrders(phone)
     return { orders: orders.map(({ reference, title, termDays, amount, status, createdAt }) => ({
       reference, title, termDays, amount, status, createdAt,
     })) }
   } catch {
-    return { error: '暂时无法查询，请稍后再试或登录查看订单。' }
+    return { error: 'Couldn’t look up orders. Try again later or sign in.' }
   }
 }
 
@@ -31,7 +31,7 @@ export async function login(_: AuthState, form: FormData): Promise<AuthState> {
     consent: form.get('consent') === 'on', email: form.get('email'),
     phone: form.get('phone'), password: form.get('password'),
   }).catch(() => null)
-  if (!result) return { error: '账户服务暂不可用，请稍后再试。' }
+  if (!result) return { error: 'Account service unavailable. Try again later.' }
   if ('error' in result) return { error: result.error }
   redirect(safeReturnTo(form.get('returnTo')))
 }

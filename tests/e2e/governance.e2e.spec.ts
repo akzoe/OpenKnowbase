@@ -11,26 +11,26 @@ test('强制停售保留已购阅读权，解除停售后由创作者开售，�
   adminPage,
   request,
 }) => {
-  const title = '从零开始做播客'
-  const passage = '录完给每个追问旁边写一句所得'
+  const title = 'Podcasting from Scratch'
+  const passage = 'After recording, write down what each follow-up revealed'
   const query = `?q=${encodeURIComponent(title)}`
   await page.goto(`/${query}`)
   await catalogLink(page, title).click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(title)
   const baseId = new URL(page.url()).pathname.split('/').pop()
-  await page.getByRole('link', { name: /把履历问题改成场景问题/ }).click()
-  await expect(page.getByRole('heading', { name: '订阅后阅读全文' })).toBeVisible()
+  await page.getByRole('link', { name: /Ask about a scene instead of a résumé/ }).click()
+  await expect(page.getByRole('heading', { name: 'Subscribe to read the full note' })).toBeVisible()
   const notePath = new URL(page.url()).pathname
   const noteApi = `/api/knowledge-notes/${notePath.split('/').pop()}`
 
   // The buyer has a unique guest order. The creator and reviewer have independent sessions.
-  await page.getByRole('link', { name: '订阅知识库', exact: true }).click()
+  await page.getByRole('link', { name: 'Subscribe', exact: true }).click()
   await page.locator('input[name="phone"]').fill(`137${randomInt(10000000, 100000000)}`)
-  await page.getByRole('radio', { name: /30\s*天/ }).check()
+  await page.getByRole('radio', { name: /30\s*days/ }).check()
   await page.getByRole('checkbox').check()
-  await page.getByRole('button', { name: '提交订单' }).click()
-  await page.getByRole('button', { name: /确认模拟支付/ }).click()
-  await expect(page.getByRole('heading', { name: '支付成功' })).toBeVisible()
+  await page.getByRole('button', { name: 'Place order' }).click()
+  await page.getByRole('button', { name: /Confirm demo payment/ }).click()
+  await expect(page.getByRole('heading', { name: 'Payment successful' })).toBeVisible()
   const reference = new URL(page.url()).searchParams.get('order')
   if (!reference) throw new Error('The successful payment has no order reference')
 
@@ -54,25 +54,25 @@ test('强制停售保留已购阅读权，解除停售后由创作者开售，�
     expect((await catalog.json()).knowledgeBases).toMatchObject(active ? [{ title }] : [])
     const checkout = await request.get(`/checkout/${baseId}`)
     expect(checkout.status()).toBe(200)
-    expect(await checkout.text()).toContain(active ? '提交订单' : '暂时无法订阅')
+    expect(await checkout.text()).toContain(active ? 'Place order' : 'Subscriptions unavailable')
   }
 
   const creator = await browser.newPage({ baseURL })
   try {
-    await page.getByRole('link', { name: '开始阅读' }).click()
+    await page.getByRole('link', { name: 'Start reading' }).click()
     await expect(page.getByRole('main')).toContainText(passage)
     const product = `/creator-products/${baseId}`
     await creator.goto(`/login?returnTo=${encodeURIComponent(product)}`)
     await phoneLogin(creator, '13800000011', process.env.OKB_SEED_PASSWORD || '')
     await expect(creator.getByRole('heading', { level: 1 })).toHaveText(title)
-    const start = creator.getByRole('button', { name: '开始销售' })
-    await expect(creator.getByRole('button', { name: '停止销售' })).toBeVisible()
+    const start = creator.getByRole('button', { name: 'Start sales' })
+    await expect(creator.getByRole('button', { name: 'Stop sales' })).toBeVisible()
 
     await govern('强制停售', '确认停售', '强制停售中')
     try {
       await expectOnSale(false)
       await creator.reload()
-      await expect(creator.locator('#sale')).toContainText('平台停售')
+      await expect(creator.locator('#sale')).toContainText('Sales suspended')
       await expect(start).toHaveCount(0)
       await page.goto(notePath)
       await expect(page.getByRole('main')).toContainText(passage)
@@ -82,15 +82,15 @@ test('强制停售保留已购阅读权，解除停售后由创作者开售，�
       await expect(start).toBeVisible()
       await expectOnSale(false)
       await start.click()
-      await confirmAction(creator, '确定开始销售')
-      await expect(creator.getByRole('button', { name: '停止销售' })).toBeVisible()
+      await confirmAction(creator, 'Start sales')
+      await expect(creator.getByRole('button', { name: 'Stop sales' })).toBeVisible()
     }
     await expectOnSale(true)
 
     await govern('限制阅读', '确认限制', '已限制阅读')
     try {
       await page.goto(notePath)
-      await expect(page.getByRole('heading', { level: 1 })).toHaveText('内容暂时不可用')
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Content unavailable')
       const restricted = await page.request.get(noteApi)
       expect(restricted.status()).toBe(200)
       const { note } = await restricted.json()

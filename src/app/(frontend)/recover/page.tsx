@@ -7,7 +7,7 @@ import { VerificationForm } from '../_identity/Forms'
 import { AuthLayout } from '../_identity/AuthLayout'
 import styles from '../_identity/identity.module.css'
 
-export const metadata = { title: '设置或找回密码', robots: { index: false } }
+export const metadata = { title: 'Set or reset password', robots: { index: false } }
 
 export default async function RecoverPage({ searchParams }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>
@@ -21,32 +21,32 @@ export default async function RecoverPage({ searchParams }: {
   return (
     <AuthLayout>
       <header className={styles.heading}>
-        <p className={styles.cardKicker}>密码与验证</p>
-        <h1 id="auth-heading">{params.intent === 'setup' ? '设置密码' : '找回密码'}</h1>
-        <p className="muted">{demo ? '仅限本机演示号。' : '请验证账户邮箱。旧手机号账户需先登录，在个人资料里绑定邮箱。'}</p>
+        <p className={styles.cardKicker}>Password and verification</p>
+        <h1 id="auth-heading">{params.intent === 'setup' ? 'Set password' : 'Reset password'}</h1>
+        <p className="muted">{demo ? 'Local demo numbers only.' : 'Verify your account email. For older phone accounts, sign in first and link your email in Profile.'}</p>
       </header>
       {mode !== 'disabled' && !user ? (
         <>
           {sandbox && <p className="notice">
-            本地模拟验证，验证码会显示在本页，不会发送邮件。
+            Local demo codes appear on this page. No email will be sent.
           </p>}
-          <p className="muted">设置新密码后，其他设备需要重新登录。</p>
+          <p className="muted">After resetting your password, sign in again on other devices.</p>
           <VerificationForm key={demo ? 'phone' : 'email'} returnTo={returnTo} purpose="recover"
             sandbox={sandbox} phone={demo ? sandboxPhone.slice(3) : ''} />
         </>
       ) : (
         <>
-          <p className="notice">{user ? '当前已登录。请退出账户后再找回密码。' : '邮箱验证暂不可用，请稍后再试。'}</p>
+          <p className="notice">{user ? 'Sign out before resetting your password.' : 'Email verification is unavailable. Try again later.'}</p>
           <Link className="btn primary" href={user ? returnTo : `/login?returnTo=${encodeURIComponent(returnTo)}`}>
-            {user ? '继续访问' : '使用已有密码登录'}
+            {user ? 'Continue' : 'Sign in with your password'}
           </Link>
         </>
       )}
-      <nav className={styles.links} aria-label="账户帮助">
+      <nav className={styles.links} aria-label="Account help">
         <Link href={user ? '/account/profile' : `/login?returnTo=${encodeURIComponent(returnTo)}`}>
-          {user ? '个人资料' : '返回登录'}
+          {user ? 'Profile' : 'Back to sign-in'}
         </Link>
-        <Link href="/orders/lookup">查询订单</Link>
+        <Link href="/orders/lookup">Find orders</Link>
       </nav>
     </AuthLayout>
   )

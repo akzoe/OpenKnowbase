@@ -3,11 +3,11 @@
 export default function AccountError({ retry }: { retry: () => void }) {
   return (
     <main className="wrap page site-status">
-      <p className="eyebrow">我的账户</p>
-      <h1>暂时无法加载账户</h1>
-      <p className="muted" role="alert">请检查网络连接后重试。</p>
+      <p className="eyebrow">My account</p>
+      <h1>Couldn’t load your account</h1>
+      <p className="muted" role="alert">Check your connection and try again.</p>
       <div className="row">
-        <button type="button" className="btn" onClick={() => retry()}>重新加载</button>
+        <button type="button" className="btn" onClick={() => retry()}>Reload</button>
       </div>
     </main>
   )

@@ -16,7 +16,7 @@ export function normalizePhone(input: unknown): string | null {
 }
 
 export function phoneEmail(phone: string): string {
-  if (!/^\+861[3-9]\d{9}$/.test(phone)) throw new Error('需要中国大陆手机号')
+  if (!/^\+861[3-9]\d{9}$/.test(phone)) throw new Error('A mainland China phone number is required')
   return `${phone.slice(1)}@phone.openknowbase.invalid`
 }
 
