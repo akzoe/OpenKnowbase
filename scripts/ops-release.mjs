@@ -72,14 +72,15 @@ const status = z.object({ versions: z.tuple([z.object({ version_id: version, per
 const digest = z.string().regex(/^[0-9a-f]{64}$/)
 const proof = z.string().trim().min(1)
 const release = z.strictObject({
-  format: z.literal(1),
+  format: z.literal(2),
   commit: z.string().regex(/^[0-9a-f]{40}$/),
-  staging: version,
+  origin: z.string().refine(value => URL.canParse(value) && new URL(value).protocol === 'https:' &&
+    new URL(value).origin === value && !new URL(value).hostname.startsWith('openknowbase-staging.')),
   rollback: version,
   checkedAt: z.iso.datetime(),
   ci: digest,
   worker: digest,
-  stagingSmoke: digest,
+  previewSmoke: digest,
   backupManifest: digest,
   restoreDrill: digest,
   migrationBackwardCompatible: z.literal(true),
@@ -87,11 +88,10 @@ const release = z.strictObject({
   approval: proof,
 })
 
-export function gate(input, staging, production, head, now = Date.now()) {
+export function gate(input, production, head, now = Date.now()) {
   const record = release.parse(input)
   const age = now - Date.parse(record.checkedAt)
-  if (age < 0 || age > 60 * 60 * 1000 || record.commit !== head || record.staging === record.rollback ||
-      status.parse(staging).versions[0].version_id !== record.staging ||
+  if (age < 0 || age > 60 * 60 * 1000 || record.commit !== head ||
       status.parse(production).versions[0].version_id !== record.rollback) {
     throw Error('发布记录已过期，或版本不匹配。')
   }
@@ -105,8 +105,9 @@ const backup = z.object({
 
 export function verifyEvidence(directory, record) {
   const reports = {
-    stagingSmoke: z.object({
-      commit: z.literal(record.commit), version: z.literal(record.staging),
+    previewSmoke: z.strictObject({
+      commit: z.literal(record.commit), environment: z.literal('ubuntu-local'),
+      ci: z.literal(record.ci), worker: z.literal(record.worker), payments: z.literal('sandbox'),
       ready: z.literal(true), purchase: z.literal(true), refund: z.literal(true),
       revoked: z.literal(true), media: z.literal(true),
     }),
@@ -122,7 +123,7 @@ export function verifyEvidence(directory, record) {
   }
 }
 
-function main([action, ...args]) {
+function main([action, ...args], origin) {
   if (action === 'sql' && args.length === 0) return businessSql
   if (action === 'reconcile' && args.length === 0) return reconcile(process.env)
   if (action === 'ready' && args.length === 1) return ready(args[0])
@@ -133,17 +134,18 @@ function main([action, ...args]) {
         process.env.OKB_LOCAL === '1' || process.env.OKB_SANDBOX === '1') throw Error('请核对生产发布环境。')
     const site = new URL(process.env.OKB_SITE_URL)
     if (site.protocol !== 'https:' || site.origin !== process.env.OKB_SITE_URL) throw Error('请核对正式来源。')
-    return main(['gate', ...['release.json', 'stage.json', 'prod.json'].map(file => join(directory, file))])
+    return main(['gate', join(directory, 'release.json'), join(directory, 'prod.json')], site.origin)
   }
-  if (action === 'gate' && args.length === 3) {
+  if (action === 'gate' && args.length === 2) {
     const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim()
     if (git('status', '--porcelain')) throw Error('工作区有未提交改动。')
-    const [record, staging, production] = args.map(path => JSON.parse(readFileSync(path, 'utf8')))
-    const result = gate(record, staging, production, git('rev-parse', 'HEAD'))
+    const [record, production] = args.map(path => JSON.parse(readFileSync(path, 'utf8')))
+    if (origin && record.origin !== origin) throw Error('正式来源与发布记录不符。')
+    const result = gate(record, production, git('rev-parse', 'HEAD'))
     verifyEvidence(dirname(args[0]), record)
     return result
   }
-  throw Error('使用 sql、ready <origin>、business、reconcile、production 或 gate <record> <staging> <production>。')
+  throw Error('使用 sql、ready <origin>、business、reconcile、production 或 gate <record> <production>。')
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

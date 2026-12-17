@@ -13,54 +13,13 @@ pnpm run test:int tests/int/operations.int.spec.ts tests/int/maintenance.int.spe
 
 演练用小表和简化的退款触发器。[业务告警测试](../tests/int/operations.int.spec.ts)另用[真实迁移](../src/migrations/index.ts)建内存库。两者都不能证明云端备份可用。
 
-## 预生产隔离
+## 生产前预览
 
-需要单独获准后才能创建资源、访问云端、发送邮件、操作商户、迁移或部署。下文中的云端命令供获准的操作人执行。每次先确认账号、目标和权限。使用 Bash，打开 `set -euo pipefail`。不要打开命令回显。
+只使用 Ubuntu 隔离预览和生产站。旧预生产站退出发布流程，不再部署、验收或读取其数据。保留旧资源，清理另行授权。
 
-生产资源以原仓库的 [wrangler.jsonc](../wrangler.jsonc) 为准。预生产在同一 Cloudflare 账号内使用名为 `openknowbase-staging` 的独立 Worker、独立 D1 和独立 R2。预先核对 D1 名称和 UUID 的对应关系、桶的归属及 Worker 的路由。关闭按版本生成的预览网址。固定的 `workers.dev` 地址允许直接访问公开页面。[预生产入口](../scripts/staging-worker.mjs)保留应用的身份验证和权限检查，要求搜索引擎不要收录。Airwallex Demo 通知端点需要能收到签名回调。只用测试数据。
+按[扩大检查范围](verification.md#扩大检查范围)运行 ci 和 worker。前者在临时 Next.js 服务上验证浏览、沙盒购买、退款与撤权。后者在本地 Worker 验证就绪、登录、媒体、阅读和重启。两者都使用临时数据。不得向生产库写入样例或开启模拟支付。需要人工查看时用项目的 Ubuntu 预览和隧道。
 
-从干净的候选提交准备副本。使用独立终端，无本地模式、模拟支付、生产密钥或环境覆盖。设 `OKB_STAGING_D1_ID` 为新库的小写 UUID，`OKB_STAGING_SUBDOMAIN` 为账号的 `workers.dev` 子域标签。保留原仓库用于核对生产配置。
-
-```bash
-set -euo pipefail
-root=$(pwd -P)
-test -z "$(git status --porcelain)"
-commit=$(git rev-parse HEAD)
-export OKB_ENV=staging
-stage=$(node scripts/ops-staging.mjs generate)
-git archive "$commit" -- . ':(exclude)wrangler.jsonc' | tar -xf - -C "$stage"
-stage_url=$(node scripts/ops-staging.mjs check "$stage")
-```
-
-[生成器](../scripts/ops-staging.mjs)只输出新目录。运行配置和 `env.migrations` 都绑定新库和新桶。仅迁移环境打开远程 D1。日常本地代理关闭远程读写，部署后的 Worker 使用原生绑定。`check` 按输入重新生成并逐字比较，再让 Wrangler 分别解析两套绑定。它拒绝额外的 Wrangler 配置、`.env` 和 `.dev.vars`，无法从本机核实云上资源归属。`check` 要用原仓库的脚本。
-
-[Payload](../src/payload.config.ts)按工作目录寻找迁移配置。仅给部署命令加 `--config` 不能切换 Payload。禁止在原仓库用 `pnpm deploy` 发布预生产。已有的 [发布脚本](../scripts/release-cloudflare.sh)会查生产 Worker，也不要用于预生产。
-
-在密钥管理器准备独立的 `PAYLOAD_SECRET`、Airwallex Demo 商户及其通知签名密钥。使用独立邮件发件域和 OAuth 应用，按[配置清单](launch.md)登记回调、商户及主备结算币种。支付补偿使用独立 `OKB_RECONCILE_SECRET`。由操作人把本次 Worker 所需密钥放入受保护的 Wrangler secrets 文件，绝对路径记为 `STAGE_SECRETS`，放在副本和仓库之外。禁止把文件写入日志或构建产物。后续部署保留同一环境的原密钥。
-
-```bash
-(
-  cd "$stage"
-  pnpm install --frozen-lockfile
-  export OKB_SITE_URL="$stage_url"
-  export PAYLOAD_SECRET="$(openssl rand -hex 32)"
-  pnpm migrate
-  pnpm exec opennextjs-cloudflare build
-  node "$root/scripts/ops-staging.mjs" check "$stage"
-  NODE_ENV=production OKB_REMOTE_MIGRATE=1 pnpm exec payload migrate
-  node "$root/scripts/ops-staging.mjs" check "$stage"
-  OPEN_NEXT_DEPLOY=true pnpm exec wrangler deploy --config wrangler.jsonc --env='' \
-    --tag "okb-${commit:0:12}" --secrets-file "${STAGE_SECRETS:?}"
-)
-test "$(curl -sS -o /dev/null -w '%{http_code}' "$stage_url/")" = 200
-node scripts/ops-release.mjs ready "$stage_url"
-```
-
-上面的随机值只供本地构建和迁移进程使用。`pnpm migrate` 准备副本的本地构建库。第一次远程迁移后还要通过获准的账号管理流程准备测试管理员、创作者、读者和可售内容。空库也能就绪。禁止复制生产数据或把 `pnpm seed` 指向远端。没有测试账号、商户或可用回调时停止准入。按[收款与退款手册](payments.md)完成试读、购买、签名回调、换设备阅读、退款和撤权，另测上传并读回头像。保留脱敏回执和预生产版本号。
-
-### 预生产测试账户
-
-已有管理员、创作者、两名读者和一本含公开及会员笔记的测试知识库。不要再次导入。仅在受信任的本机查看 `~/Library/Application Support/OpenKnowbase/staging/accounts.json`（0600）。示例邮箱不能收信。用管理员查订单，创作者读会员正文，两名未购读者查锁定状态。邮件注册和交易另按[现场验收](pilot-acceptance.md)执行。
+真实邮件、OAuth、支付和签名回调另按[现场验收](pilot-acceptance.md)核实。预览通过只证明本地流程可用。
 
 ## 就绪与业务告警
 
@@ -76,7 +35,7 @@ pnpm exec wrangler d1 execute D1 --remote --config wrangler.jsonc --command "$sq
   node scripts/ops-release.mjs business
 ```
 
-[检查脚本](../scripts/ops-release.mjs)退出 0 表示通过，1 表示告警，2 表示检查本身失败。管道任一步出错都应通知值班人。就绪要求 10 秒内直接返回 HTTP 200 和 `status=ready`。登录跳转、超时、缺表或无数据回执均不能放行。就绪查询不读 R2。建议每分钟查就绪，每五分钟查业务。先评估 D1 扫描成本。首次上线新表前先在预生产查业务，生产迁移后再查。
+[检查脚本](../scripts/ops-release.mjs)退出 0 表示通过，1 表示告警，2 表示检查本身失败。管道任一步出错都应通知值班人。就绪要求 10 秒内直接返回 HTTP 200 和 `status=ready`。登录跳转、超时、缺表或无数据回执均不能放行。就绪查询不读 R2。建议每分钟查就绪，每五分钟查业务。先评估 D1 扫描成本。首次上线新表前先在隔离的迁移副本查业务，生产迁移后再查。
 
 | 信号 | 处理 |
 | --- | --- |
@@ -87,7 +46,7 @@ pnpm exec wrangler d1 execute D1 --remote --config wrangler.jsonc --command "$sq
 | `unreviewed` 大于 0 | 到 `/admin/reconciliation` 核对未复核的差异。每天另按[对账步骤](reconciliation.md#开始前)确认目标环境和结算日有成功批次。没有批次或读取失败都记为未核对，即使差异数为零。 |
 | Worker 日志出现 `payment.storage_unavailable`、`payment.notification_failed`、`payment.reconciliation_unavailable` | 立即核对存储、签名通知或补偿执行情况。按 `transaction.failed` 的操作类型观察失败数量。检查 Worker 异常、5xx、D1 错误和 R2 失败率。 |
 
-日志只保留环境、版本、时间、操作和汇总数。避免收集请求正文、邮箱、手机号、验证码、登录凭据和支付回执全文。预生产配置开启 Workers Observability。生产需另行确认采集、告警接收人和断流报警，做一次获准的告警送达测试。
+日志只保留环境、版本、时间、操作和汇总数。避免收集请求正文、邮箱、手机号、验证码、登录凭据和支付回执全文。生产需另行确认采集、告警接收人和断流报警，做一次获准的告警送达测试。
 
 ## D1 与 R2 备份
 
@@ -146,31 +105,21 @@ cmp "$RESTORED/backupManifest" "$RESTORED/recovered"
 
 ## 版本准入与回滚
 
-从干净的生产候选提交执行。生产操作用干净终端，清除预生产环境变量。`stage` 指向已核验的预生产副本。每个候选使用独立受保护的 `EVIDENCE` 目录。按[扩大检查范围](verification.md#扩大检查范围)运行同一提交的 CI 和 Worker 检查，保存脱敏的成功记录为 `ci` 和 `worker`。另存本次预生产验收 `stagingSmoke`、生产备份 `backupManifest` 和本机演练 `restoreDrill`。文件名没有扩展名。`stagingSmoke` 使用 JSON，含完整 `commit`、预生产 Worker UUID `version` 和五个布尔值 `ready`、`purchase`、`refund`、`revoked`、`media`。逐项按实际结果填写。
+从干净的生产候选提交执行。用独立受保护的 EVIDENCE 目录保存同一候选的 Ubuntu 验收结果、备份和恢复演练。禁止并行发布。操作前刷新生产状态并核对来源、绑定及版本。
 
 ```bash
 set -euo pipefail
-node scripts/ops-recovery.mjs drill > "${EVIDENCE:?}/restoreDrill"
-pnpm exec wrangler deployments status --config "$stage/wrangler.jsonc" --json > "$EVIDENCE/stage.json"
-pnpm exec wrangler deployments status --config wrangler.jsonc --json > "$EVIDENCE/prod.json"
-(cd "$EVIDENCE" && shasum -a 256 ci worker stagingSmoke backupManifest restoreDrill)
+umask 077
+node scripts/ops-recovery.mjs drill > "$EVIDENCE/restoreDrill"
+pnpm exec wrangler deployments status --config wrangler.jsonc --json | node -e 'const {versions}=JSON.parse(require("node:fs").readFileSync(0)); console.log(JSON.stringify({versions}))' > "$EVIDENCE/prod.json"
+(cd "$EVIDENCE" && shasum -a 256 ci worker previewSmoke backupManifest restoreDrill)
 ```
 
-把以下字段写入 `EVIDENCE/release.json`，未通过时保留失败结果。审批人核对记录原件、测试范围、备份和旧版对新表结构的兼容性。
+- `ci` 和 `worker` 保存脱敏结果，包括提交、快照摘要、执行位置、通过项和退出码。任一步失败或未执行时停止。
+- `previewSmoke` 为 JSON。填写完整提交号 `commit`、`environment=ubuntu-local`、`payments=sandbox`、两份报告的 SHA-256 摘要 `ci` 和 `worker`。按实际结果填写布尔值 `ready`、`purchase`、`refund`、`revoked`、`media`，全部通过才可发布。
+- `release.json` 使用 `format=2`。填写 `commit`、正式 HTTPS 来源 `origin`、生产 100% 流量版本号 `rollback`、UTC 复核时间 `checkedAt`、批准单号或本次明确发布指令的记录引用 `approval`。兼容性和告警检查通过后将 `migrationBackwardCompatible`、`alertsClear` 设为 true。写入上述五个同名文件的 SHA-256 小写十六进制摘要。
 
-| 字段 | 值 |
-| --- | --- |
-| `format`、`commit` | 数字 `1` 和完整 Git 提交号 |
-| `staging`、`rollback` | 分别为预生产和生产当前承接 100% 流量的 Worker 版本 UUID，取自 `versions[0].version_id` |
-| `checkedAt`、`approval` | 最后复核的 UTC ISO 时间和本次变更批准单号 |
-| `ci`、`worker`、`stagingSmoke`、`backupManifest`、`restoreDrill` | 各同名文件的 SHA-256 小写十六进制摘要 |
-| `migrationBackwardCompatible`、`alertsClear` | 旧版兼容新库、当前无未处理告警，均须为布尔值 `true` |
-
-```bash
-node scripts/ops-release.mjs gate "$EVIDENCE/release.json" "$EVIDENCE/stage.json" "$EVIDENCE/prod.json"
-```
-
-准入仅核对本地证据。它检查工作树、提交、两份版本状态、五个文件摘要、结构化结果和一小时复核时限。它不验证审批人身份、云端实况或 CI 日志真伪。变更窗口内禁止并行发布。操作前刷新两份状态再跑准入。在生产终端导出 `EVIDENCE`、`OKB_ENV=production` 和不带末尾斜线的 HTTPS 来源 `OKB_SITE_URL`，清除 `CLOUDFLARE_ENV`、本地和模拟开关。用 `node scripts/ops-release.mjs production` 只检查，不上传。`pnpm deploy` 的数据库和应用步骤、[上传脚本](../scripts/release-cloudflare.sh)会先执行同一检查。直接调用 Wrangler 不会自动检查。上传独立构建时还须核实其来源提交。
+运行 `node scripts/ops-release.mjs gate "$EVIDENCE/release.json" "$EVIDENCE/prod.json"`。准入检查工作树、提交、回退版本、五个摘要、结构化结果和一小时复核时限。它不能验证审批人身份或日志真伪。生产终端导出 `EVIDENCE`、`OKB_ENV=production` 和不带末尾斜线的 `OKB_SITE_URL`，清除 `CLOUDFLARE_ENV`、本地和模拟开关。`node scripts/ops-release.mjs production` 还核对来源。`pnpm deploy` 和[上传脚本](../scripts/release-cloudflare.sh)都执行该检查。
 
 1. 在同一提交的干净生产副本用本地库完成 OpenNext 构建。确认正式域名、`OKB_ENV=production`、生产密钥和原有 `PAYLOAD_SECRET`。先演练兼容迁移，再获准执行 `pnpm run deploy:database`。核对实际迁移表和旧版就绪。中断时先查库，禁止盲目重跑。
 2. 从相同绝对路径上传构建。`TAG` 取自准入输出，`SITE` 为生产来源。获准并刷新版本状态后运行 `node scripts/ops-release.mjs production && OPEN_NEXT_DEPLOY=true pnpm exec wrangler deploy --config wrangler.jsonc --env='' --keep-vars --var OKB_ENV:production --var "OKB_SITE_URL:${SITE:?}" --tag "${TAG:?}"`。核对 `deployments status` 并保存新版本 UUID、旧版本 UUID、提交、迁移批次、备份编号和时间。复查就绪、业务告警、登录、阅读和媒体。真实资金操作另行授权。

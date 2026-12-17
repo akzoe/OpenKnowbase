@@ -16,7 +16,7 @@
 
 应用[邮箱迁移](../src/migrations/20261218_010000_email.ts)与[社交登录迁移](../src/migrations/20261218_020000_social.ts)。旧手机号账户无需批量迁移。旧手机验证表不再使用。停用旧服务前按部署流程核对回退版本。
 
-在 Resend 验证发件域名并配置发件地址。线上或预生产服务端使用下列变量。关闭 `OKB_LOCAL` 和 `OKB_SANDBOX`，不要使用 `OKB_ENV=local`。
+在 Resend 验证发件域名并配置发件地址。生产服务端使用下列变量。关闭 `OKB_LOCAL` 和 `OKB_SANDBOX`，不要使用 `OKB_ENV=local`。
 
 | 变量 | 用途 |
 | --- | --- |

@@ -103,7 +103,7 @@
 
 ## 路由与存储
 
-[就绪检查](../src/lib/account-api.ts)检查核心表及补偿字段。它不验证商户、邮件、第三方授权或 R2。发布脚本先核对候选提交、预生产版本、回退版本、审批和备份证据。部署、告警和恢复见[运维操作](operations.md)。
+[就绪检查](../src/lib/account-api.ts)检查核心表及补偿字段。它不验证商户、邮件、第三方授权或 R2。发布脚本先核对候选提交、Ubuntu 预览结果、回退版本、审批和备份证据。部署、告警和恢复见[运维操作](operations.md)。
 
 - [Next.js 配置](../next.config.ts)保留部分 `.html` 旧链接、登录跳转和停用页面。`/search` 跳转到首页，旧 `GET /api/search` 和 `GET /api/comments` 经[停用处理器](../src/lib/retired-api.ts)返回 410。改路由时对照 [HTTP 检查](../scripts/verify-preview.mjs)。配置还把 `experimental.cpus` 设为 1。生产构建收集页面数据时，多个 worker 会同时打开本地 D1 文件并触发 `SQLITE_BUSY`，见[经验台账 L6](verification.md#经验台账)。
 - [法律与帮助](legal.md)的页脚、目录和站点地图共用[页面清单](../src/app/(frontend)/legal/sections.ts)。`/terms`、`/privacy`、`/cookies`、`/copyright`、`/contact`、`/about` 永久跳转到对应的 `/legal/` 页面。仅恢复 `/about` 本身，旧子路径仍停用。

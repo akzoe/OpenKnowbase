@@ -159,7 +159,7 @@ describe('write API', () => {
     const response = await call('POST', {
       type: 'user',
       phone: '13800000004',
-      password: 'reader-pass-123',
+      password: crypto.randomUUID(),
       displayName: '示例读者',
     })
     expect(response.status).toBe(201)
@@ -171,7 +171,7 @@ describe('write API', () => {
     const response = await call('POST', {
       type: 'user',
       phone: '13800000003',
-      password: 'reader-pass-123',
+      password: crypto.randomUUID(),
     })
     expect(response.status).toBe(409)
   })

@@ -4,14 +4,14 @@
 
 确认商户已开通人民币收款、适合读者的支付方式、原路退款和托管收银台。核对每个价格的最低金额。Airwallex 把 [Checkout Session](https://www.airwallex.com/docs/api/checkout/checkout_sessions/create.md) 标为 Beta。上线前在对应商户实测可用性、收银台域名和退款。
 
-1. 先在隔离副本按[本地运行](../README.md#本地运行)迁移和初始化。既有数据库先备份。按[迁移顺序](../src/migrations/index.ts)执行，包含[商户绑定](../src/migrations/20261218_030000_airwallex.ts)和[渠道切换](../src/migrations/20261218_040000_channel.ts)。模拟、预生产和正式环境各用独立数据库、账户和密钥。
+1. 先在隔离副本按[本地运行](../README.md#本地运行)迁移和初始化。既有数据库先备份。按[迁移顺序](../src/migrations/index.ts)执行，包含[商户绑定](../src/migrations/20261218_030000_airwallex.ts)和[渠道切换](../src/migrations/20261218_040000_channel.ts)。预览和正式环境各用独立数据库、账户和密钥。
 2. 在服务端配置下表的变量。给商户密钥开通 `Checkout > Checkout Sessions` 和 `Payments > Payment Acceptance` 的读写权限。客户端凭据、访问令牌、收银台完整网址和通知密钥都不要写入仓库、日志或工单。
 3. 在 Airwallex 的 Developer → Webhooks 为本环境和收款账户配置 `POST /api/payments/airwallex/webhook`，启用签名。API 和通知都用 [2026-08-21 版](https://www.airwallex.com/docs/api/versioning.md)。订阅下方三组事件。
 
 | 服务端变量 | 用途 |
 | --- | --- |
-| `OKB_ENV` 和 `AIRWALLEX_ENV` | 预生产设 `staging` 和 `demo`，使用 `api.sandbox.airwallex.com`。生产设 `production` 和 `prod`，使用 `api.airwallex.com`。不可混用 |
-| `OKB_SITE_URL` | 站点来源。生产、预生产要求 HTTPS。回跳使用同一个域名和端口 |
+| `OKB_ENV` 和 `AIRWALLEX_ENV` | 隔离预览只使用沙盒模拟。生产设 `production` 和 `prod`，使用 `api.airwallex.com`。不可混用 |
+| `OKB_SITE_URL` | 站点来源。生产要求 HTTPS。回跳使用同一个域名和端口 |
 | `OKB_LOCAL` 和 `OKB_SANDBOX` | 只有本机开发开启 `OKB_LOCAL=1`。本机可用 `OKB_ENV=local` 和 `AIRWALLEX_ENV=demo`。本机模拟付款另开 `OKB_SANDBOX=1`，该开关会关闭 Airwallex。Worker 不能模拟付款 |
 | `AIRWALLEX_ACCOUNT_ID` | 收款账户编号。登录时指定 `x-login-as`。新订单在 `payment_ledger.channel_scope` 保存环境和账户编号。切换商户后不会用新账户处理原单 |
 | `AIRWALLEX_CLIENT_ID` 和 `AIRWALLEX_API_KEY` | 当前环境的服务端凭据。按[登录接口](https://www.airwallex.com/docs/api/authentication/api_access_token/login.md)换取有期限的访问令牌 |

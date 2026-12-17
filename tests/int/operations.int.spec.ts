@@ -5,7 +5,6 @@ import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { experimental_readRawConfig } from 'wrangler'
-import { checkStaging, generateStaging, stagingConfig } from '../../scripts/ops-staging.mjs'
 import { businessReport, businessSql, gate, ready, reconcile, verifyEvidence } from '../../scripts/ops-release.mjs'
 import { manifest } from '../../scripts/ops-recovery.mjs'
 import { migrations } from '@/migrations'
@@ -24,72 +23,15 @@ afterEach(() => {
   for (const dir of directories.splice(0)) rmSync(dir, { recursive: true, force: true })
 })
 
-const env = { OKB_ENV: 'staging', OKB_STAGING_D1_ID: randomUUID(), OKB_STAGING_SUBDOMAIN: 'example' }
-const { rawConfig: prod } = experimental_readRawConfig({ config: 'wrangler.jsonc' })
-const original = prod.d1_databases![0].database_id
-
 describe('Cloudflare operations', () => {
-  it('checks runtime and migration bindings using Wrangler and rejects production drift', () => {
-    const dir = generateStaging(env)
-    directories.push(dir)
-    expect(checkStaging(dir, env)).toBe('https://openknowbase-staging.example.workers.dev')
-    const file = join(dir, 'wrangler.jsonc')
-    const config = JSON.parse(readFileSync(file, 'utf8'))
-    expect(config.name).not.toBe(prod.name)
-    for (const target of [config, config.env.migrations]) {
-      expect(target.vars.OKB_ENV).toBe('staging')
-      expect(target.d1_databases[0].database_id).toBe(env.OKB_STAGING_D1_ID)
-      expect(target.r2_buckets[0].bucket_name).not.toBe(prod.r2_buckets![0].bucket_name)
-    }
-    for (const change of [
-      { name: prod.name }, { r2_buckets: prod.r2_buckets }, { d1_databases: prod.d1_databases },
-      { env: prod.env }, { vars: { OKB_ENV: 'production' } }, { routes: ['example.com/*'] },
-    ]) {
-      writeFileSync(file, JSON.stringify({ ...config, ...change }, null, 2) + '\n')
-      expect(() => checkStaging(dir, env)).toThrow()
-    }
-    writeFileSync(file, JSON.stringify(config, null, 2) + '\n')
-    writeFileSync(join(dir, 'wrangler.toml'), '')
-    expect(() => checkStaging(dir, env)).toThrow()
-  })
-
-  it('serves staging directly and preserves the application login redirect', () => {
-    const dir = temporary()
-    const { main, vars } = stagingConfig(env)
-    mkdirSync(join(dir, 'scripts'))
-    mkdirSync(join(dir, '.open-next'))
-    writeFileSync(join(dir, main), readFileSync(main))
-    writeFileSync(join(dir, '.open-next/worker.js'), `
-      export default {
-        fetch(request) {
-          return new URL(request.url).pathname === '/'
-            ? new Response('home')
-            : Response.redirect(new URL('/login', request.url))
-        }
-      }
-    `)
-    execFileSync(process.execPath, ['--input-type=module', '-e', `
-      import assert from 'node:assert/strict'
-      import worker from './${main}'
-      const env = ${JSON.stringify(vars)}
-      const get = path => worker.fetch(new Request(env.OKB_SITE_URL + path), env)
-      const home = await get('/')
-      assert.equal(home.status, 200)
-      assert.equal(home.headers.has('www-authenticate'), false)
-      assert.equal(home.headers.get('x-robots-tag'), 'noindex, nofollow')
-      const admin = await get('/admin/orders')
-      assert.equal(admin.status, 302)
-      assert.equal(admin.headers.get('location'), env.OKB_SITE_URL + '/login')
-    `], { cwd: dir })
-  })
-
-  it('requires an isolated staging database and origin', () => {
-    for (const change of [
-      { OKB_STAGING_D1_ID: original }, { OKB_STAGING_D1_ID: original?.toUpperCase() },
-      { OKB_STAGING_D1_ID: '' }, { OKB_STAGING_SUBDOMAIN: 'host.test/path' },
-      { OKB_ENV: 'production' }, { OKB_LOCAL: '1' }, { OKB_SANDBOX: '1' }, { CLOUDFLARE_ENV: 'migrations' },
-      { OKB_REMOTE_MIGRATE: '1' }, { CLOUDFLARE_ACCOUNT_ID: 'other-account' },
-    ]) expect(() => stagingConfig({ ...env, ...change })).toThrow()
+  it('keeps preview storage local and targets the same database for production migrations', () => {
+    const { rawConfig } = experimental_readRawConfig({ config: 'wrangler.jsonc' })
+    expect(rawConfig.name).toBe('openknowbase')
+    const database = rawConfig.d1_databases![0]
+    expect(database).toMatchObject({ binding: 'D1', database_name: 'openknowbase', remote: false })
+    expect(rawConfig.env?.migrations?.d1_databases).toEqual([{ ...database, remote: true }])
+    expect(rawConfig.r2_buckets?.[0].remote).not.toBe(true)
+    expect(rawConfig.env?.migrations?.r2_buckets?.[0].remote).toBe(false)
   })
 
   it('rejects stale, unapproved, switched or split deployments and tampered evidence', () => {
@@ -97,35 +39,39 @@ describe('Cloudflare operations', () => {
     const data = 'run-123'
     const digest = createHash('sha256').update(data).digest('hex')
     const record = {
-      format: 1, commit: 'b'.repeat(40), staging: randomUUID(), rollback: randomUUID(),
+      format: 2, commit: 'b'.repeat(40), origin: 'https://example.test', rollback: randomUUID(),
       checkedAt: new Date().toISOString(), approval: 'change-42', migrationBackwardCompatible: true,
-      alertsClear: true, ci: digest, worker: digest, stagingSmoke: digest, backupManifest: digest, restoreDrill: digest,
+      alertsClear: true, ci: digest, worker: digest, previewSmoke: digest, backupManifest: digest, restoreDrill: digest,
     }
     const state = (version_id: string) => ({ versions: [{ version_id, percentage: 100 }] })
     const current = state(record.rollback)
-    const stage = state(record.staging)
-    expect(gate(record, stage, current, record.commit)).toMatchObject({ ok: true, rollback: record.rollback })
-    expect(() => gate(record, stage, current, record.commit, Date.now() + 3601000)).toThrow()
-    expect(() => gate(record, stage, current, 'c'.repeat(40))).toThrow()
-    expect(() => gate(record, current, stage, record.commit)).toThrow()
-    expect(() => gate(record, stage, { versions: [...current.versions, ...stage.versions] }, record.commit)).toThrow()
-    for (const change of [{ approval: '' }, { worker: null }, { alertsClear: false }, { migrationBackwardCompatible: false }]) {
-      expect(() => gate({ ...record, ...change }, stage, current, record.commit)).toThrow()
+    const other = state(randomUUID())
+    expect(gate(record, current, record.commit)).toMatchObject({ ok: true, rollback: record.rollback })
+    expect(() => gate(record, current, record.commit, Date.now() + 3601000)).toThrow()
+    expect(() => gate(record, current, 'c'.repeat(40))).toThrow()
+    expect(() => gate(record, other, record.commit)).toThrow()
+    expect(() => gate(record, { versions: [...current.versions, ...other.versions] }, record.commit)).toThrow()
+    for (const change of [{ approval: '' }, { worker: null }, { alertsClear: false }, { migrationBackwardCompatible: false },
+      { origin: 'https://openknowbase-staging.example.workers.dev' }, { origin: 'http://example.test' }, { staging: randomUUID() }]) {
+      expect(() => gate({ ...record, ...change }, current, record.commit)).toThrow()
     }
     expect(() => verifyEvidence(dir, record)).toThrow()
     for (const name of ['ci', 'worker']) writeFileSync(join(dir, name), data)
     const backup = { format: 1, d1Bytes: 1, d1Sha256: digest, inventorySha256: digest, objects: 2 }
-    const smoke = { commit: record.commit, version: record.staging, ready: true, purchase: true, refund: true, revoked: true, media: true }
-    const save = (name: 'stagingSmoke' | 'backupManifest' | 'restoreDrill', value: object) => {
+    const smoke = { commit: record.commit, environment: 'ubuntu-local', payments: 'sandbox', ci: digest, worker: digest,
+      ready: true, purchase: true, refund: true, revoked: true, media: true }
+    const save = (name: 'previewSmoke' | 'backupManifest' | 'restoreDrill', value: object) => {
       const json = JSON.stringify(value)
       writeFileSync(join(dir, name), json)
       record[name] = createHash('sha256').update(json).digest('hex')
     }
     save('backupManifest', backup)
     save('restoreDrill', { ...backup, ok: true, local: true, refundRevoked: true })
-    save('stagingSmoke', { ...smoke, revoked: false })
-    expect(() => verifyEvidence(dir, record)).toThrow()
-    save('stagingSmoke', smoke)
+    for (const change of [{ revoked: false }, { environment: 'staging' }, { ci: 'a'.repeat(64) }, { commit: 'c'.repeat(40) }]) {
+      save('previewSmoke', { ...smoke, ...change })
+      expect(() => verifyEvidence(dir, record)).toThrow()
+    }
+    save('previewSmoke', smoke)
     verifyEvidence(dir, record)
     writeFileSync(join(dir, 'worker'), 'changed')
     expect(() => verifyEvidence(dir, record)).toThrow()
