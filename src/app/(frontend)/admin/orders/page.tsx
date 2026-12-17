@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import type { Where } from 'payload'
+import { cn } from '@/lib/cn'
 import { sandboxEnabled } from '@/lib/commerce'
 import { adminQueue, adminTransactions } from '@/lib/transactions'
 import { refundStatuses } from '../../account/orders/refund-status'
@@ -33,7 +34,7 @@ function Queue({ items, query }: { items: Awaited<ReturnType<typeof adminQueue>>
             </li>
           ))}
         </ul>
-      ) : <p className="muted">暂无待审核或异常订单。</p>}
+      ) : <p className="muted">暂无待审核或异常订单。<Link href="/admin/reconciliation">查看渠道对账</Link></p>}
     </details>
   )
 }
@@ -67,10 +68,10 @@ export default async function OrdersPage({ searchParams }: PageProps) {
         return (
           <RecordRow key={order.id} title={order.title} status={statuses[order.status]}
             meta={<>订单号 {order.reference} · 读者 #{relationId(order.buyer)} · {time(order.createdAt)}</>}>
-            <p>{price(order.amount)} · {order.termDays} 天 · {airwallex ? 'Airwallex' : order.provider === 'sandbox' ? '模拟支付' : 'Stripe（历史订单）'}</p>
+            <p><strong>{price(order.amount)}</strong> · {order.termDays} 天 · {airwallex ? 'Airwallex' : order.provider === 'sandbox' ? '模拟支付' : 'Stripe（历史订单）'}</p>
             {issue && !refund && <p className="error">{issue}</p>}
             {refund && (
-              <div className={refund === 'failed' ? 'error' : 'notice'}>
+              <div className={cn(refund === 'failed' ? 'error' : 'notice')}>
                 <strong>{refundStatuses[refund]}</strong>
                 {issue && issue !== refundStatuses[refund] && issue !== '待审核退款' && <p>{issue}</p>}
                 {transaction.reason && <p>申请原因　{transaction.reason}</p>}
@@ -113,7 +114,7 @@ export default async function OrdersPage({ searchParams }: PageProps) {
             {paid && refund === 'requested' && !ownOrder && (airwallex || sandbox) && (
               <Operation list={list} action={refundAction} id={order.reference} requestId={transaction?.requestId} summary="审核退款"
                 label="审核意见（必填）" commands={{ approve: '同意退款', reject: '拒绝退款' }}
-                explanation={`同意后将${airwallex ? '' : '模拟'}发起 ${price(order.amount)} 的全额退款。读者能看到审核意见，拒绝后可重新申请。`} />
+                explanation={`同意后将${airwallex ? '' : '模拟'}发起 ${price(order.amount)} 的全额退款，退款成功后收回本单阅读权限。读者能看到审核意见，拒绝后可重新申请。`} />
             )}
             {paid && sandbox && !refund && (
               <Operation list={list} action={refundAction} id={order.reference} summary="全额退款"

@@ -16,6 +16,10 @@
 
 ## Tracker
 
+2026-12-17 发布候选已补齐目录计数和订单按钮回归检查。预生产使用[一次性空库初始化](docs/operations.md#初始化空白预生产站)准备合成账户和测试商品。先核对已有审计，勿重复初始化。用[外部服务配置清单](docs/staging-services.md)核对当前版本缺项。
+
+2026-12-17 的[全站界面整备](docs/verification.md#2026-12-17-全站界面整备)沿用 Clay 主题。复查[共用界面](docs/subsystems.md#共用界面)时，重点看窄屏导航、危险操作确认和运营表单失败后保留输入。
+
 2026-12-17 邀请制试运营已改用[邮箱验证](docs/email.md)、[Google 和 Apple 登录](docs/social.md)、[Airwallex 支付和补偿](docs/payments.md)、[渠道对账](docs/reconciliation.md)、[创作者分成](docs/earnings.md)、[售后与举报](docs/support.md)和[发布与恢复检查](docs/operations.md)。主线是验证同一读者从注册、购买、换机到退款的完整过程，以及创作者的收入与冲销。先看[资源缺口](docs/launch.md)、[法律草案](docs/legal.md)和[本地检查记录](docs/verification.md#2026-12-17-登录和支付渠道切换)，再按[现场验收](docs/pilot-acceptance.md)核对。预生产已创建独立 Worker、D1 和 R2，公开页面可直接访问。实际商户收退款、邮件送达、第三方授权、完整预生产交易和云端灾备仍待验证。未启用定时补偿、远端告警或生产发布。
 
 历史版本曾在本地接入新读者注册、试读、Stripe 支付、跨设备续读、退款申请与审核。见[订单与授权](docs/subsystems.md#订单与授权)、[收款与退款操作手册](docs/payments.md)和[验收记录](docs/verification.md#2026-12-17-试读购买与审核退款)。真实商户扣款、退款与银行入账未验证。
@@ -32,9 +36,11 @@
 
 ## Local
 
-2026-12-16 接手时，`main` 在 `feab339`，比本地记录的 `origin/main` 多 4 次提交，暂存区为空。下次先用 `git status --short --branch` 核实现场。
+2026-12-17 全站界面整备基于 `main` 的 `d13596b`，通过 Ubuntu 隔离验收。下次先用 `git status --short --branch` 核实现场。
 
-- 本次界面改造基于 `main` 的 `87fbb3e`。工作区同时包含接手时未提交的「我的知识库」「创作者」术语调整和本次 Clay 改动。
+2026-12-16 接手时，`main` 在 `feab339`，比本地记录的 `origin/main` 多 4 次提交，暂存区为空。
+
+- 当天的界面改造基于 `main` 的 `87fbb3e`。工作区同时包含接手时未提交的「我的知识库」「创作者」术语调整和当天的 Clay 改动。
 - 2026-12-16 已运行 `pnpm deploy` 发布 Worker，版本编号 `eab3ee7f-55eb-449d-ad38-be8d559eedfb`。构建只开一个页面数据 worker，避免多个 worker 争用本地 D1，见[部署记录](docs/verification.md#2026-12-16-部署与单-worker-构建)。
 - `tmp/` 下还有早先会话留下的 `doc-seed-*` 副本和日志，归属未确认前保留。
-- 本次没有启动常驻服务或安排定时任务。复查时使用当前工作区，单独检出 `feab339` 会缺少新路由、新测试和维护测试。
+- 当天没有启动常驻服务或安排定时任务。复查时使用当前工作区，单独检出 `feab339` 会缺少新路由、新测试和维护测试。

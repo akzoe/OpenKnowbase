@@ -1,5 +1,9 @@
+import { text } from 'node:stream/consumers'
+import { prerenderToNodeStream } from 'react-dom/static'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getPlatformProxy } from 'wrangler'
+import { discover, optionsFor } from '@/app/(frontend)/_discovery/catalog'
+import HomePage from '@/app/(frontend)/page'
 import { GET } from '@/app/(frontend)/api/discovery/route'
 import { POST } from '@/app/(frontend)/api/discovery/events/route'
 
@@ -117,8 +121,71 @@ describe('discovery events', () => {
 async function catalog(query = '') {
   const response = await GET(new Request(`${site}/api/discovery?${query}`))
   expect(response.status).toBe(200)
+  expect(response.headers.get('cache-control')).toBe('private, no-store')
   return await response.json() as { categories: { name: string }[]; knowledgeBases: { id: string }[] }
 }
+
+describe('catalog pagination', () => {
+  const bases = Array.from({ length: 301 }, (_, index) => ({
+    id: 100 + index, creator: 1, effectiveVersion: 100 + index, saleStatus: 'active', price30: 990, price365: 0,
+    category: index < 300 ? '设计' : '生活', title: `知识库 ${index}`, description: index < 300 ? '排版' : '美食',
+  }))
+
+  const ids = JSON.stringify(bases.map(({ id }) => id))
+
+  beforeAll(async () => {
+    await db.batch([
+      db.prepare(`INSERT INTO knowledge_bases SELECT value, 1, value, 'active', 0, 0 FROM json_each(?)`).bind(ids),
+      db.prepare(`INSERT INTO product_versions SELECT value, value, 'approved', 990, 0 FROM json_each(?)`).bind(ids),
+    ])
+  })
+
+  afterAll(async () => {
+    await db.batch([
+      db.prepare('DELETE FROM product_versions WHERE id IN (SELECT value FROM json_each(?))').bind(ids),
+      db.prepare('DELETE FROM knowledge_bases WHERE id IN (SELECT value FROM json_each(?))').bind(ids),
+    ])
+  })
+
+  it.each([
+    { size: 301, query: 'q=不存在', shown: 0, prefix: '', more: false },
+    { size: 7, query: 'page=1', shown: 6, prefix: '已显示', more: true },
+    { size: 7, query: 'page=2', shown: 7, prefix: '共', more: false },
+    { size: 301, query: 'page=49', shown: 294, prefix: '已显示', more: true },
+    { size: 300, query: 'page=50', shown: 300, prefix: '共', more: false },
+    { size: 301, query: 'page=50', shown: 300, prefix: '已显示', more: false },
+    { size: 301, query: 'page=51&sort=latest', shown: 300, prefix: '已显示', more: false },
+    { size: 301, query: 'page=50&q=排版', shown: 300, prefix: '共', more: false },
+    { size: 301, query: 'page=50&category=设计', shown: 300, prefix: '共', more: false },
+  ])('counts displayed cards for $size bases with $query', async ({ size, query, shown, prefix, more }) => {
+    listBases.mockClear().mockResolvedValue(bases.slice(0, size))
+    const params = Object.fromEntries(new URLSearchParams(query))
+    const { prelude } = await prerenderToNodeStream(await HomePage({ searchParams: Promise.resolve(params) }))
+    const html = (await text(prelude)).replaceAll('<!-- -->', '')
+    expect(listBases).toHaveBeenCalledTimes(1)
+    expect(html.match(/<article\b/g) ?? []).toHaveLength(shown)
+    const label = html.match(/aria-live="polite"[^>]*>([^<]+)/)?.[1]
+    expect(label).toBe(prefix ? `${prefix} ${shown} 个` : undefined)
+    if (!shown) expect(html).toContain('没有找到匹配的知识库')
+    expect(html.includes('加载更多知识库')).toBe(more)
+    expect(html).not.toContain('page=51')
+
+    const options = optionsFor(params)
+    if (params.page === '51') expect(options.page).toBe(50)
+    const result = await discover(options)
+    expect(result.knowledgeBases).toHaveLength(shown)
+    expect(result.hasMore).toBe(more)
+    expect(result.hasUndisplayedMatches).toBe(prefix === '已显示')
+  })
+
+  it('keeps the capped count flag private at the discovery endpoint', async () => {
+    listBases.mockResolvedValue(bases)
+    const feed = await catalog('page=50')
+    expect(Object.keys(feed).sort()).toEqual(['categories', 'hasMore', 'knowledgeBases'])
+    expect(feed).toHaveProperty('hasMore', false)
+    expect(feed.knowledgeBases).toHaveLength(300)
+  })
+})
 
 describe('catalog categories', () => {
   it('preserves derived categories, ranking and safe card projections without metadata', async () => {

@@ -1,7 +1,38 @@
 import { randomInt } from 'node:crypto'
-import { expect, type Page } from '@playwright/test'
+import { expect, type Locator, type Page } from '@playwright/test'
+import { confirmAction } from '../helpers/confirm'
 import { city, expectLocked, openMemberNote } from '../helpers/catalog'
 import { login, test } from '../helpers/login'
+
+async function checkOrderStep(main: Locator, label: string, action: Locator) {
+  const page = main.page()
+  const step = main.getByRole('list', { name: '订阅进度' }).locator('[aria-current="step"]')
+  await expect(step).toHaveText(label)
+  await expect(action).toBeVisible()
+  await page.mouse.move(0, 0)
+  const colors = await main.evaluate((element) => {
+    const probe = document.createElement('span')
+    probe.style.cssText = 'display:none;color:var(--ink);background-color:var(--accent)'
+    element.appendChild(probe)
+    const { color: ink, backgroundColor: accent } = getComputedStyle(probe)
+    probe.remove()
+    return { ink, accent }
+  })
+  await expect(step).toHaveCSS('background-color', colors.accent)
+  await expect(action).toHaveCSS('background-color', colors.ink)
+
+  const viewport = page.viewportSize()!
+  for (const width of [320, 375, 1280]) {
+    await page.setViewportSize({ ...viewport, width })
+    const overflow = await main.evaluate((element) => {
+      const items = element.querySelectorAll('ol, li, .btn, strong, p')
+      return [element, ...items].filter((item) => item.scrollWidth > item.clientWidth + 1)
+        .map((item) => item.tagName)
+    })
+    expect.soft(overflow, `${label} ${width}px`).toEqual([])
+  }
+  await page.setViewportSize(viewport)
+}
 
 async function submitOrder(page: Page, days: 30 | 365, phone?: string) {
   await page.getByRole('link', { name: '订阅知识库', exact: true }).click()
@@ -13,7 +44,9 @@ async function submitOrder(page: Page, days: 30 | 365, phone?: string) {
   const consent = main.getByRole('checkbox')
   await expect(consent).not.toBeChecked()
   await consent.check()
-  await main.getByRole('button', { name: '提交订单' }).click()
+  const submit = main.getByRole('button', { name: '提交订单' })
+  await checkOrderStep(main, '01 确认订单', submit)
+  await submit.click()
   await expect(page).toHaveURL(
     (url) => url.pathname === '/payment/qr' && !!url.searchParams.get('order'),
   )
@@ -22,16 +55,21 @@ async function submitOrder(page: Page, days: 30 | 365, phone?: string) {
 }
 
 async function payAndRead(page: Page, reference: string, path: string, signedIn: boolean) {
-  await page.getByRole('button', { name: /确认模拟支付/ }).click()
+  const main = page.getByRole('main')
+  const pay = main.getByRole('button', { name: /确认模拟支付/ })
+  await checkOrderStep(main, '02 支付', pay)
+  await pay.click()
   await expect(page).toHaveURL(
     (url) => url.pathname === '/payment/success' && url.searchParams.get('order') === reference,
   )
   await expect(page.getByRole('heading', { name: '支付成功' })).toBeVisible()
+  const read = main.getByRole('link', { name: '开始阅读' })
+  await checkOrderStep(main, '03 完成', read)
   // The signed-in reader's recent reading entry is written after hydration.
   const opening = signedIn && page.waitForResponse(
     (response) => response.request().method() === 'POST' && new URL(response.url()).pathname === path,
   )
-  await page.getByRole('link', { name: '开始阅读' }).click()
+  await read.click()
   if (opening) expect((await opening).ok()).toBe(true)
   await expect(page).toHaveURL((url) => url.pathname === path)
   await expect(page.getByRole('main')).toContainText(city.memberBody)
@@ -48,6 +86,7 @@ async function refund(admin: Page, reference: string) {
   await order.getByText('全额退款', { exact: true }).click()
   await order.getByLabel(/退款原因/).fill('沙盒验收，核对退款后的阅读权限。')
   await order.getByRole('button', { name: '确认退款' }).click()
+  await confirmAction(admin, '确定退款')
   await expect(admin.getByRole('main').getByRole('status')).toContainText('操作成功')
   await expect(order).toContainText('已退款')
   await admin.goto(`/admin/content-review?view=audit&q=${reference}`)
@@ -121,8 +160,8 @@ test('未支付订单可在订单中心取消，全程不授予阅读权限', as
   await page.goto('/account/orders')
   const order = page.getByRole('article').filter({ hasText: reference })
   await expect(order).toContainText('待支付')
-  await order.getByText('取消订单', { exact: true }).click()
-  await order.getByRole('button', { name: '确认取消' }).click()
+  await order.getByRole('button', { name: '取消订单' }).click()
+  await confirmAction(page, '确认取消')
   await expect(order).toContainText('已取消')
   await expect(order.getByRole('link', { name: '继续支付' })).toHaveCount(0)
   await page.goto(path)

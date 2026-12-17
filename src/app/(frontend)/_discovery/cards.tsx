@@ -15,7 +15,7 @@ export function CreatorLink({ author }: { author: { username: string; displayNam
   return (
     <Link className={styles.author} href={`/creator-profile/${encodeURIComponent(author.username)}`} prefetch={false}>
       <span aria-hidden="true" className={styles.initial}>{Array.from(author.displayName)[0]}</span>
-      {author.displayName}
+      <span>{author.displayName}</span>
     </Link>
   )
 }
@@ -41,9 +41,9 @@ export function CardGrid({ cards, authorPage = false }: { cards: CardData[]; aut
           </div>
           <div className={styles.cardCopy}>
             <p className={styles.excerpt}>{card.description}</p>
-            {!authorPage && card.publicNote && (
+            {card.publicNote && (
               <Link className={styles.sample} href={`/kb-note/${card.publicNote.id}`} data-base-id={card.id} prefetch={false}>
-                免费试读《{card.publicNote.title}》
+                <span>免费试读</span><span>《{card.publicNote.title}》</span>
               </Link>
             )}
           </div>

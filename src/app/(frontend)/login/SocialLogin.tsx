@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { cn } from '@/lib/cn'
 import { cookies } from 'next/headers'
 import { legalVersion } from '@/app/(frontend)/legal/version'
 import { viewer } from '@/lib/auth'
@@ -18,10 +19,10 @@ async function SocialForm({ returnTo, linked }: { returnTo: string; linked?: Pro
   const unavailable = providers.filter(provider => !linked?.includes(provider) && !available.includes(provider))
   const title = linked ? '绑定登录方式' : '其他登录方式'
   return (
-    <section className="stack" aria-label={title}>
+    <section className={cn('stack', styles.social)} aria-label={title}>
       <h2>{title}</h2>
       {message && <p role={status === 'linked' ? 'status' : 'alert'}
-        className={status === 'linked' ? 'notice' : 'error'}>{message}</p>}
+        className={cn(status === 'linked' ? 'notice' : 'error')}>{message}</p>}
       {linked?.map(provider => <p key={provider}>已绑定 {labels[provider]}</p>)}
       {linked?.includes('apple') && (
         <p className="muted">本站注销后，可按

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { confirmAction } from '../helpers/confirm'
 import { pixel } from '../helpers/avatar'
 import { login } from '../helpers/login'
 
@@ -16,8 +17,23 @@ test('读者可以上传、重新读取并移除自己的头像', async ({ page,
     await expect(form.getByRole('img', { name: '当前头像' })).toHaveJSProperty('naturalWidth', 1)
     expect(await (await page.request.get(path)).body()).toEqual(pixel)
     expect((await request.get(path)).status()).toBe(401)
-    await form.getByRole('button', { name: '移除头像' }).click()
+    await page.setViewportSize({ width: 320, height: 640 })
+    const remove = form.getByRole('button', { name: '移除头像' })
+    const dialog = page.getByRole('alertdialog', { name: '确认移除头像？' })
+    let deletions = 0
+    page.on('request', request => {
+      if (request.method() === 'DELETE' && new URL(request.url()).pathname === path) deletions++
+    })
+    await remove.click()
+    await expect(dialog.getByRole('button', { name: '取消' })).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(dialog).toBeHidden()
+    await expect(remove).toBeFocused()
+    expect(deletions).toBe(0)
+    await remove.press('Enter')
+    await confirmAction(page, '确定移除')
     await expect(form.getByRole('status')).toHaveText('头像已移除。')
+    expect(deletions).toBe(1)
     expect((await page.request.get(path)).status()).toBe(404)
   } finally {
     const remaining = await page.request.get(path)

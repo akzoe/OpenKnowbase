@@ -1,4 +1,5 @@
 import { Children, isValidElement, type ReactElement, type ReactNode } from 'react'
+import { useFormStatus } from 'react-dom'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import CheckoutPage from '@/app/(frontend)/checkout/[knowledgeBaseId]/page'
@@ -12,6 +13,10 @@ const mocks = vi.hoisted(() => ({
   viewer: vi.fn(), buyerReceipt: vi.fn(), airwallexEnabled: vi.fn(), createOrder: vi.fn(),
   startCheckout: vi.fn(), syncBuyerPayment: vi.fn(), set: vi.fn(), get: vi.fn(),
 }))
+vi.mock(import('react-dom'), async (importOriginal) => {
+  const original = await importOriginal()
+  return { ...original, useFormStatus: vi.fn(original.useFormStatus) }
+})
 vi.mock('@/lib/auth', () => ({ viewer: mocks.viewer }))
 vi.mock('@/lib/commerce', () => ({
   buyerReceipt: mocks.buyerReceipt, createOrder: mocks.createOrder, sandboxEnabled: () => !mocks.airwallexEnabled(),
@@ -34,6 +39,11 @@ const checkoutPage = () => CheckoutPage({
   params: Promise.resolve({ knowledgeBaseId: '7' }),
   searchParams: Promise.resolve({ termDays: '365', returnTo: '/kb-note/18' }),
 })
+
+function expectAction(html: string, label: string, className: 'btn' | 'btn secondary') {
+  const actions = [...html.matchAll(/<(?:a|button)\b[^>]*\bclass="([^"]*)"[^>]*>([^<]*)<\//g)]
+  expect(actions.filter(([, , text]) => text.trim() === label).map(([, classes]) => classes), label).toEqual([className])
+}
 
 function submitOrder(element: ReactElement<{ children: ReactNode }>) {
   const form = Children.toArray(element.props.children).find(child => isValidElement(child) && child.type === 'form')
@@ -67,17 +77,19 @@ describe('checkout and Airwallex returns', () => {
     const target = encodeURIComponent('/checkout/7?termDays=365&returnTo=%2Fkb-note%2F18')
     expect(html).toContain(`/login?returnTo=${target}`)
     expect(html).toContain(`/login?mode=register&amp;returnTo=${target}`)
+    expectAction(html, '注册', 'btn')
+    expectAction(html, '登录', 'btn secondary')
     expect(html).not.toContain('<form')
     mocks.airwallexEnabled.mockReturnValue(false)
     const sandbox = renderToStaticMarkup(await checkoutPage())
     expect(sandbox).toContain('name="phone"')
-    expect(sandbox).toContain('提交订单')
+    expectAction(sandbox, '提交订单', 'btn')
     expect(mocks.createOrder).not.toHaveBeenCalled()
   })
 
   it('opens Airwallex only on submission and restores the purchased note after the external return', async () => {
     const form = await checkoutPage()
-    expect(renderToStaticMarkup(form)).toContain('提交订单并前往 Airwallex 支付')
+    expectAction(renderToStaticMarkup(form), '提交订单并前往 Airwallex 支付', 'btn')
     expect(mocks.startCheckout).not.toHaveBeenCalled()
     await expect(submitOrder(form)).rejects.toThrow(`redirect ${airwallexUrl}`)
     const order = mocks.createOrder.mock.calls[0][0]
@@ -88,6 +100,8 @@ describe('checkout and Airwallex returns', () => {
     mocks.get.mockReturnValue({ value: '/kb-note/18' })
     mocks.buyerReceipt.mockResolvedValue({ ...paid, reference: order.reference })
     const html = renderToStaticMarkup(await SuccessPage({ searchParams: Promise.resolve({ order: order.reference }) }))
+    expectAction(html, '开始阅读', 'btn')
+    expectAction(html, '我的知识库', 'btn secondary')
     expect(html).toContain('href="/kb-note/18"')
     expect(html).not.toContain('未实际扣款')
     expect(mocks.get).toHaveBeenCalledWith(`okb-note-${order.reference}`)
@@ -143,14 +157,43 @@ describe('checkout and Airwallex returns', () => {
     expect(renderToStaticMarkup(await SuccessPage(page))).toContain('Stripe 历史支付')
   })
 
+  it('disables the order action and shows progress during submission', async () => {
+    const form = await checkoutPage()
+    vi.mocked(useFormStatus).mockReturnValueOnce({
+      pending: true, data: new FormData(), method: 'post', action: '',
+    })
+    const html = renderToStaticMarkup(form)
+    expectAction(html, '处理中…', 'btn')
+    expect(html).toMatch(/<button\b[^>]*\bdisabled[^>]*>处理中…<\/button>/)
+  })
+
+  it.each(['cancelled', 'refunded'])('returns to the knowledge base for a %s order', async (status) => {
+    mocks.buyerReceipt.mockResolvedValue({ ...pending, status })
+    const html = renderToStaticMarkup(await PaymentPage(page))
+    expectAction(html, '返回知识库', 'btn')
+    expectAction(html, '查询订单', 'btn secondary')
+    expect(html).not.toMatch(/<form|订阅进度/)
+  })
+
+  it('keeps payment as the main action while the order is pending', async () => {
+    const html = renderToStaticMarkup(await PaymentPage(page))
+    expectAction(html, '前往 Airwallex 支付 ¥9.90', 'btn')
+    expectAction(html, '重新查询', 'btn secondary')
+    expectAction(html, '取消订单', 'btn secondary')
+    expect(mocks.startCheckout).not.toHaveBeenCalled()
+  })
+
   it('never offers another payment when the channel is unreachable or the grant is missing', async () => {
     mocks.syncBuyerPayment.mockRejectedValue(new Error('private'))
     const html = renderToStaticMarkup(await PaymentPage(page))
-    expect(html).toContain('重新查询')
+    expectAction(html, '重新查询', 'btn secondary')
     expect(html).not.toMatch(/private|<form|支付成功/)
     expect((await status(new Request(`${origin}?reference=${reference}`))).status).toBe(503)
     mocks.buyerReceipt.mockResolvedValue({ ...paid, endsAt: null })
-    expect(renderToStaticMarkup(await PaymentPage(page))).not.toContain('支付成功')
+    const missingGrant = renderToStaticMarkup(await PaymentPage(page))
+    expect(missingGrant).not.toMatch(/支付成功|<form|订阅进度/)
+    expectAction(missingGrant, '重新查询', 'btn')
+    expectAction(missingGrant, '查询订单', 'btn secondary')
     expect((await status(new Request(`${origin}?order=${reference}`))).status).toBe(503)
     expect(mocks.startCheckout).not.toHaveBeenCalled()
   })
@@ -163,8 +206,12 @@ describe('checkout and Airwallex returns', () => {
     const html = renderToStaticMarkup(await PaymentPage(page))
     expect(html).not.toContain('读书')
     expect(html).not.toContain('href="/login?')
+    expectAction(html, '查询订单', 'btn')
     mocks.viewer.mockResolvedValue(null)
-    expect(renderToStaticMarkup(await PaymentPage(page))).toContain('href="/login?returnTo=%2Fpayment%2Fqr')
+    const guest = renderToStaticMarkup(await PaymentPage(page))
+    expect(guest).toContain('href="/login?returnTo=%2Fpayment%2Fqr')
+    expectAction(guest, '登录', 'btn')
+    expectAction(guest, '查询订单', 'btn secondary')
     expect(mocks.syncBuyerPayment).not.toHaveBeenCalled()
     expect(mocks.startCheckout).not.toHaveBeenCalled()
   })

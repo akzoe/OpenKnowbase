@@ -16,7 +16,7 @@
   --text-primary: #000;
   --ink: #1b1a18;
   --muted: #55534e;
-  --tertiary: #79756d;
+  --tertiary: #69665f;
   --line: #d1cdc7;
   --control: #79756d;
   --accent: #eef773;
@@ -33,5 +33,8 @@
   --content-width: 1280px;
   --gutter: clamp(1rem, 4vw, 4rem);
   --sans: 'Roobertvf', 'DM Sans', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif;
-  --ease-out: cubic-bezier(0.075, 0.82, 0.165, 1);
+  --ease-out: ease-out;
+  --layer-menu: 5;
+  --layer-header: 10;
+  --layer-modal: 20;
 }

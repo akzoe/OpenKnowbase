@@ -78,14 +78,14 @@ describe('admin actions', () => {
 
   it('refuses to approve a reader without a recorded invitation', async () => {
     db.exec('DELETE FROM creator_terms')
-    await expect(governanceAction(form('creator.approved'))).rejects.toThrow('result=failed')
+    await expect(governanceAction(form('creator.approved'))).resolves.toBe('failed')
     expect(db.prepare('SELECT * FROM audit_events').all()).toHaveLength(0)
   })
 
   it('only approves an open application once and records actor, reason and target', async () => {
     await expect(governanceAction(form('creator.approved'))).rejects.toThrow('/admin/users?result=saved')
-    await expect(governanceAction(form('creator.approved'))).rejects.toThrow('result=failed')
-    await expect(governanceAction(form('creator.approved', '3'))).rejects.toThrow('result=failed')
+    await expect(governanceAction(form('creator.approved'))).resolves.toBe('failed')
+    await expect(governanceAction(form('creator.approved', '3'))).resolves.toBe('failed')
     expect(db.prepare('SELECT role, creator_requested FROM users WHERE id = 2').get())
       .toEqual({ role: 'creator', creator_requested: 0 })
     expect(db.prepare('SELECT * FROM audit_events').all()).toEqual([
@@ -94,17 +94,17 @@ describe('admin actions', () => {
   })
 
   it('protects admins and clears only the disabled account’s sessions', async () => {
-    await expect(governanceAction(form('user.disabled', '1'))).rejects.toThrow('result=failed')
+    await expect(governanceAction(form('user.disabled', '1'))).resolves.toBe('failed')
     await expect(governanceAction(form('user.disabled'))).rejects.toThrow('result=saved')
-    await expect(governanceAction(form('creator.approved'))).rejects.toThrow('result=failed')
+    await expect(governanceAction(form('creator.approved'))).resolves.toBe('failed')
     expect(db.prepare('SELECT * FROM users_sessions').all()).toEqual([{ _parent_id: 1 }])
     await expect(governanceAction(form('user.enabled'))).rejects.toThrow('result=saved')
     db.exec("UPDATE users SET disabled = 1, phone = NULL, email = 'reader@example.com' WHERE id = 2")
-    await expect(governanceAction(form('user.enabled'))).rejects.toThrow('result=failed')
+    await expect(governanceAction(form('user.enabled'))).resolves.toBe('failed')
     db.exec("INSERT INTO audit_events VALUES(2, 'account.register.email', 'user:2', 'v1')")
     await expect(governanceAction(form('user.enabled'))).rejects.toThrow('result=saved')
     db.exec("UPDATE users SET disabled = 1, email = 'deleted-2@deleted.openknowbase.invalid' WHERE id = 2")
-    await expect(governanceAction(form('user.enabled'))).rejects.toThrow('result=failed')
+    await expect(governanceAction(form('user.enabled'))).resolves.toBe('failed')
   })
 
   it('separates forced stops from delivery and never restarts sales implicitly', async () => {
@@ -118,10 +118,10 @@ describe('admin actions', () => {
   })
 
   it('rejects unsupported decisions and missing reasons before writes', async () => {
-    await expect(governanceAction(form('user.admin'))).rejects.toThrow('result=invalid')
-    await expect(governanceAction(form('base.restored', '2', ' '))).rejects.toThrow('result=invalid')
-    await expect(reviewAction(form('rejected', '2', ''))).rejects.toThrow('result=invalid')
-    await expect(refundAction(form('refund', 'abc', ''))).rejects.toThrow('result=invalid')
+    await expect(governanceAction(form('user.admin'))).resolves.toBe('invalid')
+    await expect(governanceAction(form('base.restored', '2', ' '))).resolves.toBe('invalid')
+    await expect(reviewAction(form('rejected', '2', ''))).resolves.toBe('invalid')
+    await expect(refundAction(form('refund', 'abc', ''))).resolves.toBe('invalid')
     expect(database).not.toHaveBeenCalled()
     expect(reviewVersion).not.toHaveBeenCalled()
     expect(refundOrder).not.toHaveBeenCalled()
@@ -141,7 +141,7 @@ describe('admin actions', () => {
     await expect(reviewAction(form('approved'))).rejects.toThrow('/admin/content-review?result=saved')
     expect(reviewVersion).toHaveBeenCalledWith(2, 'approved', '已核实')
     refundOrder.mockRejectedValueOnce(new Error('private details'))
-    await expect(refundAction(form('refund', 'abc'))).rejects.toThrow('/admin/orders?result=failed')
+    await expect(refundAction(form('refund', 'abc'))).resolves.toBe('failed')
     expect(refundOrder).toHaveBeenCalledWith('abc', '已核实')
   })
 })

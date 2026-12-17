@@ -102,6 +102,8 @@
 }
 
 :root {
+  --admin-nav-bg: var(--sand);
+  --admin-secondary-text: var(--muted);
   --theme-border-color: var(--line);
   --theme-bg: var(--paper);
   --theme-input-bg: var(--surface);
@@ -116,6 +118,9 @@
 }
 
 html[data-theme='dark'] {
+  --admin-nav-bg: var(--theme-elevation-50);
+  --admin-secondary-text: var(--theme-elevation-650);
+  --accessibility-outline: 2px solid var(--accent);
   --theme-border-color: var(--theme-elevation-150);
   --theme-input-bg: var(--theme-elevation-50);
   --theme-bg: var(--theme-elevation-0);
@@ -123,7 +128,37 @@ html[data-theme='dark'] {
   --theme-overlay: rgb(12 11 10 / 75%);
 }
 
-/* Lime fill, ink text: the one primary action on a Payload screen. */
+:where(h1, h2, h3, h4, h5, h6) {
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+.table,
+time,
+input[type='number'] {
+  font-variant-numeric: tabular-nums;
+}
+
+.table thead {
+  color: var(--admin-secondary-text);
+}
+
+.table thead th {
+  font-weight: 600;
+}
+
+.table td {
+  overflow-wrap: anywhere;
+}
+
+.btn,
+.nav__link {
+  transition: none;
+}
 .btn--style-primary {
   --bg-color: var(--accent);
   --hover-bg: var(--accent-strong);
@@ -132,31 +167,28 @@ html[data-theme='dark'] {
 }
 
 .btn--style-primary.btn--disabled {
-  --bg-color: var(--subtle);
-  --color: var(--tertiary);
+  --bg-color: var(--theme-elevation-100);
+  --color: var(--admin-secondary-text);
   --hover-bg: var(--bg-color);
   --hover-color: var(--color);
 }
 
 .btn--style-secondary {
-  --color: var(--ink);
-  --btn-border: 1px solid var(--control);
-  --hover-color: var(--ink);
-  --hover-btn-border: 1px solid var(--ink);
+  --color: var(--theme-text);
+  --btn-border: 1px solid var(--theme-elevation-400);
+  --hover-color: var(--theme-text);
+  --hover-btn-border: 1px solid var(--theme-text);
 }
 
 /* Sand navigation rail with a lime selected pill and ink label. */
 .nav {
-  background-color: var(--sand);
-  border-right-color: var(--line);
-}
-
-[dir='rtl'] .nav {
-  border-left-color: var(--line);
+  background-color: var(--admin-nav-bg);
+  border-inline-end-color: var(--theme-border-color);
 }
 
 .nav__link {
-  padding-block: 0.375rem;
+  padding-block: 0.5rem;
+  overflow-wrap: anywhere;
   padding-inline-start: 0.625rem;
   padding-inline-end: 0.75rem;
   margin-inline-end: 0.625rem;
@@ -165,8 +197,8 @@ html[data-theme='dark'] {
 }
 
 .nav__link:hover {
-  background-color: var(--surface);
-  color: var(--ink);
+  background-color: var(--theme-bg);
+  color: var(--theme-text);
   text-decoration: none;
 }
 
@@ -182,12 +214,12 @@ html[data-theme='dark'] {
 
 .nav-group__toggle:hover,
 .nav-group__toggle:focus-visible {
-  color: var(--ink);
+  color: var(--theme-text);
 }
 
 .nav-group__toggle:hover .stroke,
 .nav-group__toggle:focus-visible .stroke {
-  stroke: var(--ink);
+  stroke: var(--theme-text);
 }
 
 /*
@@ -218,12 +250,11 @@ svg.graphic-logo path {
   content: 'OpenKnowbase';
   display: block;
   width: 100%;
-  color: var(--ink);
+  color: var(--theme-text);
   font-family: var(--font-body);
-  font-size: 26px;
+  font-size: clamp(1.5rem, 6vw, 1.875rem);
   font-weight: 700;
   line-height: 1.15;
-  letter-spacing: -0.03em;
   text-align: center;
 }
 
@@ -231,12 +262,11 @@ svg.graphic-logo path {
   content: '后台';
   display: block;
   width: 100%;
-  margin-top: 2px;
-  color: var(--muted);
+  margin-top: 0.375rem;
+  color: var(--admin-secondary-text);
   font-family: var(--font-body);
-  font-size: 12px;
+  font-size: 0.9375rem;
   font-weight: 500;
   line-height: 1.4;
-  letter-spacing: 0.35em;
   text-align: center;
 }

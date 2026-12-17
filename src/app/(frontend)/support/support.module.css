@@ -1,5 +1,6 @@
 .shell {
   max-inline-size: 48rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .shell header {
@@ -15,7 +16,34 @@
   flex: 1 1 15rem;
 }
 
-.shell :is(button, select, .choice) {
+.shell header > span,
+.shell :global(.field) > p:global(.muted) {
+  font-size: 0.875rem;
+  line-height: 1.65;
+}
+
+.shell legend {
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.empty {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.875rem;
+  background: var(--sand);
+}
+
+.status {
+  padding: 0.25rem 0.625rem;
+  border-radius: var(--pill);
+  background: var(--subtle);
+  font-size: 0.8125rem;
+}
+
+.shell :is(select, .choice) {
   min-block-size: 3rem;
 }
 
@@ -23,12 +51,23 @@
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  padding-inline-end: 1rem;
+  padding-inline: 0.875rem;
+  margin-block-start: 0.5rem;
+  margin-inline-end: 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
   cursor: pointer;
+}
+
+.choice:has(:checked) {
+  background: var(--blue);
+  border-color: var(--ink);
 }
 
 .details {
   display: grid;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
   grid-template-columns: minmax(0, 1fr);
   gap: 0.75rem;
   white-space: pre-wrap;

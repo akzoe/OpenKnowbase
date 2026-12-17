@@ -2,13 +2,19 @@
 
 从用户动作找入口。改字段、状态或失败结果时，同时检查写入方、读取方和本节列出的测试。运行方法见[验收手册](verification.md)。
 
+## 共用界面
+
+主站使用 [Clay 主题](../src/app/clay.css)和[共用样式](../src/app/(frontend)/styles.css)。页面局部样式放在 CSS Modules，用 [cn](../src/lib/cn.ts)组合类名。桌面首页的标题与插图分栏，手机上先显示标题。账户菜单使用浏览器原生弹出层，旧浏览器使用折叠面板。
+
+注销、移除头像、订单取消、退款、发布和运营审核等操作共用[确认弹窗](../src/app/(frontend)/ConfirmSubmit.tsx)。先检查表单，打开后默认聚焦取消。确认时保留原提交按钮的名称和值。运营列表的[操作表单](../src/app/(frontend)/admin/workspace-submit.tsx)在原处提示失败并保留输入。服务端仍独立核对身份、权限和记录状态。
+
 ## 发现与阅读
 
 [首页](../src/app/(frontend)/page.tsx)和 [GET /api/discovery](../src/app/(frontend)/api/discovery/route.ts) 调用 [discover](../src/app/(frontend)/_discovery/catalog.ts)。[listBases](../src/lib/catalog.ts) 取出有生效版本、在售、未受限且作者有效的知识库。没有匹配项时返回空列表。查询失败时，首页提供重新加载按钮，接口返回 500。
 
 - `q` 只搜索名称和简介。`category` 可用分类名或分类链接中的 `slug`。停用分类后，该分类筛选返回空列表，符合上架条件的知识库仍可在「全部」中出现。
 - 主导航的搜索入口跳到首页搜索框并聚焦。首页内跳转会保留当前筛选。提交搜索后，页面滚动到目录结果。用[浏览器目录流程](../tests/e2e/frontend.e2e.spec.ts)复查锚点、焦点、筛选和窄屏布局。
-- 默认按阅读人数排序，数据来自 `reading_history`。[首页展示和点击事件](../src/app/(frontend)/api/discovery/events/route.ts)写入 `discovery_events`，不参与排序。`sort=latest` 按更新时间排序。`page=2` 最多显示前 12 个，包含第 1 页的结果。每页增加 6 个名额，最多 50 页。
+- 默认按阅读人数排序，数据来自 `reading_history`。[首页展示和点击事件](../src/app/(frontend)/api/discovery/events/route.ts)写入 `discovery_events`，不参与排序。`sort=latest` 按更新时间排序。`page=2` 最多显示前 12 个，包含第 1 页的结果。每页增加 6 个名额，最多 50 页。还有匹配项未展示时用“已显示”，全部展示才用“共”。到上限时隐藏加载入口，计数仍按实际展示情况决定。
 - 在售知识库的目录卡片会显示首篇已发布且未受限的公开笔记。未订阅读者打开试读页后，[订阅入口](../src/lib/reading.ts)指向同库首篇可购买的会员笔记。打开公开笔记不会覆盖可用的会员笔记续读记录。在新设备登录同一账户后，从[我的知识库](../src/app/(frontend)/account/library/page.tsx)继续阅读。
 - `cardsFor` 会按当前读者补充订阅和归属提示。目录接口返回 `private, no-store`。当前工作区的 `src/lib/catalog-cache.ts` 定义了 `invalidateCatalog`，还没有调用方。改缓存时要分开验证匿名读者、订阅读者和作者看到的卡片。
 
@@ -47,6 +53,8 @@
 验收用[创作测试](../tests/int/creator.int.spec.ts)、[运营测试](../tests/int/admin.int.spec.ts)、[管理接口测试](../tests/int/admin-api.int.spec.ts)、[浏览器审核与上架流程](../tests/e2e/admin.e2e.spec.ts)和[平台限制与退款流程](../tests/e2e/governance.e2e.spec.ts)。重点复查审核通过到主动上架之间的状态。
 
 ## 订单与授权
+
+订单流程的主操作沿用 `.btn` 墨黑底色，青柠色标出当前步骤。次要操作沿用 `.btn.secondary`。售后单独设置提交按钮。
 
 `/checkout/[knowledgeBaseId]`、`/payment/qr` 和 `/admin/orders` 共用[交易逻辑](../src/lib/commerce.ts)。`sandboxEnabled` 要求本地和模拟开关同时开启，Worker 中关闭模拟支付。真实支付使用 [Airwallex 托管收银台](../src/lib/airwallex.ts)。原 Stripe 订单和对账批次保留历史标签。[收款与退款操作手册](payments.md)列出部署配置、渠道通知、对账与异常处理。
 
@@ -91,7 +99,7 @@
 [就绪检查](../src/lib/account-api.ts)检查核心表及补偿字段。它不验证商户、邮件、第三方授权或 R2。发布脚本先核对候选提交、预生产版本、回退版本、审批和备份证据。部署、告警和恢复见[运维操作](operations.md)。
 
 - [Next.js 配置](../next.config.ts)保留部分 `.html` 旧链接、登录跳转和停用页面。`/search` 跳转到首页，旧 `GET /api/search` 和 `GET /api/comments` 经[停用处理器](../src/lib/retired-api.ts)返回 410。改路由时对照 [HTTP 检查](../scripts/verify-preview.mjs)。配置还把 `experimental.cpus` 设为 1。生产构建收集页面数据时，多个 worker 会同时打开本地 D1 文件并触发 `SQLITE_BUSY`，见[经验台账 L6](verification.md#经验台账)。
-- `/learn` 和其子路径由[独立停用页](../src/app/(frontend)/learn/[[...path]]/route.ts)返回 HTTP 410 的 HTML，继续提供首页、目录和账户入口。
+- `/learn` 和其子路径由[独立停用页](../src/app/(frontend)/learn/[[...path]]/route.ts)返回 HTTP 410 的 HTML，提供目录和账户入口，页头品牌链接返回首页。
 - [Payload 配置](../src/payload.config.ts)注册集合并关闭 GraphQL。Node 预览进程内复用一个 Wrangler 本地 D1 和 R2 代理，避免不同路由包争用同一数据库。远端迁移和线上 Worker 不复用本地代理。通用集合[权限](../src/collections/access.ts)仅允许有效管理员读取，禁止直接增删改。业务服务另行核对调用人。用[集合权限测试](../tests/int/api.int.spec.ts)复查。
 - [数据模型](../src/collections/Domain.ts)与[迁移清单](../src/migrations/index.ts)共同决定 D1 结构。`push` 已关闭。子站、分类和评论等表也要检查迁移。改结构先查所有直接查询和写入，新增迁移并登记顺序。已执行过的迁移内容有变化时，先对照现有库和迁移记录，不能假定重跑会更新表。
 - 改绑定或集合后在隔离副本运行 `pnpm generate:types`，变更后台组件时运行 `pnpm generate:importmap`。核对生成差异和实际调用方，再按[扩大检查范围](verification.md#扩大检查范围)验证。

@@ -1,4 +1,6 @@
 import { reportTransactionFailure } from '@/lib/transaction-log'
+import { ConfirmSubmit } from '@/app/(frontend)/ConfirmSubmit'
+import { cn } from '@/lib/cn'
 import { revalidatePath } from 'next/cache'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
@@ -6,7 +8,7 @@ import { orderStatuses, parseOrderPage, readerOrders } from '@/lib/account-order
 import { requireUser } from '@/lib/auth'
 import { cancelOrder, sandboxEnabled } from '@/lib/commerce'
 import { buyerRefunds, requestRefund } from '@/lib/transactions'
-import { SubmitOrder } from '../../payment/SubmitOrder'
+import { CancelOrderButton } from '../../payment/flow'
 import { refundStatuses } from './refund-status'
 import { AccountNav } from '../AccountNav'
 import { beijingTime, price } from '../format'
@@ -81,16 +83,18 @@ export default async function OrdersPage({ searchParams }: {
   }
 
   return (
-    <main className={`wrap page ${styles.shell} stack`}>
+    <main className={cn('wrap page', styles.shell, 'stack')}>
       <header className={styles.pageHead}>
         <div>
           <p className={styles.kicker}>读者账户</p>
           <h1>我的订单</h1>
         </div>
-        <p className={`muted ${styles.headNote}`}>共 {pagination.total} 笔 · 北京时间</p>
+        <p className={cn('muted', styles.headNote)}>共 {pagination.total} 笔 · 北京时间</p>
       </header>
-      <AccountNav current="orders" />
-      <Link href="/support">查看售后与举报记录</Link>
+      <div className={styles.orderNav}>
+        <AccountNav current="orders" />
+        <Link href="/support">查看售后与举报记录</Link>
+      </div>
       {query.result === 'error' && (
         <p className="error" role="alert">未能取消订单，请核对最新的支付状态后重试。</p>
       )}
@@ -110,7 +114,7 @@ export default async function OrdersPage({ searchParams }: {
         ))}
       </nav>
       {!orders.length && (
-        <section className={`${styles.empty} stack`}>
+        <section className={cn(styles.empty, 'stack')}>
           <p className={styles.kicker}>订单记录</p>
           <h2>{filter === 'all' ? '还没有订单' : '此状态下还没有订单'}</h2>
           <div className="row">
@@ -189,14 +193,10 @@ export default async function OrdersPage({ searchParams }: {
                       继续支付
                     </Link>
                   ) : <p className="muted">此订阅选项暂不可支付。</p>}
-                  <details className={styles.cancel}>
-                    <summary>取消订单<span className="disclosure-icon" aria-hidden="true" /></summary>
-                    <form action={cancel} className="row">
-                      <input type="hidden" name="reference" value={order.reference} />
-                      <p>取消后若要订阅，需要重新下单。</p>
-                      <button className={`btn ${styles.dangerBtn}`} type="submit">确认取消</button>
-                    </form>
-                  </details>
+                  <form action={cancel}>
+                    <input type="hidden" name="reference" value={order.reference} />
+                    <CancelOrderButton title={order.title} />
+                  </form>
                 </div>
               )}
               {order.status === 'paid' && (
@@ -204,7 +204,7 @@ export default async function OrdersPage({ searchParams }: {
                   <Link className="btn secondary" href={`/account/library#base-${order.baseId}`}>在我的知识库查看</Link>
                   {order.paidAt && (!order.refund || order.refund.status === 'rejected') &&
                     (order.provider === 'airwallex' || (order.provider === 'sandbox' && sandboxEnabled())) && (
-                      <details className={styles.cancel}>
+                      <details className={styles.refund}>
                         <summary id={`refund-${order.id}`}>
                           {order.refund ? '重新申请退款' : '申请退款'}<span className="disclosure-icon" aria-hidden="true" />
                         </summary>
@@ -217,7 +217,14 @@ export default async function OrdersPage({ searchParams }: {
                             <textarea id={`refund-reason-${order.id}`} name="reason" rows={3} required
                               maxLength={500} aria-describedby={`refund-help-${order.id}`} />
                           </label>
-                          <SubmitOrder label="提交退款申请" />
+                          <ConfirmSubmit
+                            className="btn danger" danger
+                            title="确认提交退款申请？"
+                            description={`将申请退回 ${price(order.amount)}。退款成功后，平台将收回这笔订单的阅读权限。`}
+                            confirmLabel="确定申请"
+                          >
+                            提交退款申请
+                          </ConfirmSubmit>
                         </form>
                       </details>
                     )}
@@ -228,7 +235,7 @@ export default async function OrdersPage({ searchParams }: {
         </div>
       )}
       {pagination.totalPages > 1 && (
-        <nav aria-label="订单翻页" className={`row ${styles.pager}`}>
+        <nav aria-label="订单翻页" className={cn('row', styles.pager)}>
           {pagination.hasPrevious && <Link className="btn secondary" href={ordersHref(filter, page - 1)}>上一页</Link>}
           <span>第 {page} 页，共 {pagination.totalPages} 页</span>
           {pagination.hasNext && <Link className="btn secondary" href={ordersHref(filter, page + 1)}>下一页</Link>}

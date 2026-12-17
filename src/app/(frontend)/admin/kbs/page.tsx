@@ -23,7 +23,7 @@ export default async function KnowledgeBasesPage({ searchParams }: PageProps) {
           <RecordRow key={note.id} title={note.title} status={note.restricted ? '已限制阅读' : noteStatus[note.status]}
             meta={<>笔记 #{note.id} · 知识库 #{relationId(note.base)} · {note.audience === 'public' ? '公开' : '订阅读者可读'}</>}>
             <p>{note.summary}</p>
-            <details><summary>查看笔记正文</summary><p>{note.body}</p></details>
+            <details><summary>查看笔记正文<span className="disclosure-icon" aria-hidden="true" /></summary><p>{note.body}</p></details>
             <Operation list={list} id={note.id} summary={note.restricted ? '解除阅读限制' : '限制阅读'}
               explanation="所有读者均受此限制。处理原因仅用于内部审计。"
               commands={note.restricted ? { 'note.restored': '确认解除' } : { 'note.restricted': '确认限制' }} />

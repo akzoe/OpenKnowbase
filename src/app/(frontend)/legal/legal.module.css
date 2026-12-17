@@ -5,6 +5,7 @@
   grid-template-columns: minmax(15rem, 18rem) minmax(0, 1fr);
   grid-template-areas: 'toc doc';
   align-items: start;
+  font-variant-numeric: tabular-nums;
   gap: clamp(1.25rem, 3vw, 2.75rem);
 }
 
@@ -39,7 +40,6 @@
   font-size: 0.75rem;
   font-weight: 600;
   line-height: 1.4;
-  letter-spacing: 0.02em;
 }
 
 .document h1 {
@@ -48,7 +48,6 @@
   font-size: clamp(2.5rem, 1.8rem + 2.8vw, 3.75rem);
   font-weight: 575;
   line-height: 1.2;
-  letter-spacing: -0.045em;
 }
 
 .document section {
@@ -123,7 +122,6 @@
   font-size: 1rem;
   font-weight: 600;
   line-height: 1.3;
-  letter-spacing: -0.01em;
 }
 
 .directory ol {
@@ -146,7 +144,6 @@
   border-radius: var(--radius-control);
   color: var(--ink);
   text-decoration: none;
-  transition: background-color 140ms ease;
 }
 
 .directory a > span {
@@ -155,7 +152,6 @@
   font-size: 0.75rem;
   font-weight: 600;
   line-height: 1.3;
-  letter-spacing: 0.04em;
   font-variant-numeric: tabular-nums;
 }
 
@@ -164,7 +160,6 @@
   font-size: 0.9375rem;
   font-weight: 600;
   line-height: 1.4;
-  letter-spacing: -0.01em;
 }
 
 .directory p {
@@ -173,7 +168,7 @@
   line-height: 1.55;
 }
 
-.directory a:hover { background: rgb(255 255 255 / 68%); }
+.directory a:hover { background: var(--surface); }
 .directory a:hover strong { text-decoration: underline; text-underline-offset: 0.2em; }
 
 .directory a[aria-current] {
@@ -190,7 +185,9 @@
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: 'doc' 'toc';
   }
+}
 
+@media (max-width: 54rem), (max-height: 40rem) {
   .directory {
     position: static;
   }
@@ -213,8 +210,4 @@
     font-size: 1rem;
     line-height: 1.85;
   }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .directory a { transition: none; }
 }

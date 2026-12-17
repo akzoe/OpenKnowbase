@@ -1,4 +1,5 @@
 import { revalidatePath } from 'next/cache'
+import { cn } from '@/lib/cn'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { requireUser } from '@/lib/auth'
@@ -31,11 +32,12 @@ export default async function SupportPage({ searchParams }: {
   const { item, history } = await readerSupport(parseSupportTarget(query), page)
   const unavailable = query.result === 'unavailable' || (!item && (query.order != null || query.note != null))
   const invalid = query.result === 'invalid'
+  const showOrderLink = !item && !history.docs.length && page === 1
   return (
-    <main className={`wrap page stack ${styles.shell}`}>
+    <main className={cn('wrap page stack', styles.shell)}>
       <header>
         <h1>售后与举报</h1>
-        <Link className="btn secondary" href="/account/orders">我的订单</Link>
+        {!showOrderLink && <Link className="btn secondary" href="/account/orders">我的订单</Link>}
       </header>
       <p>从「我的订单」发起售后或申诉，或在笔记页举报内容。运营人员会人工核对，处理进度和回复显示在这里。提交申请不会自动退款。</p>
       {unavailable && <p role="alert" className="error">无法提交，请从自己的订单或可查看的笔记重新进入。</p>}
@@ -87,12 +89,21 @@ export default async function SupportPage({ searchParams }: {
         <h2>我的记录</h2>
         <span className="muted">共 {history.totalDocs} 条 · 北京时间</span>
       </header>
-      {!history.docs.length && <p className="panel muted">此页暂无记录。</p>}
+      {!history.docs.length && (
+        <div className={cn('panel', styles.empty)}>
+          <p className="muted">此页暂无记录。</p>
+          {page > 1 ? (
+            <Link className="btn secondary" href="/support">返回第一页</Link>
+          ) : showOrderLink && (
+            <Link className="btn secondary" href="/account/orders">我的订单</Link>
+          )}
+        </div>
+      )}
       {history.docs.map((ticket) => (
         <article className="panel stack" key={ticket.id}>
           <header>
             <h3>{ticketTitle(ticket)}</h3>
-            <strong>{supportStatuses[ticket.status]}</strong>
+            <strong className={styles.status}>{supportStatuses[ticket.status]}</strong>
           </header>
           <TicketDetails ticket={ticket} />
         </article>

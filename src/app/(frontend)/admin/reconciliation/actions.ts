@@ -20,7 +20,8 @@ export async function reviewAction(data: FormData) {
   const run = field(data, 'run').slice(0, 36)
   const item = Number(field(data, 'item'))
   const saved = await reviewDifference(run, item, field(data, 'note'))
-  const query = new URLSearchParams({ run, result: saved ? 'saved' : 'reviewFailed' })
+  if (!saved) return 'failed' as const
+  const query = new URLSearchParams({ run, result: 'saved' })
   if (field(data, 'pending') === '1') query.set('pending', '1')
   const page = field(data, 'page')
   if (/^[1-9]\d{0,5}$/.test(page)) query.set('page', page)

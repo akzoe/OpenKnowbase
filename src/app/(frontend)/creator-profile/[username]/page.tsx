@@ -1,7 +1,9 @@
 import type { Metadata } from 'next'
+import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { cache } from 'react'
 import { getCreatorByUsername, listBases } from '@/lib/catalog'
+import { cn } from '@/lib/cn'
 import { siteOrigin } from '@/lib/site-origin'
 import { BackLink, CardGrid } from '../../_discovery/cards'
 import { cardsFor, creatorId } from '../../_discovery/catalog'
@@ -31,7 +33,7 @@ export default async function AuthorPage({ params }: Props) {
   const bases = (await listBases()).filter((base) => creatorId(base) === author.id)
   const cards = await cardsFor(bases)
   return (
-    <main className={`wrap ${styles.profile}`}>
+    <main className={cn('wrap', styles.profile)}>
       <div className={styles.backRow}><BackLink /></div>
       <header className={styles.bio}>
         <span className={styles.seal} aria-hidden="true">{Array.from(author.displayName)[0]}</span>
@@ -47,7 +49,8 @@ export default async function AuthorPage({ params }: Props) {
         <div className={styles.sectionHead}><h2>知识库</h2><span className={styles.count}>共 {cards.length} 个</span></div>
         {cards.length ? <CardGrid cards={cards} authorPage /> : (
           <div className={styles.empty}>
-            <h3>还没有公开知识库</h3><p>这位创作者公开在售的知识库会显示在这里。</p>
+            <h3>还没有公开知识库</h3>
+            <Link className="btn secondary" href="/#explore">浏览其他知识库</Link>
           </div>
         )}
       </section>

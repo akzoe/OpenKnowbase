@@ -16,17 +16,18 @@ pnpm exec tsc --noEmit --incremental false
 
 [Vitest 配置](../vitest.config.mts)按 `tests/int/**/*.int.spec.ts` 发现测试，使用 Node 环境，按文件串行执行。[启动文件](../vitest.setup.ts)会读取环境配置。新增用例放进对应测试文件，先验证正常输入，再验证确实能拦住错误。示例见[会员笔记反例](#会员笔记反例)。维护测试检查本地文档链接、锚点、经验台账的守护引用和入口检查项，见[经验台账](#经验台账)和[复盘与更新](#复盘与更新)。
 
-改动发现页或运营后台样式后，在[已初始化的隔离预览](#扩大检查范围)中运行浏览器检查。目录流程覆盖搜索焦点、图片解码和窄屏布局。运营流程按可访问名称打开表单并提交处理原因。
+改动发现页或运营后台样式后，在[已初始化的隔离预览](#扩大检查范围)中运行浏览器检查。目录流程覆盖搜索焦点、图片解码和窄屏布局。运营流程按可访问名称打开表单并提交处理原因。[布局检查](../tests/e2e/layout.e2e.spec.ts)覆盖 320、375 和 1280 像素宽度。[头像流程](../tests/e2e/avatar.e2e.spec.ts)检查弹窗焦点、取消和单次提交。[运营流程](../tests/e2e/admin.e2e.spec.ts)用两个窗口验证旧约定提交失败时的提示和输入保留。
 
 ```sh
-pnpm run test:e2e tests/e2e/frontend.e2e.spec.ts tests/e2e/governance.e2e.spec.ts
+pnpm run test:e2e tests/e2e/frontend.e2e.spec.ts tests/e2e/governance.e2e.spec.ts tests/e2e/layout.e2e.spec.ts tests/e2e/avatar.e2e.spec.ts
 ```
 
 交易变更还需核对[收款与退款操作手册](payments.md)。在已迁移并初始化的隔离副本中运行下列检查。媒体测试会写入 D1 和 R2。交易流程使用替代渠道响应和可丢弃的读者及订单。
 
 ```sh
 pnpm run test:int tests/int/commerce.int.spec.ts tests/int/airwallex.int.spec.ts tests/int/payment-pages.int.spec.ts tests/int/admin.int.spec.ts tests/int/account.int.spec.ts
-pnpm run test:int tests/int/social.int.spec.ts tests/int/legal.int.spec.ts
+pnpm run test:int tests/int/social.int.spec.ts tests/int/legal.int.spec.ts tests/int/discovery.int.spec.ts
+pnpm run test:int tests/int/staging-init.int.spec.ts tests/int/staging-services.int.spec.ts
 OKB_LOCAL=1 pnpm run test:int tests/int/media.int.spec.ts -t 'shares local D1 and R2'
 pnpm run test:int tests/int/pilot-acceptance.int.spec.ts tests/int/earnings.int.spec.ts tests/int/operations.int.spec.ts tests/int/phone.int.spec.ts tests/int/reconciliation.int.spec.ts tests/int/support.int.spec.ts
 pnpm run test:e2e tests/e2e/buyer-journey.e2e.spec.ts tests/e2e/commerce.e2e.spec.ts tests/e2e/phone.e2e.spec.ts tests/e2e/admin.e2e.spec.ts
@@ -106,6 +107,10 @@ pnpm run test:int --exclude tests/int/creator.int.spec.ts --exclude tests/int/me
 | L12 | 2026-12-17 | 测试不稳定 | 切换注册和找回页面时，旧表单也有手机号输入框。填错表单会等不到验证码。进入验证码步骤后，同意框已隐藏。 | 统一使用[验证步骤](../tests/helpers/login.ts)，先等发送按钮，再在对应表单填邮箱。只在请求时勾选。 | `tests/e2e/phone.e2e.spec.ts`「新读者模拟邮箱验证后换机找回原账户，旧设备须用新密码登录」 | 验证流程变化时更新两个浏览器用例共用的步骤。 | [邀请制试运营](#2026-12-17-邀请制试运营) |
 | L13 | 2026-12-17 | 验收中断 | 验收脚本固定局域网地址。主机切换稳定别名后，脚本在传输前退出。 | 按当前环境核对主机别名、密钥算法和远端身份。 | `tests/int/maintenance.int.spec.ts`「checks the stable Ubuntu host alias and key before transferring a snapshot」 | 执行主机或传输方式变化时复查。 | [渠道切换](#2026-12-17-登录和支付渠道切换) |
 | L14 | 2026-12-17 | 预览中断 | 浏览器测试读者订单时本地 SQLite 报锁冲突。多个路由包可重复初始化同一个库的代理。 | 在 Node 进程内共享本地 Wrangler 代理。远程迁移与原生 Worker 单独取绑定。 | `tests/int/media.int.spec.ts`「shares local D1 and R2 when separate bundles load the Payload configuration」 | 替换本地存储时用隔离订单验证跨路由读写。 | [渠道切换](#2026-12-17-登录和支付渠道切换) |
+| L15 | 2026-12-17 | 浏览器测试中断 | 用 Playwright 的 `browser.newPage()` 创建管理页后，再打开同一登录状态的第二个页面会失败。 | 用 `browser.newContext()` 创建独立的管理员环境，在其中打开两个页面，结束后关闭整个环境。 | `tests/e2e/admin.e2e.spec.ts`「新读者收到指定分成邀请后申请，管理员审核后才能看自己的收益」 | 更换浏览器测试框架或账户初始化方式时复查。 | [界面整备](#2026-12-17-全站界面整备) |
+| L16 | 2026-12-17 | 窄屏排版 | 320 像素时，后台等宽导航使“售后与举报”末字独占一行。只检查整页宽度和导航高度会漏报。 | 按标签长度分配空间，逐项检查文字行数和导航总行数。 | `tests/e2e/layout.e2e.spec.ts`「管理后台七个入口在手机和桌面都能完整显示」 | 更改导航名称、数量或断点时复查。 | [窄屏截图复查](#2026-12-17-全站界面整备) |
+| L17 | 2026-12-17 | 发现计数 | 301 个匹配项在第 50 页误称“共 300 个”。分页上限隐藏了加载入口。 | 单独判断是否还有未展示的结果。 | `tests/int/discovery.int.spec.ts`「counts displayed cards for $size bases with $query」 | 更改分页或结果统计时复查。 | [目录和订单修正](#2026-12-17-目录和订单修正) |
+| L18 | 2026-12-17 | 订单配色 | 订单主按钮使用全站强调色，和进度条当前步骤同色。 | 订单操作复用默认按钮，检查颜色和类名。 | `tests/int/payment-pages.int.spec.ts`「keeps payment as the main action while the order is pending」 | 更改按钮或订单进度条时复查。 | [目录和订单修正](#2026-12-17-目录和订单修正) |
 
 ## 复盘与更新
 
@@ -118,6 +123,16 @@ pnpm run test:int --exclude tests/int/creator.int.spec.ts --exclude tests/int/me
 5. 按[验收与恢复](#验收与恢复)在[维护记录](#维护记录)写下改动、命令、实际受测内容和未覆盖项。重复处理同一事件时，台账和记录保持原内容。
 
 ## 维护记录
+
+### 2026-12-17 目录和订单修正
+
+在原页面复现了 301 条结果的错误总数和订单主按钮颜色冲突。修正后，发现页 20 项、订单页 14 项集成检查通过。目录用例按 300 和 301 条分别渲染第 50 页，核对数量、加载入口及公开接口字段。订单用例覆盖注册、下单、支付、阅读和异常返回。浏览器流程另查计算颜色。
+
+### 2026-12-17 全站界面整备
+
+在 `d13596b` 上统一页面排版和表单确认方式。用隔离样例数据，在 320、375 和 1280 像素宽度检查页面。在两个管理员窗口先后提交同一账户的分成约定。旧窗口应提示核对最新约定并保留输入，读者看到的分成应以先登记的约定为准。初次多窗口测试因管理员页面创建方式报 `Please use browser.newContext()`，见 L15。调整后多窗口测试通过。截图复查发现 320 像素宽的后台导航有孤字，见 L16。浏览器脚本直接读取页面宽度，避免引用测试进程里的变量。临时恢复旧样式后，第四项文字占两行。新样式下七项均为单行，导航共两行。
+
+最终应用文件哈希为 `eadf4fc97ec4a743eb27274481ea8c8ba358e23df407dc69a88f28e2ea190afd`。Ubuntu CI 和 Worker 两份归档中 335 个文件逐一比对一致。TypeScript、生产构建、359 项集成测试、57 项 HTTP 检查和 22 条 Chromium 流程通过。离线 Worker 的登录、媒体、阅读权限和重启检查通过。初始迁移仍有四个未使用参数警告，构建有警告。断网时 Wrangler 使用默认请求信息。此次只验证隔离环境，未发布。
 
 ### 2026-12-17 登录和支付渠道切换
 

@@ -6,7 +6,7 @@ import { viewer } from '@/lib/auth'
 import { cancelOrder, confirmSandboxOrder } from '@/lib/commerce'
 import { redirectToAirwallex } from '../start'
 import { checkPayment, orderReference, paymentProvider, notePath, paymentUrl } from '../receipt'
-import { money, OrderFrame, type Query, Unavailable } from '../flow'
+import { CancelOrderButton, money, OrderFrame, type Query, Unavailable } from '../flow'
 import { SubmitOrder } from '../SubmitOrder'
 import styles from '../payment.module.css'
 
@@ -97,15 +97,15 @@ export default async function PaymentPage({ searchParams }: { searchParams: Prom
       )}
       <div className="row">
         {order.provider === 'stripe' && <Link href={`/support?order=${reference}`}>联系售后核对历史订单</Link>}
-        {airwallex && <a className="btn" href={payment}>重新查询</a>}
+        {airwallex && <a className="btn secondary" href={payment}>重新查询</a>}
         {available && (
           <form action={pay} aria-label={airwallex ? 'Airwallex 支付' : '模拟支付'}>
-            <SubmitOrder label={`${airwallex ? '前往 Airwallex 支付' : '确认模拟支付'} ${money(order.amount)}`} primary />
+            <SubmitOrder label={`${airwallex ? '前往 Airwallex 支付' : '确认模拟支付'} ${money(order.amount)}`} />
           </form>
         )}
         {available && (
           <form action={cancel} aria-label="取消订单">
-            <SubmitOrder label="取消订单" secondary />
+            <CancelOrderButton title={order.title} />
           </form>
         )}
         <Link href={`/kb-profile/${order.baseId}`}>返回知识库</Link>

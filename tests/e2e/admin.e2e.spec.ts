@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { expect } from '@playwright/test'
+import { confirmAction } from '../helpers/confirm'
 import { login, test, verifyEmail } from '../helpers/login'
 
 test.use({ screenshot: 'off', trace: 'off', video: 'off' })
@@ -32,11 +33,23 @@ test('新读者收到指定分成邀请后申请，管理员审核后才能看�
   await expect(page.getByRole('heading', { name: '暂未收到邀请' })).toBeVisible()
   const id = (await page.getByText(/请向平台提供账户编号/).innerText()).match(/#(\d+)/)?.[1]
   expect(id).toBeTruthy()
-  await adminPage.goto(`/admin/finance?creator=${id}`)
+  const termsPage = `/admin/finance?creator=${id}`
+  const stale = await adminPage.context().newPage()
+  await stale.goto(termsPage)
+  const earlier = stale.getByRole('form', { name: '登记创作者约定' })
+  await earlier.getByLabel(/创作者分成百分比/).fill('68')
+  await earlier.getByLabel(/双方确认的协议编号/).fill('旧窗口的登记依据')
+  await adminPage.goto(termsPage)
   await adminPage.getByLabel(/创作者分成百分比/).fill('72.35')
   await adminPage.getByLabel(/双方确认的协议编号/).fill('试运营协议')
   await adminPage.getByRole('button', { name: '登记并邀请' }).click()
+  await confirmAction(adminPage, '确定登记并邀请')
   await expect(adminPage.getByRole('main')).toContainText('72.35%')
+  await earlier.getByRole('button', { name: '登记并邀请' }).click()
+  await confirmAction(stale, '确定登记并邀请')
+  await expect(earlier.getByRole('alert')).toContainText('请先核对最新分成约定')
+  await expect(earlier.getByLabel(/双方确认的协议编号/)).toHaveValue('旧窗口的登记依据')
+  await stale.close()
   await page.reload()
   await expect(page.getByRole('main')).toContainText('72.35%')
   await page.getByLabel('展示名称').fill(name)
@@ -52,6 +65,7 @@ test('新读者收到指定分成邀请后申请，管理员审核后才能看�
   await row.getByText('处理申请', { exact: true }).click()
   await row.getByRole('form', { name: '处理申请' }).getByLabel(/处理原因/).fill('资料与邀请一致')
   await row.getByRole('button', { name: '通过申请' }).click()
+  await confirmAction(adminPage, '确定通过申请')
   await expect(row.getByText('分成与结算')).toBeVisible()
   await page.goto('/creator-dashboard')
   await page.getByRole('link', { name: '我的收益' }).click()
@@ -91,16 +105,19 @@ test('创作者创建草稿并送审，审核通过后仍需主动开售', async
   const notePath = `/api/knowledge-notes/${noteId}`
   expect((await request.get(notePath)).status()).toBe(404)
   await page.getByRole('button', { name: '发布笔记' }).click()
+  await confirmAction(page, '确定发布笔记')
   await expect(page).toHaveURL((url) => url.pathname === productPath)
   await expect(page.getByRole('status')).toHaveText('笔记已发布。')
   expect((await request.get(notePath)).status()).toBe(404)
 
   await page.getByRole('button', { name: '提交审核' }).click()
+  await confirmAction(page, '确定提交审核')
   await expect(page.getByRole('main')).toContainText('待审核')
   await adminPage.goto('/admin/content-review')
   const review = adminPage.getByRole('article').filter({ hasText: title })
   await review.getByText('审核版本', { exact: true }).click()
   await review.getByRole('button', { name: '通过审核' }).click()
+  await confirmAction(adminPage, '确定通过审核')
   await expect(adminPage.getByRole('status')).toContainText('操作成功')
   expect(await publicMatches()).toEqual([])
 
@@ -108,6 +125,7 @@ test('创作者创建草稿并送审，审核通过后仍需主动开售', async
   const start = page.getByRole('button', { name: '开始销售' })
   const stop = page.getByRole('button', { name: '停止销售' })
   await start.click()
+  await confirmAction(page, '确定开始销售')
   await expect(stop).toBeVisible()
   try {
     expect(await publicMatches()).toMatchObject([
@@ -118,13 +136,13 @@ test('创作者创建草稿并送审，审核通过后仍需主动开售', async
     expect((await published.json()).note.content).toBe(body)
   } finally {
     await stop.click()
+    await confirmAction(page, '确定停止销售')
     await expect(start).toBeVisible()
   }
   expect(await publicMatches()).toEqual([])
   await page.getByRole('link', { name: /清晨第一声/ }).click()
-  await page.getByText('撤回笔记', { exact: true }).click()
-  await page.getByRole('checkbox', { name: '我了解撤回的影响' }).check()
-  await page.getByRole('button', { name: '确认撤回' }).click()
+  await page.getByRole('button', { name: '撤回笔记' }).click()
+  await confirmAction(page, '确定撤回笔记')
   await expect(page.getByRole('status')).toHaveText('笔记已撤回。')
   expect((await request.get(notePath)).status()).toBe(404)
 })

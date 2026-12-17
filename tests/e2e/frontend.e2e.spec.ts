@@ -25,13 +25,20 @@ test('按分类、排序和关键词查找知识库，并能清除无结果的�
   await expect(catalogLink(page, city.title)).toBeVisible()
   await expect(podcast).toBeVisible()
   await capturePreview(page, 'home-desktop')
+  const cards = page.locator('#explore article')
+  const count = page.locator('#explore [aria-live="polite"]')
   const more = page.getByRole('link', { name: '加载更多知识库' })
+  await expect(cards).toHaveCount(6)
+  await expect(count).toHaveText('已显示 6 个')
   await more.click()
-  await expect.poll(() => page.locator('#explore article').count()).toBeGreaterThanOrEqual(8)
+  await expect.poll(() => cards.count()).toBeGreaterThanOrEqual(8)
+  await expect(count).toHaveText(`${await more.isVisible() ? '已显示' : '共'} ${await cards.count()} 个`)
 
   const category = page.getByRole('link', { name: city.category, exact: true })
   await category.click()
   await expect(category).toHaveAttribute('aria-current', 'page')
+  await expect(count).toHaveText(`共 ${await cards.count()} 个`)
+  await expect(more).toHaveCount(0)
   await expect(podcast).toHaveCount(0)
   await expect(catalogLink(page, city.title)).toBeVisible()
   await page.getByRole('link', { name: '最新更新' }).click()
@@ -45,13 +52,40 @@ test('按分类、排序和关键词查找知识库，并能清除无结果的�
   await page.getByRole('button', { name: '搜索' }).click()
   await expect(page).toHaveURL((url) => url.hash === '#explore')
   await expect(page.getByRole('heading', { name: '没有找到匹配的知识库' })).toBeVisible()
+  await expect(cards).toHaveCount(0)
+  await expect(count).toHaveCount(0)
+  await expect(more).toHaveCount(0)
   await page.getByRole('link', { name: '清除搜索和筛选' }).click()
   await expect(search).toHaveValue('')
+  await expect(cards).toHaveCount(6)
+  await expect(count).toHaveText('已显示 6 个')
   await search.fill('做播客')
   await search.press('Enter')
   await expect(page.getByRole('heading', { name: /做播客.*搜索结果/ })).toBeVisible()
   await expect(podcast).toBeVisible()
   await expect(catalogLink(page, city.title)).toHaveCount(0)
+  await expect(count).toHaveText(`共 ${await cards.count()} 个`)
+  await expect(more).toHaveCount(0)
+})
+
+test('长关键词、计数和排序在手机和桌面都不横向溢出', async ({ page }) => {
+  const q = '从家门口的路口出发，学着看懂长椅、摊位和人行道。用速写、计时和回访'
+  await page.goto(`/?${new URLSearchParams({ q })}#explore`)
+  await expect(page.locator('#feed-title')).toContainText(q)
+  await expect(page.locator('#explore article')).toHaveCount(1)
+  const count = page.locator('#explore [aria-live="polite"]')
+  await expect(count).toHaveText('共 1 个')
+  const sort = page.getByRole('navigation', { name: '结果排序' })
+  for (const width of [320, 375, 1280]) {
+    await page.setViewportSize({ width, height: 812 })
+    await expectNoOverflow(page)
+    for (const element of [page.locator('#feed-title'), count, sort]) {
+      await expect(element).toBeVisible()
+      const bounds = await element.boundingBox()
+      expect(bounds!.x).toBeGreaterThanOrEqual(0)
+      expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(width + 1)
+    }
+  }
 })
 
 test('从知识库查看创作者，再返回目录阅读公开笔记', async ({ page }) => {

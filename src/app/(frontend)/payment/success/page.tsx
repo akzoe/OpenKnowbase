@@ -48,7 +48,7 @@ export default async function SuccessPage({ searchParams }: { searchParams: Prom
         </p>
       )}
       <div className="row">
-        <Link className="btn primary" href={destination} prefetch={false}>开始阅读</Link>
+        <Link className="btn" href={destination} prefetch={false}>开始阅读</Link>
         {user ? (
           <Link className="btn secondary" href="/account/library">我的知识库</Link>
         ) : (

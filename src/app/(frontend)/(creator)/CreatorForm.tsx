@@ -1,35 +1,54 @@
 'use client'
 
 import { type ReactNode, useActionState } from 'react'
+import { useFormStatus } from 'react-dom'
+import { ConfirmSubmit } from '@/app/(frontend)/ConfirmSubmit'
+import { cn } from '@/lib/cn'
 import { creatorAction, type Command } from './actions'
 import styles from './creator.module.css'
 
-export function CreatorForm({ command, label, children, primary, secondary, tone = 'primary' }: {
+type FormProps = {
   command: Command
   label: string
   children?: ReactNode
   primary: string
   secondary?: string
   tone?: 'primary' | 'ink' | 'danger'
-}) {
-  const [error, action, pending] = useActionState(creatorAction.bind(null, command), '')
-  const intent = command.type === 'note' ? 'publish' : 'submit'
-  const primaryClass = tone === 'primary' ? 'btn primary' : tone === 'danger' ? `btn ${styles.danger}` : 'btn'
+  confirmation?: string
+}
+
+function Actions({ command, primary, secondary, tone = 'primary', confirmation }: FormProps) {
+  const { pending, data } = useFormStatus()
+  const saving = pending && data?.get('intent') === 'save'
+  const submit = {
+    className: cn('btn', tone !== 'ink' && tone),
+    name: command.type === 'withdraw' ? 'confirm' : 'intent',
+    value: command.type === 'withdraw' ? 'yes' : command.type === 'note' ? 'publish' : 'submit',
+    disabled: pending,
+  }
+  const label = pending && !saving ? '处理中…' : primary
+  return <div className={styles.actions}>
+    {secondary && (
+      <button className="btn secondary" type="submit" name="intent" value="save" disabled={pending}>
+        {saving ? '保存中…' : secondary}
+      </button>
+    )}
+    {confirmation ? (
+      <ConfirmSubmit {...submit} danger={tone === 'danger'} title={`确认${primary}？`} description={confirmation} confirmLabel={`确定${primary}`}>
+        {label}
+      </ConfirmSubmit>
+    ) : <button {...submit} type="submit">{label}</button>}
+  </div>
+}
+
+export function CreatorForm(props: FormProps) {
+  const [error, action, pending] = useActionState(creatorAction.bind(null, props.command), '')
   return (
-    <form action={action} aria-label={label} className={`stack ${styles.form}`}
+    <form action={action} aria-label={props.label} aria-busy={pending} className={cn('stack', styles.form)}
       onReset={event => event.preventDefault()}>
-      {children}
-      {error && <p role="alert" className="error">{error}</p>}
-      <div className="row">
-        {secondary && (
-          <button className="btn secondary" type="submit" name="intent" value="save" disabled={pending}>
-            {secondary}
-          </button>
-        )}
-        <button className={primaryClass} type="submit" name="intent" value={intent} disabled={pending}>
-          {pending ? '处理中…' : primary}
-        </button>
-      </div>
+      {props.children}
+      {error && !pending && <p role="alert" className="error">{error}</p>}
+      <Actions {...props} />
     </form>
   )
 }

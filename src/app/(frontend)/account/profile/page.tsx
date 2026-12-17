@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { cn } from '@/lib/cn'
 import { requireUser } from '@/lib/auth'
 import { currentAvatar } from '@/lib/avatar'
 import { emailMode } from '@/lib/email-provider'
@@ -19,7 +20,7 @@ export default async function ProfilePage() {
   const avatar = await currentAvatar(user.id).catch(() => null)
   const initial = { username: user.username || '', displayName: user.displayName || '', bio: user.bio || '' }
   return (
-    <main className={`wrap page ${account.shell} stack`}>
+    <main className={cn('wrap page', account.shell, 'stack')}>
       <header className={account.pageHead}>
         <div>
           <p className={account.kicker}>读者账户</p>
@@ -29,7 +30,7 @@ export default async function ProfilePage() {
       <AccountNav current="profile" />
       <div className={styles.profile}>
         <ProfileForm initial={initial} />
-        <aside className={`${styles.side} stack`} aria-label="账户信息">
+        <aside className={cn(styles.side, 'stack')} aria-label="账户信息">
           <h2>账户信息</h2>
           <AvatarForm initial={avatar} name={initial.displayName || initial.username || '读者'} />
           {user.phone && <p>登录手机号　{user.phone.slice(3, 6)} **** {user.phone.slice(-4)}</p>}

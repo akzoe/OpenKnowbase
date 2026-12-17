@@ -75,12 +75,13 @@ export async function login(page: Page, role: keyof typeof phones, returnTo = '/
 // Keep the original customer or creator session open while the reviewer takes action.
 export const test = base.extend<{ adminPage: Page }>({
   adminPage: async ({ browser, baseURL }, providePage) => {
-    const page = await browser.newPage({ baseURL })
+    const context = await browser.newContext({ baseURL })
+    const page = await context.newPage()
     try {
       await login(page, 'admin', '/admin/orders')
       await providePage(page)
     } finally {
-      await page.close()
+      await context.close()
     }
   },
 })

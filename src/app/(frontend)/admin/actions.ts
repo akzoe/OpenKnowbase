@@ -16,7 +16,7 @@ function field(data: FormData, name: string) {
   return typeof value === 'string' ? value.trim() : ''
 }
 
-function finish(section: Section, data: FormData, result: 'saved' | 'invalid' | 'failed'): never {
+function finish(section: Section, data: FormData, result: 'saved' | 'invalid' | 'failed') {
   const path = `/admin/${section}`
   const query = new URLSearchParams({ result })
   for (const name of ['view', 'page', 'q']) {
@@ -33,6 +33,7 @@ function finish(section: Section, data: FormData, result: 'saved' | 'invalid' | 
     }
     if (section === 'kbs' || section === 'content-review') revalidatePath('/')
   }
+  if (result !== 'saved') return result
   redirect(`${path}?${query}`)
 }
 
@@ -86,15 +87,15 @@ export async function governanceAction(data: FormData) {
   const reason = field(data, 'reason')
   const id = Number(field(data, 'id'))
   if (!Object.hasOwn(changes, command) || !Number.isSafeInteger(id) || id < 1 || !reason || reason.length > 500) {
-    finish(section, data, 'invalid')
+    return finish(section, data, 'invalid')
   }
   let changed = false
   try {
     changed = await govern(actor.id, command as keyof typeof changes, id, reason)
   } catch {
-    finish(section, data, 'failed')
+    return finish(section, data, 'failed')
   }
-  finish(section, data, changed ? 'saved' : 'failed')
+  return finish(section, data, changed ? 'saved' : 'failed')
 }
 
 export async function reviewAction(data: FormData) {
@@ -104,14 +105,14 @@ export async function reviewAction(data: FormData) {
   const reason = field(data, 'reason')
   if (!Number.isSafeInteger(id) || id < 1 || (decision !== 'approved' && decision !== 'rejected') ||
       (decision === 'rejected' && !reason) || reason.length > 500) {
-    finish('content-review', data, 'invalid')
+    return finish('content-review', data, 'invalid')
   }
   try {
     await reviewVersion(id, decision, reason)
   } catch {
-    finish('content-review', data, 'failed')
+    return finish('content-review', data, 'failed')
   }
-  finish('content-review', data, 'saved')
+  return finish('content-review', data, 'saved')
 }
 
 export async function refundAction(data: FormData) {
@@ -121,29 +122,29 @@ export async function refundAction(data: FormData) {
   const command = field(data, 'command')
   if ((command !== 'refund' && command !== 'approve' && command !== 'reject') ||
       !/^[a-zA-Z0-9-]{1,128}$/.test(reference) || !reason || reason.length > 500) {
-    finish('orders', data, 'invalid')
+    return finish('orders', data, 'invalid')
   }
   try {
     if (command === 'refund') await refundOrder(reference, reason)
     else await reviewRefund(reference, command, reason, Number(field(data, 'requestId')))
   } catch {
     reportTransactionFailure('refund_review', reference)
-    finish('orders', data, 'failed')
+    return finish('orders', data, 'failed')
   }
-  finish('orders', data, 'saved')
+  return finish('orders', data, 'saved')
 }
 
 export async function reconcileAction(data: FormData) {
   await requireRole('admin')
   const reference = field(data, 'id')
   if (field(data, 'command') !== 'reconcile' || !/^[a-zA-Z0-9-]{1,128}$/.test(reference)) {
-    finish('orders', data, 'invalid')
+    return finish('orders', data, 'invalid')
   }
   try {
     await reconcileOrder(reference)
   } catch {
     reportTransactionFailure('reconcile', reference)
-    finish('orders', data, 'failed')
+    return finish('orders', data, 'failed')
   }
-  finish('orders', data, 'saved')
+  return finish('orders', data, 'saved')
 }

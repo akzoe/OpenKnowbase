@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { viewer } from '@/lib/auth'
 import { noteMetadata, parseNoteId, publicNoteOffer, readNote } from '@/lib/reading'
+import { cn } from '@/lib/cn'
 import { siteOrigin } from '@/lib/site-origin'
 import { RecentReading } from './RecentReading'
 import styles from './reading.module.css'
@@ -46,10 +47,10 @@ export default async function NotePage({ params }: Props) {
   if (!note) notFound()
   if (note.deliveryKind === 'temporarily_restricted') {
     return (
-      <main className={`wrap page stack ${styles.reading} ${styles.unavailable}`}>
+      <main className={cn('wrap page stack', styles.reading, styles.unavailable)}>
         <h1>内容暂时不可用</h1>
         <p>暂时无法阅读，请稍后再试。你的订阅和订单不受影响。</p>
-        <div className={`row ${styles.actions}`}>
+        <div className={cn('row', styles.actions)}>
           <Link className="btn primary" href="/account/library">我的知识库</Link>
           <Link className="btn secondary" href="/">返回首页</Link>
         </div>
@@ -76,7 +77,7 @@ export default async function NotePage({ params }: Props) {
     headline: meta.title, description: meta.description, url, mainEntityOfPage: url,
   }
   return (
-    <main className={`wrap page ${styles.reading} ${locked ? styles.locked : ''}`}>
+    <main className={cn('wrap page', styles.reading, locked && styles.locked)}>
       {article && (
         <script type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(article).replace(/</g, '\\u003c') }}
@@ -91,7 +92,7 @@ export default async function NotePage({ params }: Props) {
       <div className={styles.layout}>
         <article aria-labelledby="note-title" className={styles.article}>
           <header>
-            <div className={`row ${styles.meta}`}>
+            <div className={cn('row', styles.meta)}>
               <span>{label}</span>
               {!locked && (
                 <time dateTime={note.updated_at}>更新于 {dateFormat.format(new Date(note.updated_at))}</time>
@@ -103,19 +104,22 @@ export default async function NotePage({ params }: Props) {
             <h1 id="note-title">{note.title}</h1>
           </header>
           {locked ? (
-            <p className={styles.excerpt}>{note.excerpt || '此笔记没有公开摘要。'}</p>
+            <section className={styles.excerpt} aria-labelledby="summary-title">
+              <h2 id="summary-title">笔记摘要</h2>
+              <p>{note.excerpt || '此笔记没有公开摘要。'}</p>
+            </section>
           ) : (
             <div className={styles.body}>
               {note.content ? note.content.split(/\r?\n\s*\r?\n/).map((paragraph, index) => (
                 <p key={index}>{paragraph}</p>
-              )) : <p>这篇笔记还没有正文。</p>}
+              )) : <p>这篇笔记还没有正文。<Link href={profile}>{note.isOwner ? '管理知识库' : '查看目录'}</Link></p>}
             </div>
           )}
           {!locked && user && !note.isOwner && <RecentReading key={id} id={id} />}
-          {(locked || note.status !== 'draft') && <Link href={`/support?note=${id}`} prefetch={false}>举报笔记</Link>}
+          {(locked || note.status !== 'draft') && <Link className={styles.report} href={`/support?note=${id}`} prefetch={false}>举报笔记</Link>}
         </article>
         {offers && (
-          <aside className={`panel stack ${styles.offer}`} aria-labelledby="reading-status">
+          <aside className={cn('panel stack', styles.offer)} aria-labelledby="reading-status">
             {offers.length ? (
               <>
                 <h2 id="reading-status">{sample ? `接着读《${sample.title}》` : '订阅后阅读全文'}</h2>
@@ -125,7 +129,7 @@ export default async function NotePage({ params }: Props) {
                     <li key={termDays}><span>{termDays} 天</span><strong>{priceFormat.format(amount / 100)}</strong></li>
                   ))}
                 </ul>
-                <Link className={`btn primary ${styles.offerCta}`} prefetch={false} href={`/checkout/${note.kb_id}?returnTo=${encodeURIComponent(destination)}`}>
+                <Link className={cn('btn primary', styles.offerCta)} prefetch={false} href={`/checkout/${note.kb_id}?returnTo=${encodeURIComponent(destination)}`}>
                   订阅知识库
                 </Link>
               </>
@@ -133,7 +137,7 @@ export default async function NotePage({ params }: Props) {
               <>
                 <h2 id="reading-status">暂不提供订阅</h2>
                 <p>已有有效订阅的读者仍可阅读。你也可以返回知识库查看目录。</p>
-                <Link className={`btn secondary ${styles.offerCta}`} href={profile}>查看目录</Link>
+                <Link className={cn('btn secondary', styles.offerCta)} href={profile}>查看目录</Link>
               </>
             )}
             {!user && <Link className={styles.login} href={`/login?returnTo=${encodeURIComponent(destination)}`}>已订阅？登录阅读</Link>}

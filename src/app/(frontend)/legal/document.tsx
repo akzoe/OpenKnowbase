@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { cn } from '@/lib/cn'
 
 import { legalSections, type LegalSection } from './sections'
 import { legalVersion } from './version'
@@ -14,8 +15,8 @@ const providerNotices = [
 
 export function LegalDocument({ section }: { section: LegalSection }) {
   return (
-    <main className={`wrap page ${styles.layout}`}>
-      <article className={`panel stack ${styles.document}`}>
+    <main className={cn('wrap page', styles.layout)}>
+      <article className={cn('panel stack', styles.document)}>
         <header>
           <p className="eyebrow">上线前草案 · 尚未生效 <span>{legalVersion}</span></p>
           <h1>{section.label}</h1>

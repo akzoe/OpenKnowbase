@@ -1,4 +1,5 @@
 import Image from 'next/image'
+import { cn } from '@/lib/cn'
 import Link from 'next/link'
 import { viewer } from '@/lib/auth'
 import { sections } from './AccountNav'
@@ -7,15 +8,13 @@ import styles from './account.module.css'
 
 export const metadata = { title: '账户中心', robots: { index: false } }
 
-const tones = [styles.toneBlue, styles.toneSand, styles.toneCoral]
-
 export default async function AccountPage() {
   const user = await viewer()
   return (
-    <main className={`wrap page ${styles.shell} stack`}>
+    <main className={cn('wrap page', styles.shell, 'stack')}>
       <AccountRedirect signedIn={Boolean(user)} />
       <header className={styles.hero}>
-        <div className={`${styles.heroCopy} stack`}>
+        <div className={cn(styles.heroCopy, 'stack')}>
           <p className={styles.kicker}>读者账户</p>
           <h1>账户中心</h1>
           {user ? (
@@ -40,8 +39,8 @@ export default async function AccountPage() {
         </div>
       </header>
       <nav className={styles.index} aria-label="读者账户">
-        {sections.map(({ id, title, description }, index) => (
-          <Link className={`${styles.indexCard} ${tones[index % tones.length]}`} href={`/account/${id}`} key={id}>
+        {sections.map(({ id, title, description }) => (
+          <Link className={styles.indexCard} href={`/account/${id}`} key={id}>
             <div className={styles.indexTop}>
               <span className={styles.indexArrow} aria-hidden="true">↗</span>
             </div>

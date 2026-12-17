@@ -1,5 +1,6 @@
 import { randomInt } from 'node:crypto'
 import { expect } from '@playwright/test'
+import { confirmAction } from '../helpers/confirm'
 import { catalogLink } from '../helpers/catalog'
 import { phoneLogin, test } from '../helpers/login'
 
@@ -40,6 +41,8 @@ test('强制停售保留已购阅读权，解除停售后由创作者开售，�
     const form = record.getByRole('form', { name: action, exact: true })
     await form.getByLabel(/处理原因/).fill(`沙盒审核记录：${action}`)
     await form.getByRole('button', { name: confirm, exact: true }).click()
+    if (action === '强制停售') await confirmAction(adminPage, '确定强制停售')
+    if (action === '限制阅读') await confirmAction(adminPage, '确定限制知识库阅读')
     await expect(adminPage.getByRole('main').getByRole('status')).toContainText('操作成功')
     await expect(record).toContainText(state)
   }
@@ -79,6 +82,7 @@ test('强制停售保留已购阅读权，解除停售后由创作者开售，�
       await expect(start).toBeVisible()
       await expectOnSale(false)
       await start.click()
+      await confirmAction(creator, '确定开始销售')
       await expect(creator.getByRole('button', { name: '停止销售' })).toBeVisible()
     }
     await expectOnSale(true)
@@ -108,6 +112,7 @@ test('强制停售保留已购阅读权，解除停售后由创作者开售，�
     await order.getByText('全额退款', { exact: true }).click()
     await order.getByLabel(/退款原因/).fill('沙盒验收完成，退回本次测试订单。')
     await order.getByRole('button', { name: '确认退款' }).click()
+    await confirmAction(adminPage, '确定退款')
     await expect(order).toContainText('已退款')
   }
 })

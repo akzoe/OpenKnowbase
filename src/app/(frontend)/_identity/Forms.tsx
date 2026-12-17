@@ -1,6 +1,8 @@
 'use client'
 
 import Link from 'next/link'
+import { ConfirmSubmit } from '@/app/(frontend)/ConfirmSubmit'
+import { cn } from '@/lib/cn'
 import { useActionState, useEffect, useRef, useState } from 'react'
 import { bindEmail, closeAccount, login, lookupOrders, recover, saveProfile, type AuthState } from '@/lib/auth-actions'
 import { beijingTime, price } from '../account/format'
@@ -58,7 +60,7 @@ function Password({ setup = false }: { setup?: boolean }) {
           autoCapitalize="none" autoCorrect="off" spellCheck={false}
           aria-describedby={setup ? 'password-hint' : undefined}
         />
-        <button type="button" aria-pressed={visible} aria-label="显示密码" aria-controls="password"
+        <button type="button" aria-label={visible ? '隐藏密码' : '显示密码'} aria-controls="password"
           onClick={() => setVisible(!visible)}>
           {visible ? '隐藏' : '显示'}
         </button>
@@ -112,10 +114,10 @@ export function LookupForm() {
         <button type="submit" className="btn primary" disabled={pending}>{pending ? '查询中…' : '查询订单'}</button>
       </form>
       {!pending && state.orders && (
-        <section className={`${styles.resultList} stack`} aria-live="polite" aria-label="本机订单">
+        <section className={cn(styles.resultList, 'stack')} aria-live="polite" aria-label="本机订单">
           {state.orders.length === 0 && <p className="notice">本浏览器没有匹配的订单凭证。请确认手机号，或登录后查看全部订单。</p>}
           {state.orders.map((order) => (
-            <article className={`${styles.resultCard} stack`} key={order.reference}>
+            <article className={cn(styles.resultCard, 'stack')} key={order.reference}>
               <h2>{order.title}</h2>
               <p>{order.termDays} 天 · {price(order.amount)} · {order.status === 'paid' ? '已支付' : '待支付'}</p>
               <p className="muted">{beijingTime(order.createdAt)}<br />订单号 <bdi>{order.reference}</bdi></p>
@@ -192,9 +194,15 @@ export function DeleteAccount() {
           <label htmlFor="confirm">我确认永久注销此账户</label>
         </div>
         <Feedback state={state} />
-        <button type="submit" disabled={pending} className={`btn ${styles.dangerBtn}`}>
+        <ConfirmSubmit
+          title="确认永久注销账户？"
+          description="注销后将清除个人资料并退出所有设备，无法再访问已订阅的知识库和原有订单。此操作无法撤销。"
+          confirmLabel="确定注销"
+          disabled={pending}
+          className="btn danger" danger
+        >
           {pending ? '正在注销…' : '确认注销账户'}
-        </button>
+        </ConfirmSubmit>
       </form>
     </details>
   )
@@ -211,7 +219,7 @@ export function ProfileForm({ initial }: { initial: ProfileFields }) {
     }
   }
   return (
-    <form action={action} aria-labelledby="profile-heading" className={`panel stack ${styles.profileForm}`}>
+    <form action={action} aria-labelledby="profile-heading" className={cn('panel stack', styles.profileForm)}>
       <div className="field">
         <label htmlFor="displayName">显示名称</label>
         <input {...field('displayName')} autoComplete="nickname" maxLength={80} required />

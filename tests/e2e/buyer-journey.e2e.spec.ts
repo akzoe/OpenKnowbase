@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { expect } from '@playwright/test'
+import { confirmAction } from '../helpers/confirm'
 import { city, expectLocked } from '../helpers/catalog'
 import { login, requireSandbox, test, verifyEmail } from '../helpers/login'
 
@@ -52,6 +53,7 @@ test('模拟邮箱注册、订阅、换机找回、续读、审核退款与创�
     await order.getByText('申请退款', { exact: true }).click()
     await order.getByLabel(/退款原因/).fill('选错订阅期限')
     await order.getByRole('button', { name: '提交退款申请' }).click()
+    await confirmAction(mobile, '确定申请')
     await expect(order).toContainText('退款待审核')
     await page.reload()
     await expectLocked(page)
@@ -64,6 +66,7 @@ test('模拟邮箱注册、订阅、换机找回、续读、审核退款与创�
     await record.getByText('审核退款', { exact: true }).click()
     await record.getByLabel(/审核意见/).fill('已核对原交易')
     await record.getByRole('button', { name: '同意退款' }).click()
+    await confirmAction(adminPage, '确定同意退款')
     await expect(record).toContainText('已退款')
     await record.getByText('交易明细', { exact: true }).click()
     const history = record.getByRole('list', { name: '交易记录' })
@@ -81,6 +84,7 @@ test('模拟邮箱注册、订阅、换机找回、续读、审核退款与创�
     await ticket.getByText('处理并回复', { exact: true }).click()
     await ticket.getByLabel(/给读者的回复/).fill('请查看原付款渠道的退款记录')
     await ticket.getByRole('button', { name: '办结' }).click()
+    await confirmAction(adminPage, '确定办结工单')
     await expect(ticket).toContainText('已办结')
     await mobile.reload()
     await expect(mobile.getByRole('article')).toContainText('请查看原付款渠道的退款记录')

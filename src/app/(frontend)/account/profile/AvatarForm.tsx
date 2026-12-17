@@ -2,6 +2,7 @@
 
 import Image from 'next/image'
 import { useRef, useState } from 'react'
+import { ConfirmSubmit } from '@/app/(frontend)/ConfirmSubmit'
 import styles from '../../_identity/identity.module.css'
 
 const endpoint = '/api/v1/account/avatar'
@@ -47,7 +48,9 @@ export function AvatarForm({ initial, name }: { initial: string | null; name: st
       className={styles.avatar} aria-label="账户头像"
       onSubmit={(event) => {
         event.preventDefault()
-        void update(new FormData(event.currentTarget))
+        const { submitter } = event.nativeEvent as SubmitEvent
+        const removing = submitter instanceof HTMLButtonElement && submitter.value === 'remove'
+        void update(removing ? undefined : new FormData(event.currentTarget))
       }}>
       <div className="row">
         {url ? (
@@ -64,8 +67,21 @@ export function AvatarForm({ initial, name }: { initial: string | null; name: st
         <button className="btn secondary" type="submit" disabled={pending}>
           {pending ? '处理中…' : '上传头像'}
         </button>
-        {url && <button className="btn secondary" type="button" disabled={pending}
-          onClick={() => void update()}>移除头像</button>}
+        {url && (
+          <ConfirmSubmit
+            className="btn secondary"
+            name="action"
+            value="remove"
+            danger
+            formNoValidate
+            disabled={pending}
+            title="确认移除头像？"
+            description="当前头像将被删除。需要恢复时，请重新上传图片。"
+            confirmLabel="确定移除"
+          >
+            移除头像
+          </ConfirmSubmit>
+        )}
       </div>
       {error && <p role="alert" className="error">{error}</p>}
       {notice && <p role="status" className="notice">{notice}</p>}

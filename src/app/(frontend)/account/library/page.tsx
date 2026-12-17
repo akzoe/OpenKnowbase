@@ -1,4 +1,5 @@
 import Image from 'next/image'
+import { cn } from '@/lib/cn'
 import Link from 'next/link'
 import { readerLibrary } from '@/lib/account-library'
 import { requireUser } from '@/lib/auth'
@@ -22,7 +23,7 @@ export default async function LibraryPage() {
   const entries = await readerLibrary(user.id)
   const readable = entries.filter((entry) => entry.readable).length
   return (
-    <main className={`wrap page ${styles.shell} stack`}>
+    <main className={cn('wrap page', styles.shell, 'stack')}>
       <header className={styles.pageHead}>
         <div>
           <p className={styles.kicker}>读者账户</p>
@@ -37,7 +38,7 @@ export default async function LibraryPage() {
       </header>
       <AccountNav current="library" />
       {!entries.length ? (
-        <section className={`${styles.empty} stack`}>
+        <section className={cn(styles.empty, 'stack')}>
           <p className={styles.kicker}>开始阅读</p>
           <h2>你还没有订阅知识库</h2>
           <p className="muted">订阅知识库后，它会出现在这里。</p>
@@ -88,7 +89,7 @@ export default async function LibraryPage() {
                     </div>
                   )}
                   {entry.terms.length > 0 && (
-                    <div className={`row ${styles.renewals}`}>
+                    <div className={cn('row', styles.renewals)}>
                       {entry.terms.map(({ days, amount }) => (
                         <Link className="btn secondary" key={days} href={`/checkout/${entry.baseId}?termDays=${days}`}>
                           续订 {days} 天 · {price(amount)}

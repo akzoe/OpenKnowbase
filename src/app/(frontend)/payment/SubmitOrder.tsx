@@ -1,15 +1,15 @@
 'use client'
 
 import { useFormStatus } from 'react-dom'
+import { cn } from '@/lib/cn'
 
-export function SubmitOrder({ label, secondary = false, primary = false }: {
+export function SubmitOrder({ label, primary = false }: {
   label: string
-  secondary?: boolean
   primary?: boolean
 }) {
   const { pending } = useFormStatus()
   return (
-    <button type="submit" className={primary ? 'btn primary' : secondary ? 'btn secondary' : 'btn'} disabled={pending}>
+    <button type="submit" className={cn('btn', primary && 'primary')} disabled={pending}>
       {pending ? '处理中…' : label}
     </button>
   )

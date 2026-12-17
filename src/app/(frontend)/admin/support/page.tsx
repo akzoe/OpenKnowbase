@@ -13,7 +13,8 @@ async function respond(kind: string, expected: string, form: FormData) {
   await requireRole('admin', '/admin/support')
   form.set('kind', kind)
   form.set('expected', expected)
-  const result = await replyToSupport(form).catch(() => 'failed')
+  const result = await replyToSupport(form).catch(() => 'failed' as const)
+  if (result !== 'saved') return result
   const query = new URLSearchParams({ result })
   for (const key of ['view', 'page', 'q']) {
     const value = form.get(key)

@@ -16,7 +16,7 @@ export function missing(error: unknown): never {
 
 export function Back({ id }: { id?: number }) {
   return <Link className={styles.back} href={id ? `/creator-products/${id}` : '/creator-dashboard'}>
-    ← {id ? '返回知识库' : '创作工作台'}
+    <span aria-hidden="true">←</span> {id ? '返回知识库' : '创作工作台'}
   </Link>
 }
 
@@ -49,7 +49,7 @@ export function ProductInputs({ draft }: { draft?: ProductDraft }) {
     </label>
     <fieldset className={styles.group}>
       <legend>订阅价格</legend>
-      <p className="muted" id="price-hint">不提供的时长填 0。送审时，至少一种时长的价格须大于 0。</p>
+      <p className="muted" id="price-hint">价格最多保留两位小数。不提供的时长填 0。送审时至少一项价格要大于 0。</p>
       <div className={styles.prices}>
         {([30, 365] as const).map(days => {
           const name = `price${days}` as const

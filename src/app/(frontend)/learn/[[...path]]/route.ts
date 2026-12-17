@@ -14,7 +14,6 @@ export function GET() {
       --surface: #FFFFFF;
       --ink: #1B1A18;
       --muted: #55534E;
-      --tertiary: #79756D;
       --line: #D1CDC7;
       --control: #79756D;
       --accent: #EEF773;
@@ -22,10 +21,9 @@ export function GET() {
       --sand: #F6F0E3;
       --blue-ink: #285483;
       --pill: 9999px;
-      --radius-control: 14px;
+      --radius-control: 12px;
       --radius-lg: 24px;
       --sans: 'DM Sans', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, -apple-system, 'Segoe UI', sans-serif;
-      --ease-out: cubic-bezier(0.075, 0.82, 0.165, 1);
     }
     *, *::before, *::after { box-sizing: border-box; }
     body {
@@ -36,14 +34,14 @@ export function GET() {
       background: var(--paper);
       color: var(--ink);
       font: 400 1rem/1.6 var(--sans);
-      -webkit-font-smoothing: antialiased;
+      overflow-wrap: anywhere;
     }
     a { color: inherit; text-decoration: none; }
     img { display: block; }
     :focus-visible { outline: 2px solid var(--blue-ink); outline-offset: 3px; }
-    .shell { inline-size: min(1120px, 100% - 2 * clamp(1rem, 5vw, 3rem)); margin-inline: auto; }
-    .top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-block-size: 76px; }
-    .brand { display: inline-flex; align-items: center; gap: 0.5rem; color: var(--ink); font-size: 1.3125rem; font-weight: 700; letter-spacing: -0.04em; }
+    .shell { inline-size: min(1280px, 100% - 2 * clamp(1rem, 4vw, 4rem)); margin-inline: auto; }
+    .top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; min-block-size: 4rem; }
+    .brand { display: inline-flex; align-items: center; gap: 0.5rem; color: var(--ink); font-size: 1.3125rem; font-weight: 700; }
     .brand:hover { text-decoration: underline; text-underline-offset: 0.2em; }
     .brand img { inline-size: 32px; block-size: 32px; }
     .code {
@@ -58,14 +56,16 @@ export function GET() {
       font-size: 0.75rem;
       font-weight: 600;
       line-height: 1.3;
-      letter-spacing: 0.05em;
       white-space: nowrap;
       font-variant-numeric: tabular-nums;
     }
     main { flex: 1; display: grid; align-content: center; padding-block: clamp(1.5rem, 4vw, 3rem) clamp(2.5rem, 6vw, 5rem); }
     .panel {
       display: grid;
-      justify-items: start;
+      inline-size: min(100%, 48rem);
+      margin-inline: auto;
+      text-align: center;
+      justify-items: center;
       gap: clamp(1rem, 2.4vw, 1.5rem);
       padding: clamp(1.5rem, 6vw, 4.5rem);
       background: var(--sand);
@@ -76,14 +76,13 @@ export function GET() {
       margin: 0;
       max-inline-size: 11em;
       color: var(--ink);
-      font-size: clamp(2.125rem, 1.25rem + 5vw, 4.25rem);
+      font-size: clamp(2rem, 1.375rem + 2.75vw, 3rem);
       font-weight: 600;
-      line-height: 1.1;
-      letter-spacing: -0.045em;
+      line-height: 1.2;
       text-wrap: balance;
     }
-    .lede { margin: 0; max-inline-size: 30em; color: var(--muted); font-size: clamp(1rem, 0.95rem + 0.35vw, 1.1875rem); line-height: 1.8; }
-    .actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-block-start: clamp(0.25rem, 1.5vw, 0.75rem); }
+    .lede { text-wrap: pretty; margin: 0; max-inline-size: 30em; color: var(--muted); font-size: clamp(1rem, 0.95rem + 0.35vw, 1.1875rem); line-height: 1.8; }
+    .actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 0.75rem; margin-block-start: clamp(0.25rem, 1.5vw, 0.75rem); }
     .btn {
       display: inline-flex;
       align-items: center;
@@ -102,13 +101,11 @@ export function GET() {
     .btn.primary:hover { background: var(--accent-strong); }
     .btn.secondary { background: transparent; color: var(--ink); border-color: var(--control); }
     .btn.secondary:hover { background: var(--surface); border-color: var(--ink); }
-    .foot { padding-block: clamp(1.5rem, 3vw, 2.25rem); color: var(--tertiary); font-size: 0.8125rem; letter-spacing: 0.01em; }
+    .foot { padding-block: clamp(1.5rem, 3vw, 2.25rem); color: var(--muted); font-size: 0.875rem; }
     .foot p { margin: 0; }
-    @media (prefers-reduced-motion: no-preference) {
-      .btn { transition: background-color 0.3s var(--ease-out), border-color 0.2s var(--ease-out); }
-    }
-    @media (max-width: 44rem) {
-      .top { min-block-size: 68px; }
+    @media (max-width: 24rem) {
+      .brand { font-size: 1.0625rem; }
+      .code { padding-inline: 0.5rem; }
     }
     @media (forced-colors: active) {
       .btn, .code { border-color: ButtonText; }
@@ -126,10 +123,9 @@ export function GET() {
   <main class="shell">
     <section class="panel" aria-labelledby="retired-title">
       <h1 id="retired-title">此页面已停用</h1>
-      <p class="lede">这里的旧内容不再提供。</p>
+      <p class="lede">这个旧链接已失效。你可以在知识库目录中查找其他内容。</p>
       <nav class="actions" aria-label="继续浏览">
-        <a class="btn primary" href="/">返回首页</a>
-        <a class="btn secondary" href="/#explore">浏览知识库</a>
+        <a class="btn primary" href="/#explore">浏览知识库</a>
         <a class="btn secondary" href="/account">我的账户</a>
       </nav>
     </section>

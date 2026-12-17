@@ -178,5 +178,10 @@ export async function discover({ q, category, sort, page }: DiscoveryOptions) {
   // Like the original feed, each additional page keeps earlier results visible.
   const limit = page * 6
   const knowledgeBases = await cardsFor(matches.slice(0, limit))
-  return { categories, knowledgeBases, hasMore: page < 50 && matches.length > limit, selectedCategory: selected ?? null }
+  const hasUndisplayedMatches = matches.length > limit
+  return {
+    categories, knowledgeBases, hasUndisplayedMatches,
+    hasMore: page < 50 && hasUndisplayedMatches,
+    selectedCategory: selected ?? null,
+  }
 }
