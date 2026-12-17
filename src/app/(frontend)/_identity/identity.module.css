@@ -155,6 +155,8 @@
 }
 
 .secret button {
+  display: grid;
+  place-items: center;
   min-inline-size: 3rem;
   min-block-size: 2.75rem;
   padding-inline: 0.75rem;
@@ -162,8 +164,6 @@
   border-radius: var(--control-radius);
   background: var(--background-secondary);
   color: var(--foreground-primary);
-  font-size: 0.8125rem;
-  font-weight: 600;
 }
 
 .secret button:hover {

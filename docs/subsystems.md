@@ -39,6 +39,8 @@
 
 [新读者注册](../src/app/(frontend)/login/register.ts)使用 `/login?mode=register`，阅读协议后经[邮箱验证](email.md)创建读者并登录。读者和创作者可验证原邮箱重设密码并清除旧会话。旧手机号账户登录后可以绑定邮箱，保留原编号和订单。支持 [Google 和 Apple](social.md) 注册和登录。同邮箱需登录原账户再绑定。登录、注册和找回都通过 `safeReturnTo` 返回原站结账页或笔记。
 
+前台密码字段默认遮蔽，眼睛按钮可显示或隐藏输入。按钮保留英文读屏标签。[账户浏览器测试](../tests/e2e/account.e2e.spec.ts)覆盖登录页的点击和键盘切换。
+
 `/login` 的[表单操作](../src/lib/auth-actions.ts)与 `/api/auth/login` 的[请求处理](../src/lib/identity-http.ts)共用 [signIn](../src/lib/identity-operations.ts)。浏览器接口用 [sameOrigin](../src/lib/site-origin.ts) 核对来源。[viewer](../src/lib/auth.ts) 读取当前有效账户。`requireRole` 限制角色，具体业务还要检查资源归属。[本地模拟流程](../src/lib/sandbox-recovery.ts)保留指定演示号码。回环地址可模拟邮箱注册和找回。验证码有效期五分钟，数据库保存校验摘要。
 
 [头像接口](../src/app/(frontend)/api/v1/account/avatar/route.ts)只操作本人 R2 对象 `avatars/{用户编号}`。接受 JPG、PNG、WebP，最大 5 MiB。文件校验在[独立上传模块](../src/modules/raster-upload.ts)。Payload 的 [Media 集合](../src/collections/Media.ts)走另一个存储路径，由官方 R2 插件管理。

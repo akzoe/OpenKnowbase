@@ -61,8 +61,21 @@ function Password({ setup = false }: { setup?: boolean }) {
           aria-describedby={setup ? 'password-hint' : undefined}
         />
         <button type="button" aria-label={visible ? 'Hide password' : 'Show password'} aria-controls="password"
-          onClick={() => setVisible(!visible)}>
-          {visible ? 'Hide' : 'Show'}
+          onClick={() => setVisible((current) => !current)}>
+          <svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24"
+            fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+            {visible ? (
+              <>
+                <path d="M10.7 5.1A10 10 0 0 1 12 5c7 0 10 7 10 7a13 13 0 0 1-1.7 2.7M6.6 6.6A14 14 0 0 0 2 12s3 7 10 7a10 10 0 0 0 5.4-1.6" />
+                <path d="M14.1 14.1a3 3 0 0 1-4.2-4.2M3 3l18 18" />
+              </>
+            ) : (
+              <>
+                <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12Z" />
+                <circle cx="12" cy="12" r="3" />
+              </>
+            )}
+          </svg>
         </button>
       </div>
       {setup && <small id="password-hint" className="muted">Use 8–128 characters and a password unique to this account.</small>}
