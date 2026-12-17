@@ -63,11 +63,17 @@ async function bindLegacyEmail(id: number, phone: string, email: string) {
 }
 
 export async function emailFlow(purpose: EmailPurpose, form: FormData): Promise<AuthState> {
+  const result = await emailResult(purpose, form)
+  if ('redirectTo' in result) redirect(result.redirectTo)
+  return result
+}
+
+export async function emailResult(purpose: EmailPurpose, form: FormData): Promise<AuthState | { redirectTo: string }> {
   const register = purpose === 'register'
   const binding = purpose === 'bind'
   const returnTo = safeReturnTo(form.get('returnTo'), register ? '/account/library' : '/account/orders')
   const user = await viewer()
-  if (user && !binding) redirect(returnTo)
+  if (user && !binding) return { redirectTo: returnTo }
   if (form.get('restart') === 'yes') return {}
   const mode = emailMode()
   if (mode === 'disabled' || (await headers()).get('origin') !== siteOrigin()) return { error: unavailable }
@@ -110,7 +116,7 @@ export async function emailFlow(purpose: EmailPurpose, form: FormData): Promise<
     } catch {
       return { error: 'Verification failed or the code expired. Request another code.' }
     }
-    redirect(returnTo)
+    return { redirectTo: returnTo }
   }
 
   let id: number | null
@@ -126,7 +132,7 @@ export async function emailFlow(purpose: EmailPurpose, form: FormData): Promise<
       return failedBinding
     }
     revalidatePath('/account/profile')
-    redirect('/account/profile')
+    return { redirectTo: '/account/profile' }
   }
   if (register) {
     try {
@@ -143,5 +149,5 @@ export async function emailFlow(purpose: EmailPurpose, form: FormData): Promise<
     reportTransactionFailure('sign_in')
     return { error: `${register ? 'Registration complete' : 'Password updated'}. Sign in with your new password.` }
   }
-  redirect(returnTo)
+  return { redirectTo: returnTo }
 }

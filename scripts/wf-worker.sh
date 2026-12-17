@@ -124,6 +124,12 @@ function d1(sql) {
 const adminCookie = await login({ phone: '13800000001' })
 const readerCookie = await login({ phone: '13800000003' })
 console.log('login smoke passed (admin + reader)')
+const account = await getRaw('/api/v2/account/me', readerCookie)
+assert.equal(account.status, 200)
+assert.equal((await account.json()).data.user.role, 'reader')
+assert.equal((await getRaw('/api/v2/admin/reviews', readerCookie)).status, 403)
+assert.equal((await getRaw('/api/v2/admin/reviews', adminCookie)).status, 200)
+assert.equal((await post('/api/v2/orders/probe/sandbox-confirm', {}, readerCookie)).status, 404)
 
 // -- media probe through the r2 plugin chain
 const probeUrl = '/api/media/file/seed-probe-pixel.png'
@@ -211,6 +217,8 @@ console.log(`reading: guest public note ${publicNote.id} full`)
 const locked = await (await getRaw(`/api/knowledge-notes/${memberNote.id}`, readerCookie)).json()
 assert.equal(locked.note?.deliveryKind, 'locked_preview', 'unentitled reader must see a locked preview')
 assert.ok(!locked.note?.content, 'locked preview must not carry content')
+const notePath = `/api/v2/notes/${memberNote.id}`
+assert.deepEqual((await (await getRaw(notePath, readerCookie)).json()).data, locked.note)
 console.log(`reading: unentitled reader members note ${memberNote.id} locked without content`)
 
 // Entitled reading proof: commerce writes are disabled inside workerd by design
@@ -233,6 +241,7 @@ try {
   const entitled = await (await getRaw(`/api/knowledge-notes/${memberNote.id}`, readerCookie)).json()
   assert.equal(entitled.note?.deliveryKind, 'full', 'granted reader must receive full delivery')
   assert.ok(entitled.note?.content, 'granted reader must receive content')
+  assert.deepEqual((await (await getRaw(notePath, readerCookie)).json()).data, entitled.note)
   console.log(`reading: injected grant unlocks members note ${memberNote.id} in workerd`)
   d1(`update users set email = 'reader-smoke@example.com' where id = ${readerId} and role = 'reader'`)
   for (const identity of [{ email: 'reader-smoke@example.com' }, { phone: '13800000003' }]) {
@@ -248,7 +257,10 @@ try {
       where revoked_at is null and order_id in (select id from orders where reference = '${ref}')`)
 }
 
-console.log('Extended worker smoke passed: login, media probe, denials, reading access')
+const revoked = (await (await getRaw(notePath, readerCookie)).json()).data
+assert.equal(revoked.deliveryKind, 'locked_preview')
+assert.ok(!Object.hasOwn(revoked, 'content'))
+console.log('Extended worker smoke passed: login, media probe, denials, Hono reading access and revocation')
 SMOKE2
 
 # Restart drill: bounce the local Worker against the same persisted state and confirm

@@ -8,6 +8,7 @@
 
 项目用 TypeScript 编写。Next.js 16 App Router 和 React 19 组成网页。Payload 3 提供内容后台和用户管理。页面、业务接口和后台在同一个应用里。
 
+- [全站 HTTP API](docs/api.md) 使用 Hono，访问 `GET /api/v2` 查看方法和路径。
 - [页面与接口](src/app)接收请求。`(frontend)` 放业务页面和部分接口，`(payload)` 放 `/admin` 后台及通用接口，`api` 还包含管理、子站和脚本写入路由。括号内的目录名不进入网址。
 - [服务端逻辑](src/lib)判断谁能做什么。部分功能使用 Payload，阅读、订单和子站也直接查询 Cloudflare D1。改字段时要检查两种访问方式。
 - [数据配置](src/payload.config.ts)连接 D1 数据库和 R2 文件存储。OpenNext 将应用打包给 Cloudflare Workers。[依赖清单](package.json)和[部署配置](wrangler.jsonc)列出版本与绑定。

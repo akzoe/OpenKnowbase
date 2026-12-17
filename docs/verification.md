@@ -4,10 +4,10 @@
 
 ## 快速检查
 
-按[本地运行](../README.md#本地运行)安装依赖即可。下面六组测试覆盖发现、阅读、脚本写入、登录修复、主题契约和维护文档，无需启动服务或初始化本地数据库。
+按[本地运行](../README.md#本地运行)安装依赖即可。下面七组测试覆盖发现、阅读、脚本写入、登录修复、Hono 接口、主题契约和维护文档，无需启动服务或初始化本地数据库。
 
 ```sh
-pnpm run test:int tests/int/discovery.int.spec.ts tests/int/access.int.spec.ts tests/int/write-api.int.spec.ts tests/int/loginAttempts.int.spec.ts tests/int/theme.int.spec.ts tests/int/maintenance.int.spec.ts
+pnpm run test:int tests/int/discovery.int.spec.ts tests/int/access.int.spec.ts tests/int/write-api.int.spec.ts tests/int/loginAttempts.int.spec.ts tests/int/hono.int.spec.ts tests/int/theme.int.spec.ts tests/int/maintenance.int.spec.ts
 pnpm exec eslint tests/int/write-api.int.spec.ts tests/int/maintenance.int.spec.ts
 pnpm exec tsc --noEmit --incremental false
 ```
@@ -132,6 +132,14 @@ L19、L20 随一次性预生产导入工具退役。远程开发代理曾挂起�
 5. 按[验收与恢复](#验收与恢复)在[维护记录](#维护记录)写下改动、命令、实际受测内容和未覆盖项。重复处理同一事件时，台账和记录保持原内容。
 
 ## 维护记录
+
+### 2026-12-18 Hono 全站接口
+
+基于 `a407692` 的工作区新增 [API v2](api.md)。本地 Next.js 的 `GET /api/v2` 列出 118 个不同的方法和路径组合。账户、创作者、管理员、售后和子站管理的 39 个 GET 请求在匿名状态下均返回 401。[接口测试](../tests/int/hono.int.spec.ts)按路由目录复查这些入口和跨来源写入。新增这项遍历后，本机七组快速测试共 100 项（含 16 项接口测试）及类型检查通过。
+
+Ubuntu 隔离 CI 快照 `09d4f546d5e0e5e67d198a024dae0b7cb2346f0e2ca8aa144a301a25410ba4c2`，目录 `/home/wf-ubuntu/openknowbase-20261214/run.2DvasuG7`。通过 402 项集成测试（含当时的 15 项 Hono 测试）、生产构建、113 项 HTTP 检查和 28 条 Chromium 流程，退出 0。初始迁移有四项既有未使用参数警告，构建有警告。[HTTP 检查](../scripts/verify-preview.mjs)使用一次性注册账户验证模拟付款、他人订单隔离、退款审核和会员撤权。没有验证真实邮件、第三方授权或真实收退款。未发布。
+
+Ubuntu [Worker 验收](../scripts/wf-worker.sh)快照 `03c1c65a2becc0594ba31c1f026a8f6317cfb315f8f6e27c94a7daf9e02a3be2`，目录 `/home/wf-ubuntu/openknowbase-20261214/run.LHFXljSo`。会话、角色隔离、沙盒关闭、媒体、会员阅读和重启检查通过，退出 0。用隔离 D1 写入测试订单和授权。授权前后，新旧接口分别返回一致的预览和全文。撤权后 v2 仅返回预览，不含正文。构建有打包警告，离线环境中 Wrangler 获取 `Request.cf` 时出现 `EAI_AGAIN`，使用默认值完成验收。
 
 ### 2026-12-17 英文版生产发布
 
