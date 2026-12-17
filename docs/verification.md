@@ -112,6 +112,7 @@ pnpm run test:int --exclude tests/int/creator.int.spec.ts --exclude tests/int/me
 | L17 | 2026-12-17 | 发现计数 | 301 个匹配项在第 50 页误称“共 300 个”。分页上限隐藏了加载入口。 | 单独判断是否还有未展示的结果。 | `tests/int/discovery.int.spec.ts`「counts displayed cards for $size bases with $query」 | 更改分页或结果统计时复查。 | [目录和订单修正](#2026-12-17-目录和订单修正) |
 | L18 | 2026-12-17 | 订单配色 | 订单主按钮使用全站强调色，和进度条当前步骤同色。 | 订单操作复用默认按钮，检查颜色和类名。 | `tests/int/payment-pages.int.spec.ts`「keeps payment as the main action while the order is pending」 | 更改按钮或订单进度条时复查。 | [目录和订单修正](#2026-12-17-目录和订单修正) |
 | L19 | 2026-12-17 | 预生产初始化 | 远程绑定代理在只读预检时长时间停在建立连接。 | 空库初始化用有超时的 Wrangler D1 文件导入，批内复查空库。 | `tests/int/staging-init.int.spec.ts`「refuses a database populated after the initial read」 | 更换导入方式时复查并发和回滚。 | [空库初始化](operations.md#初始化空白预生产站) |
+| L20 | 2026-12-17 | D1 回执 | Wrangler 4.116.0 用文件导入时，即使传入 `--json` 仍先打印上传进度。整段解析导致成功被误报。 | 命令成功后独立查询唯一初始化审计，不重发导入。 | `tests/int/staging-init.int.spec.ts`「checks the staging receipt instead of parsing Wrangler upload progress」 | 升级 Wrangler 或修改导入时复查。 | [空库初始化](operations.md#初始化空白预生产站) |
 
 ## 复盘与更新
 
@@ -124,6 +125,12 @@ pnpm run test:int --exclude tests/int/creator.int.spec.ts --exclude tests/int/me
 5. 按[验收与恢复](#验收与恢复)在[维护记录](#维护记录)写下改动、命令、实际受测内容和未覆盖项。重复处理同一事件时，台账和记录保持原内容。
 
 ## 维护记录
+
+### 2026-12-17 预生产账户
+
+预生产原库已完成 16 组迁移，用户和知识库均为空。一次性导入后，独立查询确认四个账户、一条测试分成、一个在售商品、公开和会员笔记各一篇、初始化审计一条。订单、授权和外键错误均为零。四个账户逐一登录、打开对应角色页面并退出。创作者能读会员正文，游客和两名读者只能看到摘要。未下单。
+
+远程开发绑定在只读查询前未建立连接。改用 Wrangler 文件导入。首次导入后 JSON 解析失败，先核实审计和行数，未重发写入。用只含计数查询的文件复现上传进度混入标准输出，再用同一文件验证独立回读审计的修正。
 
 ### 2026-12-17 目录和订单修正
 

@@ -46,6 +46,13 @@ export async function initializeFixtures(db, save) {
   ])
 }
 
+export function importFixtures(run, file) {
+  run('execute', 'D1', '--remote', '--file', file, '--yes')
+  const verified = JSON.parse(run('execute', 'D1', '--remote', '--command',
+    `SELECT count(*) AS receipts FROM audit_events WHERE action='staging.initialize' AND target='base:1'`))
+  if (verified[0]?.results?.[0]?.receipts !== 1) throw Error('缺少唯一的预生产初始化记录。')
+}
+
 async function main() {
   const [directory, action, ...extra] = process.argv.slice(2)
   if (!directory || action !== 'initialize-empty-staging' || extra.length) throw Error()
@@ -53,22 +60,21 @@ async function main() {
   const configPath = resolve(directory, 'wrangler.jsonc')
   const name = 'openknowbase-staging'
   const cli = fileURLToPath(new URL('../node_modules/.bin/wrangler', import.meta.url))
-  function d1(...args) {
-    return JSON.parse(execFileSync(cli, ['d1', ...args, '--config', configPath, '--json'], {
+  function run(...args) {
+    return execFileSync(cli, ['d1', ...args, '--config', configPath, '--json'], {
       encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 120000,
-    }))
+    })
   }
-  const info = d1('info', name)
+  const info = JSON.parse(run('info', name))
   if (info.name !== name || info.uuid !== process.env.OKB_STAGING_D1_ID) throw Error()
   const db = {
-    allowed: sql => d1('execute', 'D1', '--remote', '--command', sql)[0].results[0].allowed,
+    allowed: sql => JSON.parse(run('execute', 'D1', '--remote', '--command', sql))[0].results[0].allowed,
     batch(statements) {
       const temp = mkdtempSync(fileURLToPath(new URL('../tmp/stage-import-', import.meta.url)))
       try {
         const file = join(temp, 'fixtures.sql')
         writeFileSync(file, statements.join(';\n') + ';\n', { mode: 0o600, flag: 'wx' })
-        const result = d1('execute', 'D1', '--remote', '--file', file, '--yes')
-        if (result.length !== 1 || !result[0].success) throw Error()
+        importFixtures(run, file)
       } finally {
         rmSync(temp, { recursive: true, force: true })
       }

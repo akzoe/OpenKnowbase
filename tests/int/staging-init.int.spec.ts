@@ -1,9 +1,21 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { getPlatformProxy } from 'wrangler'
 import { migrations } from '@/migrations'
-import { initializeFixtures } from '../../scripts/staging-init.mjs'
+import { importFixtures, initializeFixtures } from '../../scripts/staging-init.mjs'
 
 vi.mock('@payloadcms/db-d1-sqlite', () => ({ sql: (parts: TemplateStringsArray) => parts.join('') }))
+
+it('checks the staging receipt instead of parsing Wrangler upload progress', () => {
+  const run = vi.fn((...args: string[]): string => args.includes('--file')
+    ? '├ Checking if file needs uploading\n[{"success":true}]'
+    : '[{"results":[{"receipts":1}]}]')
+  importFixtures(run, 'fixtures.sql')
+  expect(run).toHaveBeenCalledTimes(2)
+  expect(run.mock.calls[0]).toContain('--file')
+  expect(run.mock.calls[1]).toContain('--command')
+  run.mockReturnValue('[{"results":[{"receipts":0}]}]')
+  expect(() => importFixtures(run, 'fixtures.sql')).toThrow()
+})
 
 let db: D1Database
 const target = {
