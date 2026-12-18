@@ -639,6 +639,17 @@ describe('payment and reviewed refunds', () => {
     expect(airwallex.cancelSession).toHaveBeenCalledWith(session.id)
   })
 
+  it('reports a completed but unconfirmed session as not payable and an active one as payable', async () => {
+    const { reference, session } = await prepare()
+    vi.mocked(airwallex.getPaymentStatus).mockResolvedValue('PENDING')
+    await expect(syncBuyerPayment(reference)).resolves.toMatchObject({ payable: false })
+    vi.mocked(airwallex.getPaymentStatus).mockResolvedValue('REQUIRES_PAYMENT_METHOD')
+    await expect(syncBuyerPayment(reference)).resolves.toMatchObject({ payable: false })
+    expect((await buyerReceipt(reference))?.status).toBe('pending')
+    vi.mocked(airwallex.getSession).mockResolvedValue({ ...session, status: 'ACTIVE', paymentIntent: null, url: hosted })
+    await expect(syncBuyerPayment(reference)).resolves.toMatchObject({ payable: true })
+  })
+
   it('migrates outstanding Stripe work without restarting existing exceptions or changing refunds', async () => {
     const legacy = new DatabaseSync(':memory:')
     try {

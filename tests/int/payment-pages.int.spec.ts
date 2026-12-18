@@ -1,3 +1,4 @@
+import * as fc from 'fast-check'
 import { Children, isValidElement, type ReactElement, type ReactNode } from 'react'
 import { useFormStatus } from 'react-dom'
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -145,6 +146,19 @@ describe('checkout and Airwallex returns', () => {
     expect(mocks.startCheckout).not.toHaveBeenCalled()
   })
 
+  it('hides payment and cancel actions when the completed session cannot be paid again', async () => {
+    mocks.syncBuyerPayment.mockResolvedValue({ outcome: 'deferred', payable: false })
+    const html = renderToStaticMarkup(await PaymentPage(page))
+    expect(html).not.toContain('Pay with Airwallex')
+    expect(html).not.toContain('aria-label="Airwallex payment"')
+    expect(html).not.toContain('Cancel order')
+    expect(html).toContain('Do not pay twice')
+    mocks.syncBuyerPayment.mockResolvedValue({ outcome: 'manual', payable: false })
+    expect(renderToStaticMarkup(await PaymentPage(page))).not.toContain('Pay with Airwallex')
+    mocks.syncBuyerPayment.mockResolvedValue({ outcome: 'deferred', payable: true })
+    expect(renderToStaticMarkup(await PaymentPage(page))).toContain('Pay with Airwallex')
+  })
+
   it('keeps old Stripe receipts readable without starting a new charge, cancellation or sandbox payment', async () => {
     mocks.buyerReceipt.mockResolvedValue({ ...pending, provider: 'stripe' })
     const html = renderToStaticMarkup(await PaymentPage(page))
@@ -173,6 +187,27 @@ describe('checkout and Airwallex returns', () => {
     expectAction(html, 'Back to knowledge base', 'btn')
     expectAction(html, 'Find orders', 'btn secondary')
     expect(html).not.toMatch(/<form|Subscription progress/)
+  })
+
+  it('[L18] only the payable action uses the default button across amounts and providers', async () => {
+    await fc.assert(fc.asyncProperty(
+      fc.constantFrom('airwallex', 'sandbox'),
+      fc.integer({ min: 1, max: 9999999 }),
+      fc.constantFrom(30, 365),
+      fc.constantFrom(undefined, 'payment', 'cancel'),
+      async (provider, amount, termDays, error) => {
+        const live = provider === 'airwallex'
+        mocks.airwallexEnabled.mockReturnValue(live)
+        mocks.buyerReceipt.mockResolvedValue({ ...pending, amount, provider, termDays })
+        const html = renderToStaticMarkup(await PaymentPage({ searchParams: Promise.resolve({ reference, error }) }))
+        const price = Math.floor(amount / 100) + '.' + String(amount % 100).padStart(2, '0')
+        expectAction(html, (live ? 'Pay with Airwallex' : 'Confirm demo payment') + ' ¥' + price, 'btn')
+        expectAction(html, 'Cancel order', 'btn secondary')
+        if (live) expectAction(html, 'Check again', 'btn secondary')
+        expect(html.match(/class="btn"/g)).toHaveLength(1)
+        expect(html.match(/aria-current="step"/g)).toHaveLength(1)
+      },
+    ), { numRuns: 32 })
   })
 
   it('keeps payment as the main action while the order is pending', async () => {

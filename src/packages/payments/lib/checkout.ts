@@ -55,6 +55,10 @@ function checkSession(order: Transaction, session: Awaited<ReturnType<typeof air
 export type Notification = Awaited<ReturnType<typeof airwallex.verifyEvent>>
 
 export async function syncPayment(order: Transaction, notification?: Notification): Promise<Outcome> {
+  return (await syncPaymentDetail(order, notification)).outcome
+}
+
+async function syncPaymentDetail(order: Transaction, notification?: Notification) {
   checkAirwallex(order)
   const { reference, buyer } = order
   if (!order.startedAt) throw new OrderError('支付单尚未建立，请核对原单。')
@@ -64,7 +68,7 @@ export async function syncPayment(order: Transaction, notification?: Notificatio
   if (!sessionId) {
     safeRetry(order.startedAt)
     if (notification) throw new OrderError('暂未找到原支付单，请核对原单。')
-    return 'deferred'
+    return { outcome: 'deferred' as Outcome, payable: true }
   }
   if (notifiedSession && notifiedSession !== sessionId) throw new ManualReview('支付会话不匹配。')
   const session = await airwallex.getSession(sessionId)
@@ -78,24 +82,24 @@ export async function syncPayment(order: Transaction, notification?: Notificatio
   }
   if ((session.status === 'EXPIRED' || session.status === 'CANCELLED') && !session.paymentIntent) {
     await closeUnpaid(order, sessionId)
-    return 'resolved'
+    return { outcome: 'resolved' as Outcome, payable: false }
   }
-  if (session.status === 'ACTIVE' && order.status === 'pending') return 'deferred'
+  if (session.status === 'ACTIVE' && order.status === 'pending') return { outcome: 'deferred' as Outcome, payable: true }
   if (session.status !== 'COMPLETED' || !session.paymentIntent) throw new ManualReview('渠道付款信息不完整。')
   const status = await airwallex.getPaymentStatus({
     paymentIntent: session.paymentIntent, reference, amount: order.amount,
   })
   if (status !== 'SUCCEEDED') {
     if (order.status !== 'pending') throw new ManualReview('原支付流水状态不一致，请人工核对。')
-    if (order.retryAt === null) return 'manual'
+    if (order.retryAt === null) return { outcome: 'manual' as Outcome, payable: false }
     const failed = notification?.type === 'payment_intent.payment_failed' ||
       ['REQUIRES_PAYMENT_METHOD', 'CANCELLED'].includes(status)
-    if (!failed && ['PENDING', 'PENDING_REVIEW', 'REQUIRES_CUSTOMER_ACTION'].includes(status)) return 'deferred'
+    if (!failed && ['PENDING', 'PENDING_REVIEW', 'REQUIRES_CUSTOMER_ACTION'].includes(status)) return { outcome: 'deferred' as Outcome, payable: false }
     const issue = failed ? '异步付款失败，请核对原单。' : '异步付款状态异常，请人工核对原单。'
     await db.prepare(`UPDATE payment_ledger SET issue=?,updated_at=?,retry_at=NULL WHERE reference=?
       AND EXISTS (SELECT 1 FROM orders WHERE reference=? AND status='pending')`)
       .bind(issue, now(), reference, reference).run()
-    return 'manual'
+    return { outcome: 'manual' as Outcome, payable: false }
   }
   if (order.status === 'refunded') {
     if (order.refundId) {
@@ -105,17 +109,17 @@ export async function syncPayment(order: Transaction, notification?: Notificatio
         throw new OrderError('已退款订单的渠道结果不一致，请人工核对。')
       }
     } else throw new ManualReview('已退款订单缺少退款编号。')
-    return 'resolved'
+    return { outcome: 'resolved' as Outcome, payable: false }
   }
   await confirmPayment(db, { reference, buyer, provider: 'airwallex', sessionId, paymentIntent: session.paymentIntent })
-  return 'resolved'
+  return { outcome: 'resolved' as Outcome, payable: false }
 }
 
 export async function syncBuyerPayment(reference: string) {
   const order = await myOrder(reference)
-  if (order.provider !== 'airwallex' || order.status !== 'pending' || !order.startedAt) return
+  if (order.provider !== 'airwallex' || order.status !== 'pending' || !order.startedAt) return null
   checkAirwallex(order)
-  await monitored(reference, 'payment', () => syncPayment(order))
+  return monitored(reference, 'payment', () => syncPaymentDetail(order))
 }
 
 async function closeUnpaid(order: Transaction, sessionId: string | null) {

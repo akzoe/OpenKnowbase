@@ -23,7 +23,7 @@ export default async function PaymentPage({ searchParams }: { searchParams: Prom
     return null
   })
   if (!receipt) return <Unavailable retry={payment} />
-  const { order, uncertain } = receipt
+  const { order, uncertain, payable } = receipt
   if (!order) return <Unavailable loginTo={reference && !(await viewer()) ? payment : undefined} />
   if (order.status === 'paid') {
     if (!order.startsAt || !order.endsAt) return <Unavailable retry={payment} />
@@ -42,7 +42,7 @@ export default async function PaymentPage({ searchParams }: { searchParams: Prom
   }
 
   const airwallex = order.provider === 'airwallex'
-  const available = !uncertain && order.provider === paymentProvider()
+  const available = !uncertain && payable && order.provider === paymentProvider()
 
   async function pay() {
     'use server'
@@ -90,7 +90,7 @@ export default async function PaymentPage({ searchParams }: { searchParams: Prom
       ) : null}
       {!uncertain && (
         <p className="notice">
-          {!available ? 'Payments are unavailable.' : airwallex
+          {!available ? (payable ? 'Payments are unavailable.' : 'Payment isn’t confirmed yet. If you paid, check again later. Do not pay twice.') : airwallex
             ? 'Payment isn’t confirmed yet. If you paid, check again later. Do not pay twice.'
             : 'Preview · This simulated payment lets you try reading without a real charge.'}
         </p>

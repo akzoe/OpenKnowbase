@@ -26,20 +26,22 @@ export function orderReference(...values: unknown[]) {
 
 export async function checkPayment(reference: string) {
   const order = reference ? await buyerReceipt(reference) : null
-  if (order?.provider !== 'airwallex' || order.status !== 'pending') return { order, uncertain: false }
+  if (order?.provider !== 'airwallex' || order.status !== 'pending') return { order, uncertain: false, payable: order?.status === 'pending' }
   if (!airwallexEnabled()) {
     reportTransactionFailure('configuration', reference)
-    return { order, uncertain: true }
+    return { order, uncertain: true, payable: false }
   }
 
   let uncertain = false
+  let payable = true
   try {
     const { syncBuyerPayment } = await import('@/packages/payments/process')
-    await syncBuyerPayment(reference)
+    payable = (await syncBuyerPayment(reference))?.payable ?? true
   } catch {
     reportTransactionFailure('query', reference)
     uncertain = true
+    payable = false
   }
   const current = await buyerReceipt(reference)
-  return { order: current, uncertain: uncertain && current?.status === 'pending' }
+  return { order: current, uncertain: uncertain && current?.status === 'pending', payable }
 }
