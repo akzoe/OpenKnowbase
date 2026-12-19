@@ -33,13 +33,13 @@
 ## Tracker
 
 - Project link or key: `github.com/akzoe/OpenKnowbase`
-- Active task link or key: 本次 lead 文档重写，2026-12-19，无外部任务编号。
+- Active task link or key: 当前无进行中任务；最近完成文档收口与守护测试发布，2026-12-19，无外部任务编号。
 
 当前事实：
 
-- 生产已上线 `839b95c`，Worker `fcce21b5-2ead-4f4b-8699-007ac5b2a767` 承接 100% 流量，回滚版本为 `ff8abb63-5712-48f1-8d0d-2be53c70b769`。见[发布记录](docs/verification.md#2026-12-19-付款按钮修复生产发布)。
+- 生产已上线 `07c68db`，Worker `7b63453d-1818-49a2-9e8b-991ac6e1aa60` 承接 100% 流量，回滚版本为 `fcce21b5-2ead-4f4b-8699-007ac5b2a767`。见[发布记录](docs/verification.md#2026-12-19-文档收口与守护测试生产发布)。
 - 未验证：真实邮件、Google 和 Apple 登录、真实商户收退款和对账、独立云端备份、定时补偿和告警送达。逐项见[上线资源清单](docs/launch.md)和[试运营验收](docs/pilot-acceptance.md)。
-- 未提交改动保留在工作区，含发布证据脚本强化草案和审计记录。以 `git status` 为准，不覆盖、不回退。
+- 工作区保留发布证据 format 3 准入草案和对应测试改动，云端备份账号就绪前不提交。以 `git status` 为准，不覆盖、不回退。
 - 历史发布和维护过程只写在[维护记录](docs/verification.md#维护记录)。本节只记当前事实。
 
 ## Local
