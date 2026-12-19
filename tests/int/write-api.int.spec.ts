@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite'
+import * as fc from 'fast-check'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { GET, POST } from '@/app/api/v1/write/route'
 
@@ -204,6 +205,36 @@ describe('write API', () => {
       expect(db.prepare('SELECT audience, summary, status FROM notes WHERE id = ?').get(result.id))
         .toEqual({ audience: 'members', summary: '公开摘要', status: 'published' })
     }
+  })
+
+  it('[L2] base visibility affects the receipt but never downgrades the stored audience', async () => {
+    await fc.assert(fc.asyncProperty(
+      fc.option(fc.integer({ min: 1, max: 99999 })),
+      fc.boolean(),
+      fc.string({ maxLength: 80 }),
+      async (version, restricted, text) => {
+        db.exec('SAVEPOINT visibility')
+        try {
+          db.prepare('UPDATE knowledge_bases SET effective_version_id = ?, restricted = ? WHERE id = 1')
+            .run(version, Number(restricted))
+          for (const audience of ['members', 'public', undefined]) {
+            const summary = `摘要:${text}。`
+            const body = `正文:\n${text}。`
+            const response = await call('POST', {
+              type: 'note', knowledgeBaseId: 1, title: '测试', audience, summary, body,
+            })
+            expect(response.status).toBe(201)
+            const result = await response.json() as { id: number; visibility: string }
+            const stored = db.prepare('SELECT audience, summary, body, status FROM notes WHERE id = ?').get(result.id)
+            const expected = audience ?? 'public'
+            expect(stored, 'persisted note audience').toEqual({ audience: expected, summary, body, status: 'published' })
+            expect(result.visibility).toBe(version === null ? 'unpublished' : restricted ? 'restricted' : expected)
+          }
+        } finally {
+          db.exec('ROLLBACK TO visibility; RELEASE visibility')
+        }
+      },
+    ), { numRuns: 40 })
   })
 
   it('creates and lists comments for a note', async () => {

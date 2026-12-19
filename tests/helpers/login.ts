@@ -22,7 +22,7 @@ export async function fillPrivate(field: Locator, value: string) {
   }
 }
 
-export async function verifyEmail(device: Page, email: string, password: string | null, action: string) {
+export async function requestDemoCode(device: Page, email: string) {
   const main = device.getByRole('main')
   const send = main.getByRole('button', { name: 'Get demo code' })
   await expect(send).toBeVisible()
@@ -34,6 +34,12 @@ export async function verifyEmail(device: Page, email: string, password: string 
   await expect(main.getByRole('alert')).toHaveCount(0)
   const code = await main.locator('#code-hint strong').innerText()
   if (!/^\d{6}$/.test(code)) throw new Error('Invalid preview code')
+  return code
+}
+
+export async function verifyEmail(device: Page, email: string, password: string | null, action: string) {
+  const main = device.getByRole('main')
+  const code = await requestDemoCode(device, email)
   await fillPrivate(main.getByLabel('Verification code', { exact: true }), code)
   if (password) await fillPrivate(main.getByLabel('New password', { exact: true }), password)
   await main.getByRole('button', { name: action, exact: true }).click()

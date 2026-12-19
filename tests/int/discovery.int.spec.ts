@@ -1,4 +1,5 @@
 import { text } from 'node:stream/consumers'
+import * as fc from 'fast-check'
 import { prerenderToNodeStream } from 'react-dom/static'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getPlatformProxy } from 'wrangler'
@@ -132,13 +133,32 @@ async function home(params: Query = {}) {
 }
 
 describe('首页创作者入口', () => {
+  it('[L25] every creation link follows the viewer role regardless of ownership and filters', async () => {
+    await fc.assert(fc.asyncProperty(
+      fc.constantFrom(null, 'reader', 'creator', 'admin'),
+      fc.integer({ min: 1, max: 10 }),
+      fc.constantFrom('', '知识库', '简介', '不存在'),
+      fc.boolean(),
+      async (role, id, q, empty) => {
+        viewer.mockResolvedValue(role ? { id, role } : null)
+        if (empty) listBases.mockResolvedValueOnce([])
+        const html = await home({ q })
+        const hrefs = Array.from(html.matchAll(/href="(\/creator-(?:dashboard|onboarding))"/g), m => m[1])
+        const count = (empty && q) || q === '不存在' ? 1 : 2
+        expect(hrefs).toEqual(Array(count).fill(role === 'creator' ? '/creator-dashboard' : '/creator-onboarding'))
+      },
+    ), { numRuns: 16, examples: [['creator', 9, '', false]] })
+  }, 30000)
+
   it('创作者在有结果、筛选无结果和空目录时均可进入工作台', async () => {
     viewer.mockResolvedValue({ id: 9, role: 'creator' })
     const action = /<a [^>]*href="\/creator-dashboard"[^>]*>Open dashboard<\/a>/g
     const results = await home()
     expect(results.match(action)).toHaveLength(2)
     expect(results).not.toContain('/creator-onboarding')
-    expect((await home({ q: '不存在' })).match(action)).toHaveLength(1)
+    const filtered = await home({ q: '不存在' })
+    expect(filtered.match(action)).toHaveLength(1)
+    expect(filtered).not.toContain('/creator-onboarding')
     listBases.mockResolvedValue([])
     const empty = await home()
     expect(empty.match(action)).toHaveLength(2)
@@ -175,6 +195,25 @@ describe('catalog pagination', () => {
       db.prepare('DELETE FROM knowledge_bases WHERE id IN (SELECT value FROM json_each(?))').bind(ids),
     ])
   })
+
+  it('[L17] count labels describe hidden matches even when the page cap prevents loading more', async () => {
+    await fc.assert(fc.asyncProperty(
+      fc.integer({ min: 1, max: 55 }),
+      fc.integer({ min: -5, max: 1 }),
+      fc.constantFrom('popular', 'latest'),
+      async (page, offset, sort) => {
+        const capacity = Math.min(page, 50) * 6
+        const size = capacity + offset
+        listBases.mockResolvedValue(bases.slice(0, size))
+        const html = await home({ page: String(page), sort })
+        const shown = html.match(/<article\b/g)?.length ?? 0
+        expect(shown).toBe(Math.min(capacity, size))
+        expect(html.match(/aria-live="polite"[^>]*>([^<]+)/)?.[1])
+          .toBe(`${shown < size ? 'Showing' : 'Total'} ${shown}`)
+        expect(html.includes('Load more knowledge bases')).toBe(shown < size && shown < 300)
+      },
+    ), { numRuns: 12, examples: [[50, 1, 'latest'], [50, 0, 'popular'], [49, 1, 'latest']] })
+  }, 30000)
 
   it.each([
     { size: 301, query: 'q=不存在', shown: 0, prefix: '', more: false },
@@ -216,6 +255,38 @@ describe('catalog pagination', () => {
 })
 
 describe('catalog categories', () => {
+  it('[L26] an unknown category always offers clearing the filter, even with a search term', async () => {
+    await fc.assert(fc.asyncProperty(
+      fc.string({ maxLength: 16 }),
+      fc.constantFrom('', '简介', 'no results'),
+      async (suffix, q) => {
+        const html = await home({ category: 'missing-' + suffix, q })
+        expect(html).toContain('This category is unavailable')
+        expect(html).not.toContain('shorter search')
+        expect(html).toMatch(/href="\/"[^>]*>Clear search and filters</)
+      },
+    ), { numRuns: 12 })
+  }, 30000)
+
+  it('[L32] retry round-trips search text, category, order and page after a failed load', async () => {
+    await fc.assert(fc.asyncProperty(
+      fc.string({ maxLength: 20 }),
+      fc.string({ maxLength: 20 }),
+      fc.constantFrom('popular', 'latest'),
+      fc.integer({ min: 1, max: 60 }),
+      async (term, slug, sort, page) => {
+        const params = { q: '书 & ' + term, category: '设计+/' + slug, sort, page: String(page) }
+        listBases.mockRejectedValueOnce(new Error('offline'))
+        const html = await home(params)
+        const href = html.match(/href="([^"]+)">Reload knowledge bases<\/a>/)?.[1]
+        expect(href).toBeDefined()
+        const retry = new URL(href!.replaceAll('&amp;', '&'), site)
+        expect(retry.origin + retry.pathname).toBe(site + '/')
+        expect(optionsFor(Object.fromEntries(retry.searchParams)), 'retry query after failed discovery').toEqual(optionsFor(params))
+      },
+    ), { numRuns: 24 })
+  }, 30000)
+
   it('分类不可用时提示清除筛选，不建议缩短关键词', async () => {
     await db.prepare(`INSERT INTO categories VALUES ('城市人文','urban',NULL,NULL,NULL,2,0)`).run()
     for (const params of [{ category: '城市人文' }, { category: 'urban' }, { category: 'unknown' },
@@ -231,6 +302,17 @@ describe('catalog categories', () => {
     await db.prepare(`INSERT INTO categories VALUES ('DESIGN','art',NULL,NULL,NULL,1,1)`).run()
     expect(await home({ category: 'art', q: '不存在' })).toContain('Filtering by “DESIGN”. Clear filters to browse all knowledge bases.')
     expect(await home({ q: '不存在' })).toContain('Try a shorter search or browse all knowledge bases.')
+  })
+
+  it('区分空目录和加载失败，重试保留原筛选条件', async () => {
+    listBases.mockResolvedValueOnce([])
+    const empty = await home()
+    expect(empty).toContain('No public knowledge bases yet')
+    expect(empty).not.toContain('Clear search and filters')
+    listBases.mockRejectedValueOnce(new Error('offline'))
+    const failed = await home({ category: 'urban' })
+    expect(failed).toContain('href="/?category=urban">Reload knowledge bases</a>')
+    expect(failed).not.toContain('This category is unavailable')
   })
 
   it('preserves derived categories, ranking and safe card projections without metadata', async () => {

@@ -1,6 +1,7 @@
+import * as fc from 'fast-check'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
-import { GET, POST } from '@/app/api/v2/[[...path]]/route'
+import * as handlers from '@/app/api/v2/[[...path]]/route'
 import { api } from '@/packages/http'
 import { legalVersion } from '@/packages/legal/version'
 
@@ -19,7 +20,7 @@ const origin = 'https://example.test'
 const base = origin + '/api/v2'
 const product = { title: 'Field notes', description: 'A guide', category: 'Travel', price30: 100, price365: 0 }
 function post(path: string, data: unknown, source = origin) {
-  return POST(new Request(base + path, {
+  return handlers.POST(new Request(base + path, {
     method: 'POST', headers: { origin: source, 'content-type': 'application/json' }, body: JSON.stringify(data),
   }))
 }
@@ -32,8 +33,11 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllEnvs())
 
 describe('Hono site API', () => {
+  const registered = api.routes.filter(route => route.method !== 'ALL')
+  const routes = [...new Set(registered.map(r => r.method + ' ' + r.path))].sort()
+
   it('lists live method/path pairs once and serves the same legal version as registration', async () => {
-    const response = await GET(new Request(base, { headers: { 'x-request-id': 'api.test-1' } }))
+    const response = await handlers.GET(new Request(base, { headers: { 'x-request-id': 'api.test-1' } }))
     expect(response.status).toBe(200)
     expect(response.headers.get('x-request-id')).toBe('api.test-1')
     expect(response.headers.get('cache-control')).toContain('no-store')
@@ -45,15 +49,16 @@ describe('Hono site API', () => {
       'POST /api/v2/creator/knowledge-bases', 'GET /api/v2/orders', 'POST /api/v2/admin/governance',
       'POST /api/v2/subsites/:site/publish', 'POST /api/v2/write',
     ]))
-    expect(new Set(data.routes).size).toBe(data.routes.length)
+    expect(data.routes).toEqual(routes)
+    for (const method of new Set(registered.map(r => r.method))) {
+      expect(handlers, method).toHaveProperty(method, expect.any(Function))
+    }
     const legal = await api.request(base + '/legal/privacy')
     expect(await legal.json()).toMatchObject({ data: { id: 'privacy', legalVersion } })
     expect((await api.request(base + '/missing')).status).toBe(404)
   })
 
   it('rejects anonymous private reads and cross-origin writes across all registered resources', async () => {
-    const routes = z.object({ data: z.object({ routes: z.array(z.string()) }) })
-      .parse(await (await api.request(base)).json()).data.routes
     for (const route of routes) {
       const [method, template] = route.split(' ')
       const path = template.replace(/:[a-zA-Z]+/g, '1')
@@ -65,6 +70,61 @@ describe('Hono site API', () => {
         expect(result.status, route).toBe(403)
       }
     }
+    expect(mocks.database).not.toHaveBeenCalled()
+    expect(mocks.create).not.toHaveBeenCalled()
+  })
+
+  const restricted = routes.filter(route => /^\w+ \/api\/v2\/(admin|creator)(\/|$)/.test(route))
+
+  it('[L31] Next dispatches every protected method with the same denial as the internal router', async () => {
+    const methods = [...new Set(restricted.map(route => route.split(' ')[0]))]
+    expect(methods).toContain('PATCH')
+    await fc.assert(fc.asyncProperty(
+      fc.integer({ min: 1, max: 999999 }),
+      fc.uuid(),
+      fc.string({ maxLength: 32 }),
+      async (id, trace, query) => {
+        for (const method of methods) {
+          const choices = restricted.filter(route => route.startsWith(method + ' '))
+          const path = choices[id % choices.length].split(' ')[1].replace(/:\w+/g, String(id))
+          const url = origin + path + '?' + new URLSearchParams({ q: query })
+          const request = () => new Request(url, { method, headers: { origin, 'x-request-id': trace } })
+          const handle = handlers[method as keyof typeof handlers]
+          expect(handle, method).toBeTypeOf('function')
+          const direct = await api.fetch(request())
+          const throughNext = await handle(request())
+          expect(direct.status).toBe(401)
+          expect(throughNext.status).toBe(direct.status)
+          expect(throughNext.headers.get('x-request-id')).toBe(trace)
+          expect(await throughNext.json()).toEqual(await direct.json())
+        }
+      },
+    ), { numRuns: 16 })
+  })
+
+  it.each(restricted)('checks the session before handling %s', async route => {
+    const [method, template] = route.split(' ')
+    const path = template.replace(/:\w+/g, '1')
+    const handle = handlers[method as keyof typeof handlers]
+    const request = () => handle(new Request(origin + path, {
+      method, headers: { origin, 'x-request-id': 'role-test' },
+    }))
+    const role = path.startsWith('/api/v2/admin/') ? 'admin' : 'creator'
+    mocks.viewer.mockResolvedValue({ id: 5, role, disabled: true })
+    const denied = await request()
+    expect(denied.status).toBe(401)
+    expect(denied.headers.get('cache-control')).toContain('no-store')
+    expect(denied.headers.get('x-request-id')).toBe('role-test')
+    expect(await denied.json()).toMatchObject({
+      data: null, error: { code: 'UNAUTHORIZED', message: expect.any(String) }, meta: { requestId: 'role-test' },
+    })
+
+    if (route === 'GET /api/v2/creator/invitation') return
+    const wrongRole = route === 'POST /api/v2/creator/applications' ? 'creator' : 'reader'
+    mocks.viewer.mockResolvedValue({ id: 5, role: wrongRole })
+    const forbidden = await request()
+    expect(forbidden.status).toBe(403)
+    expect(await forbidden.json()).toMatchObject({ error: { code: 'FORBIDDEN' } })
     expect(mocks.database).not.toHaveBeenCalled()
     expect(mocks.create).not.toHaveBeenCalled()
   })

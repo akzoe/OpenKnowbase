@@ -1,4 +1,5 @@
 // @vitest-environment node
+import * as fc from 'fast-check'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { POST as login } from '@/app/(frontend)/api/auth/login/route'
 import { POST as logout } from '@/app/(frontend)/api/auth/logout/route'
@@ -78,6 +79,26 @@ afterEach(() => {
 })
 
 describe('phone login and navigation', () => {
+  it('[L30] preserves admin KB targets with encoded navigation state and rejects invalid variants', async () => {
+    await fc.assert(fc.property(
+      fc.bigInt({ min: 1n, max: 999_999_999_999_999n }),
+      fc.string({ maxLength: 40 }),
+      (number, tab) => {
+        const id = String(number)
+        const suffix = `?${new URLSearchParams({ tab })}#notes`
+        const fallback = '/admin/kbs'
+        for (const page of ['new', id]) {
+          const target = `/admin/kbs/${page}${suffix}`
+          expect(safeReturnTo(target, fallback)).toBe(target)
+          expect(safeReturnTo(`https://example.org${target}`, fallback)).toBe(fallback)
+        }
+        for (const page of ['0', `0${id}`, `-${id}`, id.padEnd(16, '0'), `${id}/more`, `new/${id}`]) {
+          expect(safeReturnTo(`/admin/kbs/${page}${suffix}`, fallback)).toBe(fallback)
+        }
+      },
+    ))
+  })
+
   it('normalizes mainland phone numbers without accepting email as an identity', () => {
     expect(normalizePhone('138 0000 0099')).toBe(sandboxPhone)
     expect(normalizePhone('+86 138-0000-0099')).toBe(sandboxPhone)

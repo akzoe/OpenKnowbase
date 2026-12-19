@@ -1,0 +1,141 @@
+docs/deep-modules-inventory.md	1-3	R	history	迁移前 291 个文件的历史索引，以 bc749e8 树为引用来源，当前关系用 depcruise -T json 重算
+docs/deep-modules-inventory.md	5-5	J	history	机会编号和建议回归范围属于设计评估，不能推断断言充分
+docs/deep-modules-inventory.md	7-7	R	history	直接边、编译前边和替身引用计数口径，depcruise 不含字符串形式的 vi.mock
+docs/deep-modules-inventory.md	7-7	J	history	运行时文件访问和 HTTP 关系需另核，缺边不足以证明未使用
+docs/deep-modules-inventory.md	9-159	R	history	147 个应用和框架文件的路径、直接依赖、调用方及替身快照，当前图由 .dependency-cruiser.cjs 生成，替身需查测试源码
+docs/deep-modules-inventory.md	9-159	J	history	147 个应用和框架文件的机会列是迁移时建议分组，复查范围取决于变更
+docs/deep-modules-inventory.md	161-248	R	history	84 个实现和存储文件的路径、直接依赖、调用方及替身快照，当前图由 .dependency-cruiser.cjs 生成，替身需查测试源码
+docs/deep-modules-inventory.md	161-248	J	history	84 个实现和存储文件的机会列是迁移时建议分组，复查范围取决于变更
+docs/deep-modules-inventory.md	250-300	R	history	47 个测试与夹具的路径、直接依赖、调用方及替身快照，当前图由 .dependency-cruiser.cjs 生成，替身需查测试源码
+docs/deep-modules-inventory.md	250-300	J	history	47 个测试与夹具的机会列是迁移时建议分组，复查范围取决于变更
+docs/deep-modules-inventory.md	302-318	R	history	13 个脚本和根配置的路径、直接依赖、调用方及替身快照，当前图由 .dependency-cruiser.cjs 生成，替身需查测试源码
+docs/deep-modules-inventory.md	302-318	J	history	13 个脚本和根配置的机会列是迁移时建议分组，复查范围取决于变更
+docs/deep-modules-inventory.md	320-347	R	history	主题和源样式、脚本及迁移快照清单，可用 git ls-files 对应路径重列
+docs/deep-modules-inventory.md	320-347	J	history	哪些非脚本文件影响接口和验收未由导入图决定
+docs/deep-modules.md	1-10	R	history	历史工作树、编号和实施表头描述迁移前扫描，原记录可从 bc749e8 取回
+docs/deep-modules.md	11-12	R	history	报价、授权与支付投影的迁移实现与测试索引，见 src/packages 和 tests/int/commerce.int.spec.ts
+docs/deep-modules.md	13-14	R	history	发布、归属与归档的迁移实现与测试索引，见 src/packages 和 tests/int/admin-kbs.int.spec.ts
+docs/deep-modules.md	15-16	R	history	目录、阅读与公开搜索的迁移实现与测试索引，见 src/packages 和 tests/int/access.int.spec.ts
+docs/deep-modules.md	17-18	R	history	身份、验证和文件的迁移实现与测试索引，见 src/packages 和 tests/int/identity.int.spec.ts
+docs/deep-modules.md	19-20	R	history	分账、对账、分类和支持的迁移实现与测试索引，见 src/packages 和 tests/int/earnings.int.spec.ts
+docs/deep-modules.md	21-21	R	history	子站命令与快照的迁移实现与测试索引，见 src/packages 和 tests/int/subsite-domain.int.spec.ts
+docs/deep-modules.md	22-22	R	history	新旧接口兼容与法务版本的迁移实现与测试索引，见 src/packages 和 tests/int/hono.int.spec.ts
+docs/deep-modules.md	23-24	R	history	存储、发布、状态色与表单的迁移实现与测试索引，见 src/packages 和 tests/int/operations.int.spec.ts
+docs/deep-modules.md	26-30	J	history	61 项机会的优先级与分包取舍是历史判断，不作新包数量约束
+docs/deep-modules.md	32-38	R	history	迁移前依赖、重复定义及回跳现象，见旧扫描与 src/packages 新实现
+docs/deep-modules.md	32-38	J	history	首批切入顺序取决于改动风险
+docs/deep-modules.md	34-38	E	agent	消环、订单终态、权限、排序、协议和回跳用 .dependency-cruiser.cjs 与 tests/int 下 commerce、admin-kbs、access、hono、identity 套件复查
+docs/deep-modules.md	40-44	J	history	按规则重复、风险及复用收益判断是否抽象，建议名和优先级不构成当前约束
+docs/deep-modules.md	46-59	R	history	跨组导入、调用者与测试直接边计数可用 depcruise -T json 重算
+docs/deep-modules.md	48-59	J	history	调用数用于估算协调范围，各模块迁移顺序不能按调用数自动决定
+docs/deep-modules.md	61-70	R	history	交易、重试、历史查询和邮件的四个历史环及动态边，现查 .dependency-cruiser.cjs
+docs/deep-modules.md	65-70	J	history	依赖归属取决于流程，图上的环无法证明运行时故障
+docs/deep-modules.md	65-70	E	agent	禁止动态或纯类型环，见 .dependency-cruiser.cjs 和 tests/int/architecture.int.spec.ts
+docs/deep-modules.md	72-82	R	history	24 条反向边与 10 个应用直接访问存储的历史清单，实时依赖可由 depcruise 重算
+docs/deep-modules.md	76-82	E	agent	限制包反向导入路由和应用直接导入存储，见 .dependency-cruiser.cjs，改名转出数据库的语义尚无通用检查
+docs/deep-modules.md	84-97	R	history	支付现状列记录旧代码结构，按 bc749e8 的迁移编号追溯
+docs/deep-modules.md	88-97	J	history	支付优先级、接口命名和拆分建议依业务边界决定
+docs/deep-modules.md	88-88	E	agent	P01 报价换版、停售、自购与空价，候选复查 tests/int/commerce.int.spec.ts，未逐项验证覆盖
+docs/deep-modules.md	89-89	E	agent	P02 重放、续期和授权回滚，候选复查 tests/int/commerce.int.spec.ts，未逐项验证覆盖
+docs/deep-modules.md	90-90	E	agent	P03 关单竞争、重复和归属，候选复查 tests/int/commerce.int.spec.ts，未逐项验证覆盖
+docs/deep-modules.md	91-91	E	agent	P04 不确定结果留待核对、终态不重试，候选复查 tests/int/pilot-acceptance.int.spec.ts，未逐项验证覆盖
+docs/deep-modules.md	92-92	E	agent	P05 旧审核、处理中保权与退款原子撤权，候选复查 tests/int/commerce.int.spec.ts，未逐项验证覆盖
+docs/deep-modules.md	93-93	E	agent	P06 运营和告警共用超时及人工核对口径，候选复查 tests/int/operations.int.spec.ts，未逐项验证覆盖
+docs/deep-modules.md	94-94	E	agent	P07 读者列表分页、归属与内部备注隔离，候选复查 tests/int/payment-pages.int.spec.ts，未逐项验证覆盖
+docs/deep-modules.md	95-95	E	agent	P08 游客凭据用途和期限隔离，候选复查 tests/int/identity.int.spec.ts，未逐项验证覆盖
+docs/deep-modules.md	96-96	E	agent	P09 账单账号、币种、金额和事件核验，候选复查 tests/int/airwallex.int.spec.ts，未逐项验证覆盖
+docs/deep-modules.md	97-97	E	agent	P10 支付失败与跳转参数拒绝，候选复查 tests/int/payment-pages.int.spec.ts，未逐项验证覆盖
+docs/deep-modules.md	99-111	R	history	知识库与创作现状列记录旧代码结构，按 bc749e8 的迁移编号追溯
+docs/deep-modules.md	103-111	J	history	知识库与创作优先级、接口命名和拆分建议依业务边界决定
+docs/deep-modules.md	103-103	E	agent	K01 金额精度、空值、长度与封面归属，候选复查 tests/int/admin-kbs.int.spec.ts，未逐项验证覆盖
+docs/deep-modules.md	104-104	E	agent	K02 并发送审、驳回保留生效版、旧表单冲突，候选复查 tests/int/creator.int.spec.ts，未逐项验证覆盖
+docs/deep-modules.md	105-105	E	agent	K03 解除停售不自动上架，禁用用户不得开售，候选复查 tests/int/admin.int.spec.ts，未逐项验证覆盖
+docs/deep-modules.md	106-106	E	agent	K04 会员正文不意外公开，草稿与直接发布隔离，候选复查 tests/int/admin-kbs.int.spec.ts，未逐项验证覆盖
+docs/deep-modules.md	107-107	E	agent	K05 拒绝同名、跨库、非空栏目删除，候选复查 tests/int/admin-kbs.int.spec.ts，未逐项验证覆盖
+docs/deep-modules.md	108-108	E	agent	K06 归档与恢复的列表统计和订阅权益，候选复查 tests/int/admin-kbs.int.spec.ts，未逐项验证覆盖
+docs/deep-modules.md	109-109	E	agent	K07 伪造身份、缺确认、版本或库不符不得写入，候选复查 tests/int/admin-api.int.spec.ts，未逐项验证覆盖
+docs/deep-modules.md	110-110	E	agent	K08 工作台进度不跨库，隐藏他人草稿，候选复查 tests/int/creator.int.spec.ts，未逐项验证覆盖
+docs/deep-modules.md	111-111	E	agent	K09 写入计数、编号、触发器与审计回滚，另需隔离 D1，候选复查 tests/int/admin-kbs.int.spec.ts，未逐项验证覆盖
+docs/deep-modules.md	113-124	R	history	阅读与发现现状列记录旧代码结构，按 bc749e8 的迁移编号追溯
+docs/deep-modules.md	117-124	J	history	阅读与发现优先级、接口命名和拆分建议依业务边界决定
+docs/deep-modules.md	117-117	E	agent	R01 同身份目录权限一致及跨库回跳，候选复查 tests/int/access.int.spec.ts，未逐项验证覆盖
+docs/deep-modules.md	118-118	E	agent	R02 同序空栏、跨栏双向和首尾边界，候选复查 tests/int/access.int.spec.ts，未逐项验证覆盖
+docs/deep-modules.md	119-119	E	agent	R03 预览不取正文，版本复核和元数据隔离，候选复查 tests/int/access.int.spec.ts，未逐项验证覆盖
+docs/deep-modules.md	120-120	E	agent	R04 实际阅读进度、跨设备时间与试读隔离，候选复查 tests/int/account.int.spec.ts，未逐项验证覆盖
+docs/deep-modules.md	121-121	E	agent	R05 授权起止、退款撤权、游客身份隔离，候选复查 tests/int/access.int.spec.ts，未逐项验证覆盖
+docs/deep-modules.md	122-122	E	agent	R06 301 项分页上限和失效筛选，候选复查 tests/int/discovery.int.spec.ts，未逐项验证覆盖
+docs/deep-modules.md	123-123	E	agent	R07 事件尺寸、名称、限流和隐藏库隔离，候选复查 tests/int/discovery.int.spec.ts，未逐项验证覆盖
+docs/deep-modules.md	124-124	E	agent	R08 停售、禁用、撤回与正文的检索可见性，候选复查 tests/int/discovery.int.spec.ts，未逐项验证覆盖
+docs/deep-modules.md	126-138	R	history	身份与账户现状列记录旧代码结构，按 bc749e8 的迁移编号追溯
+docs/deep-modules.md	130-138	J	history	身份与账户优先级、接口命名和拆分建议依业务边界决定
+docs/deep-modules.md	130-130	E	agent	I01 匿名、禁用、角色与写入复核，候选复查 tests/int/hono.int.spec.ts，未逐项验证覆盖
+docs/deep-modules.md	131-131	E	agent	I02 登录失败计数、退出和同意检查，候选复查 tests/int/loginAttempts.int.spec.ts，未逐项验证覆盖
+docs/deep-modules.md	132-132	E	agent	I03 本人资料、注销条件与字段隔离，候选复查 tests/int/account.int.spec.ts，未逐项验证覆盖
+docs/deep-modules.md	133-133	E	agent	I04 站内管理目标、外站、控制字符、循环，候选复查 tests/int/identity.int.spec.ts，未逐项验证覆盖
+docs/deep-modules.md	134-134	E	agent	I05 地址规范、重复账号和游客凭据，候选复查 tests/int/identity.int.spec.ts，未逐项验证覆盖
+docs/deep-modules.md	135-135	E	agent	I06 注册、绑定、找回验证码用途、过期与重放，候选复查 tests/int/phone.int.spec.ts，未逐项验证覆盖
+docs/deep-modules.md	136-136	E	agent	I07 沙盒隔离和重置后会话失效，候选复查 tests/int/phone.int.spec.ts，未逐项验证覆盖
+docs/deep-modules.md	137-137	E	agent	I08 回调重放、账号冲突、绑定和同意，候选复查 tests/int/social.int.spec.ts，未逐项验证覆盖
+docs/deep-modules.md	138-138	E	agent	I09 头像大小、格式、缓存与注销清理，候选复查 tests/int/avatar.int.spec.ts，未逐项验证覆盖
+docs/deep-modules.md	140-140	J	history	会话过期时保留表单或参数需产品判断
+docs/deep-modules.md	140-148	R	history	历史 safeReturnTo 样本只测函数，现见 src/packages/identity/addresses.ts
+docs/deep-modules.md	144-148	E	agent	管理页和法务目标的回跳回归，见 tests/int/identity.int.spec.ts
+docs/deep-modules.md	150-160	R	history	运营和财务现状列记录旧代码结构，按 bc749e8 的迁移编号追溯
+docs/deep-modules.md	154-160	J	history	运营和财务优先级、接口命名和拆分建议依业务边界决定
+docs/deep-modules.md	154-154	E	agent	O01 日界、翻页、币种、响应与重复复核，候选复查 tests/int/reconciliation.int.spec.ts，未逐项验证覆盖
+docs/deep-modules.md	155-155	E	agent	O02 历史比例、退款冲销和凭据幂等，候选复查 tests/int/earnings.int.spec.ts，未逐项验证覆盖
+docs/deep-modules.md	156-156	E	agent	O03 邀请有效期、重复审批和并发停用，候选复查 tests/int/earnings.int.spec.ts，未逐项验证覆盖
+docs/deep-modules.md	157-157	E	agent	O04 治理审计幂等、会话撤销、解除停售，候选复查 tests/int/admin.int.spec.ts，未逐项验证覆盖
+docs/deep-modules.md	158-158	E	agent	O05 分类引用约束、别名冲突和空分类，候选复查 tests/int/discovery.int.spec.ts，未逐项验证覆盖
+docs/deep-modules.md	159-159	E	agent	O06 目标归属、状态冲突、内部备注与审计，候选复查 tests/int/support.int.spec.ts，未逐项验证覆盖
+docs/deep-modules.md	160-160	E	agent	O07 分页统计、回收站、注销和资金单位，候选复查 tests/int/admin-api.int.spec.ts，未逐项验证覆盖
+docs/deep-modules.md	162-170	R	history	子站现状列记录旧代码结构，按 bc749e8 的迁移编号追溯
+docs/deep-modules.md	166-170	J	history	子站优先级、接口命名和拆分建议依业务边界决定
+docs/deep-modules.md	166-166	E	agent	S01 命令载荷与各角色权限，候选复查 tests/int/subsite-api.int.spec.ts，未逐项验证覆盖
+docs/deep-modules.md	167-167	E	agent	S02 导航循环、首页、引用与快照隔离，候选复查 tests/int/subsite-domain.int.spec.ts，未逐项验证覆盖
+docs/deep-modules.md	168-168	E	agent	S03 请求重放、载荷冲突与并发发布，候选复查 tests/int/subsite-domain.int.spec.ts，未逐项验证覆盖
+docs/deep-modules.md	169-169	E	agent	S04 下线、草稿和跨站页面限制，候选复查 tests/int/subsite-api.int.spec.ts，未逐项验证覆盖
+docs/deep-modules.md	170-170	E	agent	S05 工厂与 D1 一致性、禁止私有导入，候选复查 tests/int/subsite-domain.int.spec.ts，未逐项验证覆盖
+docs/deep-modules.md	172-182	R	history	HTTP 与兼容现状列记录旧代码结构，按 bc749e8 的迁移编号追溯
+docs/deep-modules.md	176-182	J	history	HTTP 与兼容优先级、接口命名和拆分建议依业务边界决定
+docs/deep-modules.md	176-176	E	agent	H01 两版响应结构及新路由禁止反向依赖，候选复查 tests/int/hono.int.spec.ts，未逐项验证覆盖
+docs/deep-modules.md	177-177	E	agent	H02 空响应、头像、请求编号、缓存和错误码，候选复查 tests/int/hono.int.spec.ts，未逐项验证覆盖
+docs/deep-modules.md	178-178	E	agent	H03 空库、缺表与存活探测，候选复查 tests/int/api.int.spec.ts，未逐项验证覆盖
+docs/deep-modules.md	179-179	E	agent	H04 法务版本、页面、站点地图和接口一致，候选复查 tests/int/legal.int.spec.ts，未逐项验证覆盖
+docs/deep-modules.md	180-180	E	agent	H05 日志字段及失败告警范围，候选复查 tests/int/commerce.int.spec.ts，未逐项验证覆盖
+docs/deep-modules.md	181-181	E	agent	H06 退役路由的 410 格式和方法兼容，候选复查 tests/int/api.int.spec.ts，未逐项验证覆盖
+docs/deep-modules.md	182-182	E	agent	H07 脚本会员存储、时间、归档库与回执，候选复查 tests/int/write-api.int.spec.ts，未逐项验证覆盖
+docs/deep-modules.md	184-193	R	history	存储与界面现状列记录旧代码结构，按 bc749e8 的迁移编号追溯
+docs/deep-modules.md	188-193	J	history	存储与界面优先级、接口命名和拆分建议依业务边界决定
+docs/deep-modules.md	188-188	E	agent	X01 初始化、角色、并发与 Worker 重启，候选复查 tests/int/media.int.spec.ts，未逐项验证覆盖
+docs/deep-modules.md	189-189	E	agent	X02 迁移、外键和生成物，历史迁移排序尚无专项检查，候选复查 tests/int/operations.int.spec.ts，未逐项验证覆盖
+docs/deep-modules.md	190-190	E	agent	X03 离线准入绑定提交与清单核验，候选复查 tests/int/operations.int.spec.ts，未逐项验证覆盖
+docs/deep-modules.md	191-191	E	agent	X04 Next 与 Worker 角色断言、重启和上传范围，候选复查 tests/int/maintenance.int.spec.ts，未逐项验证覆盖
+docs/deep-modules.md	192-192	E	agent	X05 键盘、重复提交、窄屏和语言，候选复查 tests/e2e/layout.e2e.spec.ts，未逐项验证覆盖
+docs/deep-modules.md	193-193	E	agent	X06 状态色、删除确认与输入保留，候选复查 tests/int/admin-kbs.int.spec.ts，未逐项验证覆盖
+docs/deep-modules.md	195-195	J	history	小工具与框架文件是否独立打包需评估实际用途
+docs/deep-modules.md	195-195	R	history	历史孤立文件可用 depcruise 的 dependents 重查
+docs/deep-modules.md	197-203	J	history	试点、拆环、高风险写入和迁移顺序为一次性项目选择
+docs/deep-modules.md	199-203	E	agent	正反例、反向边和通配导出见 tests/int/architecture.int.spec.ts，D1 行为另需 scripts/wf-check.sh
+docs/deep-modules.md	205-218	R	history	旧工具版本、模板和命令退出码为历史扫描结果，当前 CLI 由 package.json 指定
+docs/deep-modules.md	211-217	E	agent	允许入口和同包夹具，拒绝私有导入、测试泄漏和类型环，见 tests/int/architecture.int.spec.ts
+docs/deep-modules.md	220-220	R	history	包测试发现、快照白名单和 typecheck 入口见 vitest.config.mts、scripts/wf-ubuntu.sh 和 scripts/wf-check.sh
+docs/deep-modules.md	220-220	E	agent	快照必须含根配置和测试输入，尚缺完整离线上传清单回归
+docs/deep-modules.md	222-227	R	history	旧文件计数、导入边、测试替身和指纹属于给定工作树，重算用 git ls-files 和 depcruise
+docs/deep-modules.md	225-226	J	history	HTTP、SQL、模拟对象的实际覆盖不能仅按静态引用数判断
+docs/deep-modules.md	229-229	J	history	权限、兼容字段及适配器取舍需按业务决定，静态扫描不能证明行为等价
+src/packages/README.md	1-3	J	agent	按业务组织入口，权限、并发和失败语义的归属需结合调用者决定
+src/packages/README.md	3-3	E	agent	包内子目录私有，禁止全量通配导出，见 .dependency-cruiser.cjs 和 tests/int/architecture.int.spec.ts，逐名转出所有符号仍需审查
+src/packages/README.md	5-11	R	agent	排序去重示例及输入不变性已见 src/packages/example/tests/example.test.ts
+src/packages/README.md	5-5	E	agent	测试只走公开入口，查 .dependency-cruiser.cjs，包内测试发现由 vitest.config.mts 定义，误放位置尚无独立检查
+src/packages/README.md	13-15	R	agent	类型生成及边界检查顺序见 package.json 的 typecheck
+src/packages/README.md	15-15	E	agent	类型边和动态导入由 tests/int/architecture.int.spec.ts 实测
+src/packages/README.md	17-17	E	agent	外部调用仅从包根导入，见 .dependency-cruiser.cjs 与 tests/int/architecture.int.spec.ts
+src/packages/README.md	18-18	E	agent	跨包只访问公开入口，见 .dependency-cruiser.cjs 与 tests/int/architecture.int.spec.ts
+src/packages/README.md	19-19	E	agent	包内测试可用本包夹具，禁止直达实现，见 .dependency-cruiser.cjs 与 tests/int/architecture.int.spec.ts
+src/packages/README.md	20-20	E	agent	生产代码不得依赖测试，见 .dependency-cruiser.cjs 与 tests/int/architecture.int.spec.ts
+src/packages/README.md	21-21	E	agent	包括类型依赖在内不得成环，见 .dependency-cruiser.cjs 与 tests/int/architecture.int.spec.ts
+src/packages/README.md	22-22	E	agent	包不得反向依赖应用，见 .dependency-cruiser.cjs 与 tests/int/architecture.int.spec.ts
+src/packages/README.md	23-23	E	agent	应用和 HTTP 通过领域包访问存储，见 .dependency-cruiser.cjs 与 tests/int/architecture.int.spec.ts
+src/packages/README.md	25-25	J	agent	依赖图无法判断任意 HTTP、SQL 和动态字符串语义，需要人工选权限与事务场景
+src/packages/README.md	25-25	E	agent	角色和字段隔离、事务回滚可通过 tests/int/hono.int.spec.ts 与 tests/int/commerce.int.spec.ts 验证

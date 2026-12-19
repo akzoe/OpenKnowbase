@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import * as fc from 'fast-check'
 import { globSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import ts from 'typescript'
@@ -79,4 +80,24 @@ it('主题使用方只引用当前入口提供的变量', async () => {
   const probe = colorProbe()
   expect(probe).toContain('var(')
   expect(missing(probe, base), '订单颜色探针').toEqual([])
+})
+
+it('[L23] removing any referenced theme tokens identifies exactly the broken consumers', async () => {
+  const shared = declarations(stylesheet(theme).rules, ':root')
+  const probe = colorProbe()
+  const payment = stylesheet('src/app/(frontend)/payment/payment.module.css')
+  const consumers = [probe, payment.text, stylesheet(frontend).text]
+  const references = consumers.map(css => shared.filter(name =>
+    css.split('var(').slice(1).some(ref => ref.trimStart().split(/[,)]/, 1)[0] === name),
+  ))
+  const used = [...new Set(references.flat())]
+  await fc.assert(fc.property(fc.subarray(used, { minLength: 1 }), removed => {
+    expect(missing(probe, shared), 'unknown checkout probe token').toEqual([])
+    expect(references[0]).toEqual(expect.arrayContaining(['--brand-8', '--foreground-primary', '--foreground-invert']))
+    const available = shared.filter(name => !removed.includes(name))
+    for (const [index, css] of consumers.entries()) {
+      const lost = references[index].filter(name => removed.includes(name))
+      expect(missing(css, available).filter(name => shared.includes(name)).sort()).toEqual(lost.sort())
+    }
+  }), { examples: [[references[0]]] })
 })

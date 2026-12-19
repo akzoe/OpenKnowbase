@@ -1,3 +1,4 @@
+import * as fc from 'fast-check'
 import { expect, test, type Page } from '@playwright/test'
 import { login } from '../helpers/login'
 
@@ -32,6 +33,42 @@ async function checkLayout(page: Page) {
     expect.soft(problems, `${new URL(page.url()).pathname} at ${width}px`).toEqual([])
   }
 }
+
+test('[L16] 手机导航标签不拆行，登录入口与发现入口同行', async ({ page }) => {
+  const widths = fc.integer({ min: 320, max: 576 })
+  const options = { numRuns: 12, examples: [[320], [352], [353], [375]] as [number][] }
+  await page.goto('/')
+  await page.evaluate(() => document.fonts.ready)
+  const nav = page.getByRole('navigation', { name: 'Main navigation' })
+  const discover = nav.getByRole('link', { name: 'Discover' })
+  const signIn = nav.getByRole('link', { name: 'Sign in' })
+  await fc.assert(fc.asyncProperty(widths, async width => {
+    await page.setViewportSize({ width, height: 800 })
+    // Exercise the default font and slightly wider glyphs, as on other platforms.
+    for (const spacing of ['', '0.04em']) {
+      await nav.evaluate((node, value) => { node.style.letterSpacing = value }, spacing)
+      const first = await discover.boundingBox()
+      const last = await signIn.boundingBox()
+      expect(Math.abs(first!.y - last!.y), 'sign-in wrapped away from discover').toBeLessThan(4)
+      expect(last!.x + last!.width).toBeLessThanOrEqual(width + 1)
+    }
+  }), options)
+
+  await login(page, 'admin', '/admin/orders')
+  await page.evaluate(() => document.fonts.ready)
+  const links = page.getByRole('navigation', { name: '管理后台' }).getByRole('link')
+  await expect(links).toHaveCount(7)
+  await fc.assert(fc.asyncProperty(widths, async width => {
+    await page.setViewportSize({ width, height: 800 })
+    const labels = await links.evaluateAll(items => items.map(item => {
+      const range = document.createRange()
+      range.selectNodeContents(item)
+      return { row: item.getBoundingClientRect().top, lines: range.getClientRects().length }
+    }))
+    expect(labels.map(label => label.lines), 'admin navigation label wrapped').toEqual(Array(7).fill(1))
+    expect(new Set(labels.map(label => label.row)).size).toBeLessThanOrEqual(2)
+  }), options)
+})
 
 test('公开页面在手机和桌面显示完整，按钮都有可读名称', async ({ page }) => {
   for (const path of ['/', '/login', '/login?mode=register', '/recover', '/orders/lookup', '/account',
@@ -101,6 +138,27 @@ test('Payload 编辑页的长标题不会把账户入口挤出手机屏幕', asy
   await expect(page.locator('.step-nav__last')).toHaveText(title)
   await expect(page.locator('.app-header__account')).toBeInViewport({ ratio: 1 })
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+})
+
+test('[L22] Payload 长标题随屏宽收缩，账户按钮始终可见', async ({ page }) => {
+  await login(page, 'admin', '/admin/orders')
+  await page.goto('/admin/collections/users?where[username][equals]=siteadmin')
+  await page.locator('tbody a[href^="/admin/collections/users/"]').first().click()
+  const label = page.locator('.step-nav__last')
+  const account = page.locator('.app-header__account')
+  await expect(label).toBeVisible()
+  await page.evaluate(() => document.fonts.ready)
+  // Stress the live breadcrumb without changing any stored account fields.
+  await fc.assert(fc.asyncProperty(
+    fc.integer({ min: 320, max: 575 }),
+    fc.integer({ min: 25, max: 254 }),
+    async (width, length) => {
+      await page.setViewportSize({ width, height: 800 })
+      await label.evaluate((node, length) => { node.textContent = 'W'.repeat(length) }, length)
+      await expect(account, 'Payload account outside viewport').toBeInViewport({ ratio: 1 })
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+    },
+  ), { numRuns: 12, endOnFailure: true, examples: [[320, 254], [375, 25]] })
 })
 
 test('读者账户和创作者申请表单在窄屏内可用', async ({ page }) => {

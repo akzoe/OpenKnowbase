@@ -1,0 +1,209 @@
+AGENTS.md	1-3	J	agent	仓库级入口和命令位置，工作范围由请求决定。
+AGENTS.md	5-5	E	agent	包边界与调用方导入由 .dependency-cruiser.cjs 和 tests/int/architecture.int.spec.ts 验证。
+AGENTS.md	7-7	J	agent	交接、用户偏好、旧错误与重叠修改的归属需要判断。
+AGENTS.md	7-7	E	agent	记录初始状态可用 git status --short --branch，缺少前后对比入口。
+AGENTS.md	8-8	J	agent	首次运行、选择相关章节和追踪读写双方依赖任务范围。
+AGENTS.md	8-8	E	agent	原工作区基线能运行 package.json 的 test:local，选取受影响项仍需判断。
+AGENTS.md	9-13	J	agent	按发现、账户、创作、订单、写入、子站和基础设施选读章节，属于导航建议。
+AGENTS.md	14-14	E	agent	依赖、测试和文档链接可用 package.json 的 check:local 与 tests/int/maintenance.int.spec.ts 验证。
+AGENTS.md	14-14	E	agent	scripts/with-scratch.ts 负责受管副本清理，git status 可列出遗留文件但不判断归属。
+AGENTS.md	14-14	J	agent	判断业务变化、台账更新和授权范围，已有记录不能仅凭时间重写。
+AGENTS.md	16-16	J	agent	外部操作授权、结果不明时的核实和个人信息界限依赖现场。
+AGENTS.md	16-16	E	agent	scripts/wf-check.sh 提供临时数据，凭据与日志缺少覆盖所有输出的自动检查。
+AGENTS.md	18-20	R	agent	Next 生成区边界和标题来自 node_modules/next/dist/server/lib/generate-agent-files.js。
+AGENTS.md	22-22	J	agent	选择当前安装版本的相关指南及评估弃用影响需要具体任务。
+AGENTS.md	24-26	R	agent	next dev 自动回写区块可核对 node_modules/next/dist/server/lib/generate-agent-files.js。
+AGENTS.md	24-24	J	agent	生成变更是否可提交仍取决于用户授权。
+README.md	1-3	R	human	产品、试读、订阅周期、运营和真实与模拟付款见 src/packages/reading、src/packages/payments 和 src/packages/airwallex。
+README.md	5-5	R	human	创作者邀请、注册、社交登录、工单与对账对应 src/packages 下各业务包。
+README.md	5-5	J	human	每日对账安排及商业启用前的现场、法律与资源审查需责任人确认。
+README.md	7-9	R	human	技术栈与版本见 package.json、src/app 和 src/payload.config.ts。
+README.md	11-11	E	human	接口目录与实际方法匹配由 tests/int/hono.int.spec.ts 检查。
+README.md	12-12	R	human	页面分组与路由入口直接见 src/app。
+README.md	13-13	R	human	业务入口已迁到 src/packages，旧 src/lib 说明过时。
+README.md	13-13	J	agent	字段变更时核对 Payload 和直接 SQL 的读写语义，依赖图不能判断数据一致性。
+README.md	14-14	R	human	D1、R2、OpenNext 和 Workers 绑定见 src/payload.config.ts、wrangler.jsonc 和 package.json。
+README.md	16-18	R	human	Node 与 pnpm 版本以 package.json 的 engines 和 packageManager 为准。
+README.md	20-20	J	human	首次运行选干净副本，留意 .wrangler 持久数据以及当前终端上下文。
+README.md	20-23	E	human	锁文件安装与失败停止可用 pnpm install --frozen-lockfile，安装与初始化仍是分开步骤。
+README.md	24-27	E	human	本地模式、同源地址及随机临时值见 scripts/wf-check.sh，初始化校验见 scripts/seed.ts。
+README.md	28-29	E	human	迁移和初始化失败时不得启动，由 package.json 的 dev:init 与 tests/int/maintenance.int.spec.ts 验证。
+README.md	31-31	R	human	迁移、初始化输出及就绪查询范围见 scripts/seed.ts 和 src/packages/health/server.ts。
+README.md	31-33	J	human	缺配置或 503 时按现场状态选择恢复步骤，需区分空数据和运行故障。
+README.md	33-33	E	human	就绪响应、试读和来源一致性见 scripts/verify-preview.mjs 与 tests/int/hono.int.spec.ts。
+README.md	35-35	R	human	样例角色、登录入口与重复初始化复用账户见 scripts/seed-content.ts 和 scripts/seed.ts。
+README.md	35-35	J	human	保留原密码和停止当前服务是操作者的本地决定。
+README.md	37-37	E	human	注册、购买、换机、恢复与退款见 tests/e2e/buyer-journey.e2e.spec.ts 和 tests/e2e/commerce.e2e.spec.ts。
+README.md	37-37	J	human	选用可丢弃数据需要确认当前数据库归属。
+README.md	39-41	J	human	维护导航、上次工作与验收范围需结合当前问题取舍。
+README.md	41-41	E	human	无服务的本地验证由 package.json 的 test:local 提供。
+preferences.md	1-3	J	agent	仅用户明确提出的偏好有效，不能从偏好推断授权。
+preferences.md	5-5	J	agent	简体中文、结果优先和简洁风险说明是沟通偏好。
+preferences.md	6-6	E	agent	scripts/with-scratch.ts 与 tests/int/maintenance.int.spec.ts 约束受管临时目录及失败清理。
+preferences.md	6-6	J	agent	对其他会话遗留文件核对归属，避免误删。
+preferences.md	7-7	J	agent	注释取舍与文档可读性需结合维护者判断。
+preferences.md	8-8	J	agent	只用 Ubuntu 隔离预览后直发生产，停用预生产是用户指定的运维策略。
+preferences.md	8-8	E	agent	scripts/wf-ubuntu.sh 和 scripts/ops-release.mjs 提供预览与准入，尚不能证明所有手工发布都遵守顺序。
+project-context.md	1-5	J	history	从代码重建维护资料是历史工作目标。
+project-context.md	7-9	J	agent	交接是否足够以及事实有无变化需人工判断。
+project-context.md	9-9	E	agent	台账与测试引用由 tests/int/maintenance.int.spec.ts 核对，反例由 scripts/prove-guards.ts 验证。
+project-context.md	11-15	J	agent	本地运行、偏好、业务索引与历史证据的阅读顺序属于导航。
+project-context.md	15-15	J	history	旧记录只代表当时输入，不能推断当前运行状态。
+project-context.md	17-19	R	agent	模块位置和依赖检查见 src/packages、package.json 的 typecheck。
+project-context.md	21-25	J	history	生产发布顺序、已应用迁移、空目录和外部服务开通情况属于当时观察。
+project-context.md	23-23	E	agent	接口发现、兼容访问可查 tests/int/hono.int.spec.ts 和 tests/int/api.int.spec.ts。
+project-context.md	27-27	J	human	指定 Ubuntu 预览、停用旧站及外部验收范围属于人工运维决策。
+project-context.md	29-35	J	history	阅读与创作者入口、主题沿革和旧预生产演练仅反映当时工作区。
+project-context.md	29-31	E	agent	阅读、筛选和主题行为见 tests/int/access.int.spec.ts、tests/int/discovery.int.spec.ts、tests/int/theme.int.spec.ts。
+project-context.md	35-35	E	agent	窄屏与冲突后表单状态见 tests/e2e/layout.e2e.spec.ts 和 tests/e2e/admin.e2e.spec.ts。
+project-context.md	37-37	R	agent	邮箱、社交登录、渠道和分成实现见 src/packages。
+project-context.md	37-37	E	agent	交易闭环及收入冲销由 tests/e2e/buyer-journey.e2e.spec.ts 和 tests/int/earnings.int.spec.ts 分段检查。
+project-context.md	37-39	J	history	邀请试运营、历史渠道、资源开通与真实资金验证缺口属于旧验收记录。
+project-context.md	41-45	J	history	界面、快照、文档与回归保护的历次改造有独立历史证据。
+project-context.md	41-41	E	agent	搜索焦点、图片与运营表单见 tests/e2e/frontend.e2e.spec.ts 和 tests/e2e/admin.e2e.spec.ts。
+project-context.md	47-47	E	agent	同时校验会员回执与存储值，见 tests/int/write-api.int.spec.ts 和 scripts/prove-guards.ts。
+project-context.md	49-49	E	agent	并发发布已有 tests/int/subsite-domain.int.spec.ts，退回再送审的浏览器专项仍需核查。
+project-context.md	51-58	J	history	旧工作树、部署和隔离验收状态只对应当时版本。
+project-context.md	53-53	E	agent	git status --short --branch 可重查当前状态。
+project-context.md	58-58	E	agent	限制单个页面数据 worker 由 tests/int/maintenance.int.spec.ts 校验。
+project-context.md	59-59	J	agent	未确认归属的旧副本与日志应保留。
+project-context.md	60-60	J	history	当时常驻进程、定时任务与未提交代码差异不代表当前状态。
+docs/verification.md	1-3	E	agent	git rev-parse、status、diff 和 hash-object 可记录受测输入，缺少统一采集和前后环境比较。
+docs/verification.md	3-3	J	agent	哪些未提交更改对验证有影响需人工判断。
+docs/verification.md	5-7	R	agent	typecheck 组合依赖检查和 TypeScript 的方式见 package.json 与 .dependency-cruiser.cjs。
+docs/verification.md	9-12	E	agent	无持久数据的集成测试入口见 package.json 的 test:local。
+docs/verification.md	13-15	E	agent	静态检查由 package.json 的 lint、typecheck 与 scripts/wf-check.sh 执行。
+docs/verification.md	17-17	E	agent	退出码、实际运行项、跳过和类型生成可由 scripts/prove-guards.ts、scripts/wf-check.sh 核对，全套尚无统一跳过门禁。
+docs/verification.md	17-17	R	agent	旧 ESLint 范围和 TypeScript 参数直接取自该段命令。
+docs/verification.md	19-19	R	agent	发现、串行、环境和维护断言见 vitest.config.mts、vitest.setup.ts、tests/int/maintenance.int.spec.ts。
+docs/verification.md	19-19	E	agent	正常、错误和恢复验证由 scripts/prove-guards.ts 覆盖部分入口。
+docs/verification.md	21-21	E	agent	主题变量和布局实际呈现见 tests/int/theme.int.spec.ts 和 tests/e2e/layout.e2e.spec.ts。
+docs/verification.md	23-27	E	agent	搜索、图片、屏宽、弹窗与双窗口冲突由 tests/e2e 下 frontend、layout、avatar、admin 等用例执行。
+docs/verification.md	29-29	J	agent	交易手册的现场核对以及数据是否允许写入依赖授权。
+docs/verification.md	29-33	E	agent	支付、账户、社交和法律用例可由 package.json 的 test:local 自动发现。
+docs/verification.md	34-34	E	agent	跨包读写 D1、R2 仅在隔离环境运行 tests/int/media.int.spec.ts。
+docs/verification.md	35-35	E	agent	试运营、分成、运维、手机、对账和售后见 package.json 的 test:local。
+docs/verification.md	36-37	E	agent	购买、交易、手机及管理员流程由 scripts/wf-check.sh 启动 Playwright。
+docs/verification.md	39-45	E	agent	本地排除创作和媒体持久化用例，见 package.json 的 test:local 和 tests/int/maintenance.int.spec.ts。
+docs/verification.md	41-41	J	agent	新测试的数据来源和副作用需要独立确认。
+docs/verification.md	47-47	R	agent	创作模式条件和媒体清理逻辑见 tests/int/creator.int.spec.ts、tests/int/media.int.spec.ts。
+docs/verification.md	47-47	E	agent	临时副本迁移、初始化和全集运行见 scripts/wf-check.sh。
+docs/verification.md	49-49	R	agent	快照白名单及包含未提交文件的规则见 scripts/wf-ubuntu.sh。
+docs/verification.md	49-49	J	agent	目标主机、上传范围和传输授权需要现场确认。
+docs/verification.md	49-49	E	agent	主机校验和源摘要见 scripts/wf-ubuntu.sh，缺少统一保存最终退出码的检查。
+docs/verification.md	51-53	R	agent	check、ci、worker 流程和分支顺序见 scripts/wf-check.sh、scripts/wf-worker.sh。
+docs/verification.md	52-52	E	agent	浏览器依赖、同源地址、登录环境和就绪预检见 Dockerfile.wf、scripts/wf-check.sh、tests/helpers/login.ts。
+docs/verification.md	52-52	J	agent	手工运行浏览器会修改订单，需先核对使用的数据副本。
+docs/verification.md	55-55	R	agent	容器网络、生产准入与迁移顺序见 scripts/wf-run.sh、package.json 和 scripts/release-cloudflare.sh。
+docs/verification.md	55-55	J	agent	日常验收不隐含生产发布授权。
+docs/verification.md	57-59	J	agent	首次失败归因、敏感信息边界和差异判断需现场证据。
+docs/verification.md	59-59	E	agent	失败输入和退出码可自动收集，缺少通用的脱敏采集脚本。
+docs/verification.md	60-60	R	agent	就绪检查只查询部分核心列，见 src/packages/health/server.ts。
+docs/verification.md	60-60	E	agent	评论、子站、样例和媒体的独立检查见 tests/int/write-api.int.spec.ts、tests/int/subsite-api.int.spec.ts、scripts/verify-preview.mjs、tests/int/media.int.spec.ts。
+docs/verification.md	61-61	J	agent	写入未知时先查订单、幂等键或迁移状态，保留原数据，不能由超时推断失败。
+docs/verification.md	62-62	J	agent	回退归属、相邻影响和是否新增记录取决于实际差异。
+docs/verification.md	62-62	E	agent	git diff --check、git status 和 scripts/with-scratch.ts 可检查格式、遗留及受管副本清理。
+docs/verification.md	64-66	R	human	迁移和初始化分离，环境预检顺序见 scripts/seed.ts。
+docs/verification.md	68-70	E	human	scripts/seed.ts 校验本地模式、非空密钥和密码长度。
+docs/verification.md	68-70	J	human	核对写入目标、复用原配置及保护日志依赖操作者掌握的上下文。
+docs/verification.md	72-72	J	human	根据已完成步骤和现存数据选择续跑或另建副本。
+docs/verification.md	74-76	J	history	并发清理覆盖锁定状态的历史依据为提交 2e042e1。
+docs/verification.md	76-76	R	agent	清理限定字段见 patches/payload@3.96.0.patch。
+docs/verification.md	78-78	E	agent	补丁登记和并发失败回归见 pnpm-workspace.yaml 与 tests/int/loginAttempts.int.spec.ts。
+docs/verification.md	78-78	J	agent	是否以等价的上游修复替代补丁需隔离复验并评估覆盖范围。
+docs/verification.md	80-82	R	agent	写入范围和响应具有独立数据来源，见 src/packages/ingest/server.ts。
+docs/verification.md	84-84	E	agent	三种可见性下检查状态、摘要和会员存储，见 tests/int/write-api.int.spec.ts、tests/int/access.int.spec.ts。
+docs/verification.md	86-89	E	agent	scripts/prove-guards.ts 建无文档副本并核对基线，旧手动清单漏了迁移后的 ingest 实现。
+docs/verification.md	90-91	E	agent	scripts/prove-guards.ts 单独改变保存范围、检查指定失败及恢复，scripts/with-scratch.ts 清理副本。
+docs/verification.md	93-95	J	agent	是否同一根因、是否需要新增条目和不可自动化的现场步骤需要判断。
+docs/verification.md	95-98	E	agent	台账结构与字段、编号和守护引用由 tests/int/maintenance.int.spec.ts 检查。
+docs/verification.md	99-99	E	agent	L1 并发失败时会话写入不覆盖登录锁，见 tests/int/loginAttempts.int.spec.ts。
+docs/verification.md	99-99	J	history	L1 事故证据和保护退役依据。上游提供同等修复，隔离验证去掉补丁仍通过后移除补丁。
+docs/verification.md	100-100	E	agent	L2 会员回执与实际存储均正确，见 tests/int/write-api.int.spec.ts。
+docs/verification.md	100-100	J	history	L2 事故证据和保护退役依据。写入接口或字段模型被替换时，迁移守护用例并更新本行。
+docs/verification.md	101-101	E	agent	L3 迁移或初始化失败阻止启动，见 tests/int/maintenance.int.spec.ts。
+docs/verification.md	101-101	J	history	L3 事故证据和保护退役依据。改动首次运行命令或初始化脚本后，同步说明和用例。
+docs/verification.md	102-102	E	agent	L4 本地链接和锚点可达，见 tests/int/maintenance.int.spec.ts。
+docs/verification.md	102-102	J	history	L4 事故证据和保护退役依据。文档改用其他格式或生成器时，替换检查入口。
+docs/verification.md	103-103	E	agent	L5 异常退出只清理本次受管副本，见 tests/int/maintenance.int.spec.ts。
+docs/verification.md	103-103	J	history	L5 事故证据和保护退役依据。更换工作流程或入口文件时保留等效检查。
+docs/verification.md	104-104	E	agent	L6 构建只开单个数据 worker，见 tests/int/maintenance.int.spec.ts。
+docs/verification.md	104-104	J	history	L6 事故证据和保护退役依据。构建不再在页面数据阶段访问共享的本地 D1 文件时移除。
+docs/verification.md	105-105	E	agent	L7 装饰图标不污染可访问名称，见 tests/e2e/governance.e2e.spec.ts。
+docs/verification.md	105-105	J	history	L7 事故证据和保护退役依据。替换运营操作控件时，在新入口保留展开与表单名称检查。
+docs/verification.md	106-106	E	agent	L8 快照携带维护文档，需在快照内执行，见 tests/int/maintenance.int.spec.ts。
+docs/verification.md	106-106	J	history	L8 事故证据和保护退役依据。文档测试迁移后，按其实际输入调整快照清单。
+docs/verification.md	107-107	E	agent	L9 退款撤权失败不留下已退款订单，见 tests/int/commerce.int.spec.ts。
+docs/verification.md	107-107	J	history	L9 事故证据和保护退役依据。退款不再和授权共用数据库事务时，用等效的中断恢复测试替换。
+docs/verification.md	108-108	E	agent	L10 非终态异步失败保留人工核对入口，见 tests/int/pilot-acceptance.int.spec.ts。
+docs/verification.md	108-108	J	history	L10 事故证据和保护退役依据。渠道状态模型或队列替换时带入失败、迟到通知和人工查单测试。
+docs/verification.md	109-109	E	agent	L11 审计触发器增加计数仍可确认单目标写入，见 tests/int/earnings.int.spec.ts。
+docs/verification.md	109-109	J	history	L11 事故证据和保护退役依据。更换驱动或审计方式时保留写入结果和重复操作检查。
+docs/verification.md	110-110	E	agent	L12 切换验证表单后等待正确输入，不重复等隐藏控件，见 tests/e2e/phone.e2e.spec.ts。
+docs/verification.md	110-110	J	history	L12 事故证据和保护退役依据。验证流程变化时更新两个浏览器用例共用的步骤。
+docs/verification.md	111-111	E	agent	L13 传输前验证稳定主机和密钥配置，见 tests/int/maintenance.int.spec.ts。
+docs/verification.md	111-111	J	history	L13 事故证据和保护退役依据。执行主机或传输方式变化时复查。
+docs/verification.md	112-112	E	agent	L14 多路由包共享同一临时存储代理，见 tests/int/media.int.spec.ts。
+docs/verification.md	112-112	J	history	L14 事故证据和保护退役依据。替换本地存储时用隔离订单验证跨路由读写。
+docs/verification.md	113-113	E	agent	L15 同一管理员会话能开多个窗口，见 tests/e2e/admin.e2e.spec.ts。
+docs/verification.md	113-113	J	history	L15 事故证据和保护退役依据。更换浏览器测试框架或账户初始化方式时复查。
+docs/verification.md	114-114	E	agent	L16 手机导航与登录入口不换行截断，见 tests/e2e/layout.e2e.spec.ts。
+docs/verification.md	114-114	J	history	L16 事故证据和保护退役依据。更改导航名称、数量或断点时复查。
+docs/verification.md	115-115	E	agent	L17 分页上限不误报结果总数，见 tests/int/discovery.int.spec.ts。
+docs/verification.md	115-115	J	history	L17 事故证据和保护退役依据。更改分页或结果统计时复查。
+docs/verification.md	116-116	E	agent	L18 订单主操作与进度条配色区分，见 tests/int/payment-pages.int.spec.ts。
+docs/verification.md	116-116	J	history	L18 事故证据和保护退役依据。更改按钮或订单进度条时复查。
+docs/verification.md	117-117	E	agent	L21 结合会话和补偿计划区分待付与停滞，见 tests/int/pilot-acceptance.int.spec.ts。
+docs/verification.md	117-117	J	history	L21 事故证据和保护退役依据。调整核对队列或补偿时复查。
+docs/verification.md	118-118	E	agent	L22 长标题不挤出后台账户入口，见 tests/e2e/layout.e2e.spec.ts。
+docs/verification.md	118-118	J	history	L22 事故证据和保护退役依据。更换后台导航或用户标题字段时复查。
+docs/verification.md	119-119	E	agent	L23 主题变量在当前入口可用，见 tests/int/theme.int.spec.ts。
+docs/verification.md	119-119	J	history	L23 事故证据和保护退役依据。改用动态主题、拆分样式入口或替换颜色探针时更新。
+docs/verification.md	120-120	E	agent	L24 继续阅读需明确命中本库目标，见 tests/int/access.int.spec.ts。
+docs/verification.md	120-120	J	history	L24 事故证据和保护退役依据。详情改为直接查询历史时复查。
+docs/verification.md	121-121	E	agent	L25 创作者在空目录仍可进入工作台，见 tests/int/discovery.int.spec.ts。
+docs/verification.md	121-121	J	history	L25 事故证据和保护退役依据。角色或工作台入口调整时复查。
+docs/verification.md	122-122	E	agent	L26 分类失效提示清除筛选，见 tests/int/discovery.int.spec.ts。
+docs/verification.md	122-122	J	history	L26 事故证据和保护退役依据。分类失效后改为自动回退时复查。
+docs/verification.md	123-123	E	agent	L27 栏目正反翻页排序统一且目录隐藏正文，见 tests/int/access.int.spec.ts。
+docs/verification.md	123-123	J	history	L27 事故证据和保护退役依据。修改目录排序或改用独立阅读序列时复查。
+docs/verification.md	124-124	E	agent	L28 回填后字段标签与正文分离，见 tests/e2e/admin-kbs.e2e.spec.ts。
+docs/verification.md	124-124	J	history	L28 事故证据和保护退役依据。更换富文本编辑控件时按新控件语义复查。
+docs/verification.md	125-125	E	agent	L29 回收站计数和公开筛选随归档恢复同步，见 tests/int/admin-kbs.int.spec.ts。
+docs/verification.md	125-125	J	history	L29 事故证据和保护退役依据。归档状态或列表统计规则改变时复查。
+docs/verification.md	126-126	E	agent	L30 管理页回跳只保留合法站内路径，见 tests/int/identity.int.spec.ts。
+docs/verification.md	126-126	J	history	L30 事故证据和保护退役依据。管理页路径或回跳策略改变时复查。
+docs/verification.md	128-128	J	history	旧导入工具的两次失败和退役原因仅供追溯。
+docs/verification.md	128-128	E	agent	若重建导入功能需补空库、回滚和独立回查测试，现无此工具。
+docs/verification.md	130-134	J	agent	根因查重、复发证据、观测日期与影响范围需维护者判断。
+docs/verification.md	132-132	E	agent	日期、引用和字段完整性见 tests/int/maintenance.int.spec.ts。
+docs/verification.md	135-135	E	agent	回归纳入套件并证明能触发失败和恢复，见 scripts/prove-guards.ts 和 tests/int/maintenance.int.spec.ts。
+docs/verification.md	135-138	J	agent	人工验收步骤、历史依据、退役条件和证据充分性不能单靠测试判断。
+docs/verification.md	140-140	J	history	维护记录按日期保存当时的结果和局限。
+docs/verification.md	142-150	J	history	知识库生产发布、离线验收、备份、迁移与线上复查是一次性发布证据。
+docs/verification.md	151-159	J	history	深模块迁移、差分基线、依赖反例与离线验收只对应当时快照。
+docs/verification.md	155-156	E	agent	依赖违规反例已由 tests/int/architecture.int.spec.ts 执行。
+docs/verification.md	158-158	R	history	退款投影、游客回执、删除确认及发布批次见 src/packages/payments、src/packages/guest-orders 和 src/packages/publishing。
+docs/verification.md	160-169	J	history	管理员编辑的两次快照及后续本机复查所用输入不同。
+docs/verification.md	168-168	E	agent	删除后列表状态与计数见 tests/int/admin-kbs.int.spec.ts。
+docs/verification.md	170-181	J	history	接口迁移、隔离验收、生产部署和回退版本有独立快照证据。
+docs/verification.md	182-189	J	history	英文版发布、凭据扫描误报及备份范围仅描述当时现场。
+docs/verification.md	190-193	J	history	英文导航旧检测漏报的复现与修复记录。
+docs/verification.md	192-192	E	agent	导航入口位移由 tests/e2e/layout.e2e.spec.ts 检查。
+docs/verification.md	194-199	J	history	入口与筛选当时的源码摘要、检查与未发布范围。
+docs/verification.md	200-213	J	history	主题迁移、逆映射、布局复查与未验收范围是版本相关证据。
+docs/verification.md	202-210	E	agent	变量、订单色值和长标题见 tests/int/theme.int.spec.ts、tests/int/payment-pages.int.spec.ts 和 tests/e2e/layout.e2e.spec.ts。
+docs/verification.md	214-217	J	history	交易队列旧误报与漏报的内存库复现实验。
+docs/verification.md	216-216	E	agent	补偿计划与异常队列见 tests/int/pilot-acceptance.int.spec.ts。
+docs/verification.md	218-223	J	history	已弃用环境的导入、回查、远端中断和输出解析记录。
+docs/verification.md	224-227	J	history	目录结果与订单配色当时的边界复查结果。
+docs/verification.md	228-233	J	history	全站样式、双窗口冲突与两份 Ubuntu 快照仅对应当时工作区。
+docs/verification.md	234-245	J	history	渠道切换时主机、迁移和存储冲突的解决证据及未覆盖外部服务。
+docs/verification.md	246-255	J	history	早期邀请制、验证表单与分账计数复现，未执行真实交易。
+docs/verification.md	256-262	J	history	历史支付适配、模拟退款及隔离验收记录。
+docs/verification.md	263-269	J	history	快照误报、缺文档和隔离复验结果属于历史证据。
+docs/verification.md	270-278	J	history	旧版界面、跨页焦点和操作表单回归记录。
+docs/verification.md	279-287	J	history	单 worker 构建的首次失败、修复和发布过程。
+docs/verification.md	288-296	J	history	台账起源和五类反例实验，旧快速检查只代表当时用例。
+docs/verification.md	297-304	J	history	初始化失败、重复运行和目录复查的隔离实验。
+docs/verification.md	305-313	J	history	初次重建维护入口的正常、错误和恢复阶段、代码摘要与覆盖局限。

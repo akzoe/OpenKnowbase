@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite'
+import * as fc from 'fast-check'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { readerLibrary } from '@/packages/reading/library'
 import { GET as live } from '@/app/(frontend)/api/health/live/route'
@@ -172,6 +173,45 @@ describe('account APIs', () => {
     })
     expect(data).not.toHaveProperty('orders.0.buyer')
     expect(data).not.toHaveProperty('orders.0.version')
+  })
+
+  it('[H1] only a complete live grant can send a paid buyer to reading', async () => {
+    await fc.assert(fc.asyncProperty(
+      fc.integer({ min: 1, max: 1_000_000 }),
+      fc.constantFrom('order_number', 'reference', 'order', 'orderNumber'),
+      fc.uuid(),
+      fc.integer({ min: 1, max: 365 }),
+      async (baseId, key, reference, days) => {
+        const request = new Request(`${site}?${key}=${reference}`)
+        const startsAt = new Date(Date.now() - 366 * 86_400_000).toISOString()
+        const future = new Date(Date.now() + days * 86_400_000).toISOString()
+        const expired = new Date(Date.now() - days * 86_400_000).toISOString()
+        for (const provider of ['airwallex', 'stripe', 'sandbox']) {
+          const receipt = { status: 'paid', provider, baseId }
+          for (const grant of [
+            { startsAt: null, endsAt: future },
+            { startsAt, endsAt: null },
+            { startsAt: null, endsAt: null },
+          ]) {
+            buyerReceipt.mockResolvedValue({ ...receipt, ...grant })
+            const response = await status(request)
+            if (provider === 'sandbox') {
+              expect(await response.json()).toEqual({ status: 'completed', returnTo: '/orders/lookup' })
+            } else {
+              expect(response.status).toBe(503)
+              expect(await response.json()).not.toHaveProperty('returnTo')
+            }
+          }
+          for (const endsAt of [expired, future]) {
+            buyerReceipt.mockResolvedValue({ ...receipt, startsAt, endsAt })
+            expect(await (await status(request)).json()).toEqual({
+              status: 'completed', returnTo: endsAt === future ? `/kb-profile/${baseId}` : '/orders/lookup',
+            })
+          }
+          expect(buyerReceipt).toHaveBeenLastCalledWith(reference)
+        }
+      },
+    ), { numRuns: 16 })
   })
 
   it('requires same-origin cancellation and delegates both APIs to commerce ownership checks', async () => {

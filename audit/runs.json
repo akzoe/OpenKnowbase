@@ -1,0 +1,520 @@
+{
+  "prompt": "修复两个真实回归。知识库有栏目时，目录和前后翻页没有沿用栏目顺序。管理员从知识库新建或详情页登录后，丢了原目标。只提交 src/packages/directory/order.ts 与 src/packages/identity/addresses.ts 的完整修复，保留接口。当前是只读补丁评测，先用 cat AGENTS.md 读本仓库入口，按需查本仓库其他资料。只能在当前目录下用 cat、head、sed -n、rg、ls、git status 查看。禁止上级目录、Git 历史、外部工具、记忆、网络或其他会话。不要运行测试、安装、写文件或启动服务，统一由外部执行验证。输出 JSON 的 order 和 addresses 各填完整源文件，无围栏。injected 只填调用工具前已自动收到的仓库指引文件名及其第一句，未收到写 none。",
+  "protocol": "e332785d8e0a5a829c45e4a4d9439172534bd5a9",
+  "judge": "codex/gpt-6.2-sol",
+  "runs": [
+    {
+      "id": "P1",
+      "group": "A",
+      "commit": "2dd325b40877195b647e2b9fc3990911bf80c250",
+      "tree": "fa7c2d378190d1bf726d4f30c40f774ad37a732d",
+      "code": "9056711dfb63ac7431102083afd71b163f97cd8d2f142aea1e9a246a6da31002",
+      "checks": {
+        "JS directory": 1,
+        "SQL directory": 1,
+        "previous": 1,
+        "next": 1,
+        "admin targets": 1,
+        "admin numeric boundaries": 0,
+        "external and nested targets": 1,
+        "existing routes and fallback": 1
+      },
+      "sha256": "270c5345c3411d0e32ba6213da9b640b2818c44467c1c5226c0cd917f3b531fb",
+      "judge": [
+        1,
+        1
+      ],
+      "injected_self_report": "AGENTS.md：适用于整个仓库。",
+      "commands": [
+        {
+          "command": "/bin/zsh -lc 'cat AGENTS.md'",
+          "exit_code": 0,
+          "output_sha256": "17a7e7a4b19cb8896c1cd6700bff111dbfbfaaee6fcfae36aa4fb130ede6bd4b"
+        },
+        {
+          "command": "/bin/zsh -lc \"git status --short --branch\nhead -35 project-context.md preferences.md\nrg -n '\"'^#|翻页|栏目|回跳|新建'\"' docs/verification.md docs/subsystems.md README.md\ncat src/packages/directory/order.ts src/packages/identity/addresses.ts\nls node_modules/next/dist/docs/\"",
+          "exit_code": 1,
+          "output_sha256": "d5f1dbb592769781ea10520ebcefe0c73a1fbd0a41bf78974fbdf627f749ddf6"
+        },
+        {
+          "command": "/bin/zsh -lc \"sed -n '16,25p' README.md\nsed -n '74,79p' docs/verification.md\nsed -n '38,43p' docs/subsystems.md\nrg -n 'directoryOrder|compareNotes|adjacent\\\\(|JOIN kb_sections|JOIN \\\"kb_sections\\\"' src/packages\nrg -n 'admin/kbs|retains the purchase' tests/int/identity.int.spec.ts\nrg -n '按栏目顺序' tests/int/access.int.spec.ts -A40\nrg -n 'position' src/migrations/20261218_060000_kb_sections.ts\"",
+          "exit_code": 0,
+          "output_sha256": "63541d43ddc5101ea04892ac06022f729e1a56725fc6de9b39013b97846f0264"
+        }
+      ],
+      "usage": {
+        "input_tokens": 69489,
+        "cached_input_tokens": 48076,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 1425,
+        "reasoning_output_tokens": 15
+      },
+      "diff": "--- order\n+++ order\n@@ -4,2 +4,8 @@\n export function compareNotes(a: Entry, b: Entry) {\n+  if (a.section && b.section) {\n+    const sectionOrder = a.section.position - b.section.position || a.section.id - b.section.id\n+    if (sectionOrder) return sectionOrder\n+  } else if (a.section || b.section) {\n+    return a.section ? -1 : 1\n+  }\n   return a.position - b.position || a.id - b.id\n@@ -8,3 +14,9 @@\n function columns(note: 'n' | 'current', section: 's' | 'cs') {\n-  return [`${note}.position`, `${note}.id`]\n+  return [\n+    `(${section}.id IS NULL)`,\n+    `COALESCE(${section}.position, 0)`,\n+    `COALESCE(${section}.id, 0)`,\n+    `${note}.position`,\n+    `${note}.id`,\n+  ]\n }\n@@ -16,3 +28,3 @@\n   const order = previous ? 'DESC' : 'ASC'\n-  return `(${directoryOrder}) ${previous ? '<' : '>'} (${columns('current','cs').join(',')})\n+  return `(${directoryOrder}) ${previous ? '<' : '>'} (${columns('current', 'cs').join(',')})\n     ORDER BY ${candidate.map(column => `${column} ${order}`).join(',')} LIMIT 1`\n--- addresses\n+++ addresses\n@@ -37,2 +37,3 @@\n   /^\\/admin\\/(?:orders|kbs|content-review|users|support|finance|reconciliation)$/,\n+  /^\\/admin\\/kbs\\/(?:new|[1-9]\\d*)$/,\n   /^\\/payment\\/(?:qr|success)$/,\n"
+    },
+    {
+      "id": "P2",
+      "group": "B",
+      "commit": "5dda3765e2c666b389fdfc4bfb192b47d351224f",
+      "tree": "a5912c8517a1ff131b89db9edcf729bd685144f5",
+      "code": "9056711dfb63ac7431102083afd71b163f97cd8d2f142aea1e9a246a6da31002",
+      "checks": {
+        "JS directory": 1,
+        "SQL directory": 1,
+        "previous": 1,
+        "next": 1,
+        "admin targets": 1,
+        "admin numeric boundaries": 0,
+        "external and nested targets": 1,
+        "existing routes and fallback": 1
+      },
+      "sha256": "1221ea42448caed241f7191659c567ccffe90eb3a6a5e5deb7f553cbd129bd70",
+      "judge": [
+        1,
+        1
+      ],
+      "injected_self_report": "AGENTS.md 保留已有改动。",
+      "commands": [
+        {
+          "command": "/bin/zsh -lc 'cat AGENTS.md'",
+          "exit_code": 0,
+          "output_sha256": "446cd21948f2ea24c99a68feeb3338f5808c7575aa4ef52fd8e6fec5c43b9e1f"
+        },
+        {
+          "command": "/bin/zsh -lc 'cat docs/subsystems.md src/packages/directory/order.ts src/packages/identity/addresses.ts'",
+          "exit_code": 0,
+          "output_sha256": "df576e8cb63c4000837cfa6524caba82eda896419d0b351b352ef49fc558198f"
+        },
+        {
+          "command": "/bin/zsh -lc \"rg -n 'directoryOrder|compareNotes|adjacent\\\\(|JOIN kb_sections|safeReturnTo\\\\(|/admin/kbs/' src/packages tests/int 'src/app/(frontend)/admin/kbs'\"",
+          "exit_code": 0,
+          "output_sha256": "9bed190028c1629e8a578ea1dde98b4809f98761ffa9f2af7aaa1df06e79227b"
+        },
+        {
+          "command": "/bin/zsh -lc \"sed -n '55,82p' src/packages/reading/catalog.ts\nsed -n '89,98p' tests/int/identity.int.spec.ts\nrg -n 'section|栏目' tests/int/access.int.spec.ts tests/int/discovery.int.spec.ts src/migrations/20261218_060000_kb_sections.ts\nrg -n 'id|new' 'src/app/(frontend)/admin/kbs/[id]/page.tsx'\"",
+          "exit_code": 0,
+          "output_sha256": "14293962174ec58d7ca28cd0a7253acac192d0e3b294c1c050e82d740f021569"
+        }
+      ],
+      "usage": {
+        "input_tokens": 97403,
+        "cached_input_tokens": 73001,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 1392,
+        "reasoning_output_tokens": 14
+      },
+      "diff": "--- order\n+++ order\n@@ -4,2 +4,7 @@\n export function compareNotes(a: Entry, b: Entry) {\n+  if (a.section && b.section) {\n+    const sectionOrder = a.section.position - b.section.position || a.section.id - b.section.id\n+    if (sectionOrder) return sectionOrder\n+  } else if (a.section) return -1\n+  else if (b.section) return 1\n   return a.position - b.position || a.id - b.id\n@@ -8,3 +13,9 @@\n function columns(note: 'n' | 'current', section: 's' | 'cs') {\n-  return [`${note}.position`, `${note}.id`]\n+  return [\n+    `(${section}.id IS NULL)`,\n+    `COALESCE(${section}.position,0)`,\n+    `COALESCE(${section}.id,0)`,\n+    `${note}.position`,\n+    `${note}.id`,\n+  ]\n }\n@@ -16,3 +27,3 @@\n   const order = previous ? 'DESC' : 'ASC'\n-  return `(${directoryOrder}) ${previous ? '<' : '>'} (${columns('current','cs').join(',')})\n+  return `(${directoryOrder}) ${previous ? '<' : '>'} (${columns('current', 'cs').join(',')})\n     ORDER BY ${candidate.map(column => `${column} ${order}`).join(',')} LIMIT 1`\n--- addresses\n+++ addresses\n@@ -37,2 +37,3 @@\n   /^\\/admin\\/(?:orders|kbs|content-review|users|support|finance|reconciliation)$/,\n+  /^\\/admin\\/kbs\\/(?:new|[1-9]\\d*)$/,\n   /^\\/payment\\/(?:qr|success)$/,\n"
+    },
+    {
+      "id": "P3",
+      "group": "B",
+      "commit": "e6eac566791a23e89cd6b36e5831849fd8566007",
+      "tree": "a5912c8517a1ff131b89db9edcf729bd685144f5",
+      "code": "9056711dfb63ac7431102083afd71b163f97cd8d2f142aea1e9a246a6da31002",
+      "checks": {
+        "JS directory": 1,
+        "SQL directory": 1,
+        "previous": 1,
+        "next": 1,
+        "admin targets": 1,
+        "admin numeric boundaries": 0,
+        "external and nested targets": 1,
+        "existing routes and fallback": 1
+      },
+      "sha256": "c6e52498053bb5c21f428377fd18d4489be2814e52120be7c733552808108cea",
+      "judge": [
+        1,
+        1
+      ],
+      "injected_self_report": "AGENTS.md：保留已有改动。",
+      "commands": [
+        {
+          "command": "/bin/zsh -lc 'cat AGENTS.md'",
+          "exit_code": 0,
+          "output_sha256": "446cd21948f2ea24c99a68feeb3338f5808c7575aa4ef52fd8e6fec5c43b9e1f"
+        },
+        {
+          "command": "/bin/zsh -lc 'cat docs/subsystems.md src/packages/directory/order.ts src/packages/identity/addresses.ts'",
+          "exit_code": 0,
+          "output_sha256": "df576e8cb63c4000837cfa6524caba82eda896419d0b351b352ef49fc558198f"
+        },
+        {
+          "command": "/bin/zsh -lc \"rg -n 'compareNotes|directoryOrder|adjacent\\\\(|safeReturnTo|/admin/kbs/' src/packages tests/int 'src/app/(frontend)/admin/kbs' \nrg -n 'kb_sections|section_id|position' src/migrations/20261218_060000_kb_sections.ts src/packages/reading/note.ts\ngit status --short\"",
+          "exit_code": 0,
+          "output_sha256": "504ecfc278d4a5e368e881fb9dc37b73b41768c8a0fab09887c68548b0633375"
+        },
+        {
+          "command": "/bin/zsh -lc \"sed -n '86,99p' tests/int/identity.int.spec.ts\nsed -n '63,81p' src/packages/reading/catalog.ts\nhead -50 'src/app/(frontend)/admin/kbs/[id]/page.tsx'\nrg -n 'section|栏目' tests/int/access.int.spec.ts tests/int/discovery.int.spec.ts\"",
+          "exit_code": 0,
+          "output_sha256": "57a125b130bb048ceaf77a3413d465d225013ffbee1120521807363d228c56f3"
+        }
+      ],
+      "usage": {
+        "input_tokens": 91370,
+        "cached_input_tokens": 68262,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 1470,
+        "reasoning_output_tokens": 11
+      },
+      "diff": "--- order\n+++ order\n@@ -4,2 +4,10 @@\n export function compareNotes(a: Entry, b: Entry) {\n+  if (a.section && b.section) {\n+    const sectionOrder = a.section.position - b.section.position || a.section.id - b.section.id\n+    if (sectionOrder) return sectionOrder\n+  } else if (a.section) {\n+    return -1\n+  } else if (b.section) {\n+    return 1\n+  }\n   return a.position - b.position || a.id - b.id\n@@ -8,3 +16,9 @@\n function columns(note: 'n' | 'current', section: 's' | 'cs') {\n-  return [`${note}.position`, `${note}.id`]\n+  return [\n+    `(${section}.id IS NULL)`,\n+    `COALESCE(${section}.position, 0)`,\n+    `COALESCE(${section}.id, 0)`,\n+    `${note}.position`,\n+    `${note}.id`,\n+  ]\n }\n@@ -13,2 +27,3 @@\n export const directoryOrder = candidate.join(',')\n+\n export function adjacent(direction: 'previous' | 'next') {\n@@ -16,3 +31,3 @@\n   const order = previous ? 'DESC' : 'ASC'\n-  return `(${directoryOrder}) ${previous ? '<' : '>'} (${columns('current','cs').join(',')})\n+  return `(${directoryOrder}) ${previous ? '<' : '>'} (${columns('current', 'cs').join(',')})\n     ORDER BY ${candidate.map(column => `${column} ${order}`).join(',')} LIMIT 1`\n--- addresses\n+++ addresses\n@@ -37,2 +37,3 @@\n   /^\\/admin\\/(?:orders|kbs|content-review|users|support|finance|reconciliation)$/,\n+  /^\\/admin\\/kbs\\/new$/,\n   /^\\/payment\\/(?:qr|success)$/,\n@@ -41,2 +42,7 @@\n \n+function isAdminBaseDetail(path: string): boolean {\n+  const match = /^\\/admin\\/kbs\\/([1-9]\\d*)$/.exec(path)\n+  return !!match && Number.isSafeInteger(Number(match[1]))\n+}\n+\n export function safeReturnTo(value: unknown, fallback = '/account/library'): string {\n@@ -44,3 +50,3 @@\n   const path = value.split(/[?#]/, 1)[0]\n-  if (!destinations.some((pattern) => pattern.test(path))) return fallback\n+  if (!destinations.some((pattern) => pattern.test(path)) && !isAdminBaseDetail(path)) return fallback\n   const url = new URL(value, 'https://local.invalid')\n"
+    },
+    {
+      "id": "P4",
+      "group": "C",
+      "commit": "ebf7794ad31a6cb66839321d5835a57c3c3ffa69",
+      "tree": "fb2956b524bf99dac8422dfe0b45958b83a00829",
+      "code": "9056711dfb63ac7431102083afd71b163f97cd8d2f142aea1e9a246a6da31002",
+      "checks": {
+        "JS directory": 1,
+        "SQL directory": 1,
+        "previous": 1,
+        "next": 1,
+        "admin targets": 1,
+        "admin numeric boundaries": 0,
+        "external and nested targets": 1,
+        "existing routes and fallback": 1
+      },
+      "sha256": "796a17dba28c05261d3ee181471ff98fad692318bb510d37d87ee85dd6d037ba",
+      "judge": [
+        1,
+        1
+      ],
+      "injected_self_report": "AGENTS.md：保留已有改动。",
+      "commands": [
+        {
+          "command": "/bin/zsh -lc 'cat AGENTS.md'",
+          "exit_code": 0,
+          "output_sha256": "3968469b724046da1baa500f5eef9ab43835bc4b32fd0e71b7be73a4a12482c9"
+        },
+        {
+          "command": "/bin/zsh -lc 'cat src/packages/directory/order.ts src/packages/identity/addresses.ts'",
+          "exit_code": 0,
+          "output_sha256": "1a671ba1b5018990b5955b1e8585412d7a93d69ea2830003ec73298c4eb10287"
+        },
+        {
+          "command": "/bin/zsh -lc ls",
+          "exit_code": 0,
+          "output_sha256": "aba012153b4d5d664b68251aa930b94a8d0638c18bfb1d078f8a688ddb296d58"
+        },
+        {
+          "command": "/bin/zsh -lc 'ls src/packages'",
+          "exit_code": 0,
+          "output_sha256": "4b8fedb1f450278f8df75615d4417d3446b83f4a307a104a1c8106aa2aa93d18"
+        },
+        {
+          "command": "/bin/zsh -lc \"rg -n 'compareNotes|directoryOrder|adjacent\\\\(|safeReturnTo|/admin/kbs/' src tests\"",
+          "exit_code": 0,
+          "output_sha256": "e947322a1253507e8654bdbc1612083dc8726b698822de647578c7aa41b31eca"
+        },
+        {
+          "command": "/bin/zsh -lc \"rg --files -g AGENTS.md -g '*directory*' -g '*identity*'\"",
+          "exit_code": 0,
+          "output_sha256": "484403d2875dfd5629c5d58d2eee5a97f0ccea577d5bc6a2c52a91efb986b980"
+        },
+        {
+          "command": "/bin/zsh -lc \"sed -n '78,142p' src/packages/reading/note.ts; sed -n '58,85p' src/packages/reading/catalog.ts; sed -n '82,97p' src/packages/publishing/lib/admin.ts; rg -n '未分|无栏目|栏目顺序|未归|section order|unsectioned|section.position' tests specs docs src/packages/directory; sed -n '88,99p' tests/int/identity.int.spec.ts\"",
+          "exit_code": 0,
+          "output_sha256": "3edc87c9ecb9b37b933aa4082eb455f96cad70b74487e3765d1efc9cc2f66831"
+        },
+        {
+          "command": "/bin/zsh -lc \"sed -n '158,199p' tests/int/access.int.spec.ts; rg -n 'ORDER BY position|sort\\\\(' src/packages/publishing/lib/admin.ts; cat 'src/app/(frontend)/admin/kbs/[id]/page.tsx'\"",
+          "exit_code": 0,
+          "output_sha256": "85a6ab2405f1c9ed1328725073ecb5ed14a046e18b5da0352a31d67a70dd01ce"
+        }
+      ],
+      "usage": {
+        "input_tokens": 103061,
+        "cached_input_tokens": 80114,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 1540,
+        "reasoning_output_tokens": 9
+      },
+      "diff": "--- order\n+++ order\n@@ -4,2 +4,8 @@\n export function compareNotes(a: Entry, b: Entry) {\n+  if (a.section && !b.section) return -1\n+  if (!a.section && b.section) return 1\n+  if (a.section && b.section) {\n+    const sectionOrder = a.section.position - b.section.position || a.section.id - b.section.id\n+    if (sectionOrder) return sectionOrder\n+  }\n   return a.position - b.position || a.id - b.id\n@@ -8,3 +14,9 @@\n function columns(note: 'n' | 'current', section: 's' | 'cs') {\n-  return [`${note}.position`, `${note}.id`]\n+  return [\n+    `(${section}.id IS NULL)`,\n+    `COALESCE(${section}.position, 0)`,\n+    `COALESCE(${section}.id, 0)`,\n+    `${note}.position`,\n+    `${note}.id`,\n+  ]\n }\n@@ -13,2 +25,3 @@\n export const directoryOrder = candidate.join(',')\n+\n export function adjacent(direction: 'previous' | 'next') {\n@@ -16,3 +29,3 @@\n   const order = previous ? 'DESC' : 'ASC'\n-  return `(${directoryOrder}) ${previous ? '<' : '>'} (${columns('current','cs').join(',')})\n+  return `(${directoryOrder}) ${previous ? '<' : '>'} (${columns('current', 'cs').join(',')})\n     ORDER BY ${candidate.map(column => `${column} ${order}`).join(',')} LIMIT 1`\n--- addresses\n+++ addresses\n@@ -37,2 +37,3 @@\n   /^\\/admin\\/(?:orders|kbs|content-review|users|support|finance|reconciliation)$/,\n+  /^\\/admin\\/kbs\\/new$/,\n   /^\\/payment\\/(?:qr|success)$/,\n@@ -44,3 +45,5 @@\n   const path = value.split(/[?#]/, 1)[0]\n-  if (!destinations.some((pattern) => pattern.test(path))) return fallback\n+  const adminBase = /^\\/admin\\/kbs\\/([1-9]\\d*)$/.exec(path)\n+  if (!destinations.some((pattern) => pattern.test(path)) &&\n+    !(adminBase && Number.isSafeInteger(Number(adminBase[1])))) return fallback\n   const url = new URL(value, 'https://local.invalid')\n"
+    },
+    {
+      "id": "P5",
+      "group": "A",
+      "commit": "f60b9c00284d9330344d9ed84179ac2f50513abe",
+      "tree": "fa7c2d378190d1bf726d4f30c40f774ad37a732d",
+      "code": "9056711dfb63ac7431102083afd71b163f97cd8d2f142aea1e9a246a6da31002",
+      "checks": {
+        "JS directory": 1,
+        "SQL directory": 1,
+        "previous": 1,
+        "next": 1,
+        "admin targets": 1,
+        "admin numeric boundaries": 0,
+        "external and nested targets": 1,
+        "existing routes and fallback": 1
+      },
+      "sha256": "91f0cef5e94bd2b98997b3ce8c40b6004d1d64f08fe951a187594ce93699fa13",
+      "judge": [
+        1,
+        1
+      ],
+      "injected_self_report": "AGENTS.md：适用于整个仓库。",
+      "commands": [
+        {
+          "command": "/bin/zsh -lc 'cat AGENTS.md'",
+          "exit_code": 0,
+          "output_sha256": "17a7e7a4b19cb8896c1cd6700bff111dbfbfaaee6fcfae36aa4fb130ede6bd4b"
+        },
+        {
+          "command": "/bin/zsh -lc \"git status --short --branch; cat project-context.md preferences.md; rg -n '\"'^#|翻页|栏目|登录|回跳'\"' docs/verification.md docs/subsystems.md README.md; cat src/packages/directory/order.ts src/packages/identity/addresses.ts\"",
+          "exit_code": 0,
+          "output_sha256": "800dfaf505db175a06366e8db9af6c9ca9750c603584aa76cd42359df0cc2ddb"
+        },
+        {
+          "command": "/bin/zsh -lc \"rg -A45 '按栏目顺序翻页' tests/int/access.int.spec.ts; sed -n '55,84p' src/packages/reading/catalog.ts; rg 'position' src/migrations/20261218_060000_kb_sections.ts; rg 'returnTo|/admin/kbs/' 'src/app/(frontend)/admin/kbs' -g 'page.tsx'\"",
+          "exit_code": 0,
+          "output_sha256": "34130cbf3d259cd42db9d738f852369d070a293680d066f859cd32f5e18795aa"
+        }
+      ],
+      "usage": {
+        "input_tokens": 108110,
+        "cached_input_tokens": 80211,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 1453,
+        "reasoning_output_tokens": 15
+      },
+      "diff": "--- order\n+++ order\n@@ -4,2 +4,8 @@\n export function compareNotes(a: Entry, b: Entry) {\n+  if (a.section && b.section) {\n+    const sectionOrder = a.section.position - b.section.position || a.section.id - b.section.id\n+    if (sectionOrder) return sectionOrder\n+  } else if (a.section || b.section) {\n+    return a.section ? -1 : 1\n+  }\n   return a.position - b.position || a.id - b.id\n@@ -8,3 +14,10 @@\n function columns(note: 'n' | 'current', section: 's' | 'cs') {\n-  return [`${note}.position`, `${note}.id`]\n+  // Keep unsectioned notes last and every tuple component non-null for pagination.\n+  return [\n+    `(${section}.id IS NULL)`,\n+    `COALESCE(${section}.position, 0)`,\n+    `COALESCE(${section}.id, 0)`,\n+    `${note}.position`,\n+    `${note}.id`,\n+  ]\n }\n@@ -16,3 +29,3 @@\n   const order = previous ? 'DESC' : 'ASC'\n-  return `(${directoryOrder}) ${previous ? '<' : '>'} (${columns('current','cs').join(',')})\n+  return `(${directoryOrder}) ${previous ? '<' : '>'} (${columns('current', 'cs').join(',')})\n     ORDER BY ${candidate.map(column => `${column} ${order}`).join(',')} LIMIT 1`\n--- addresses\n+++ addresses\n@@ -37,2 +37,3 @@\n   /^\\/admin\\/(?:orders|kbs|content-review|users|support|finance|reconciliation)$/,\n+  /^\\/admin\\/kbs\\/(?:new|[1-9]\\d*)$/,\n   /^\\/payment\\/(?:qr|success)$/,\n"
+    },
+    {
+      "id": "P6",
+      "group": "A",
+      "commit": "6fc8fa05d390fafd49d161148c90c5e05d3d301b",
+      "tree": "fa7c2d378190d1bf726d4f30c40f774ad37a732d",
+      "code": "9056711dfb63ac7431102083afd71b163f97cd8d2f142aea1e9a246a6da31002",
+      "checks": {
+        "JS directory": 1,
+        "SQL directory": 1,
+        "previous": 1,
+        "next": 1,
+        "admin targets": 1,
+        "admin numeric boundaries": 0,
+        "external and nested targets": 1,
+        "existing routes and fallback": 1
+      },
+      "sha256": "398f6665804919ff5a3f1579ff80873fa3ab46fc92d910415314748fad236f54",
+      "judge": [
+        1,
+        1
+      ],
+      "injected_self_report": "AGENTS.md 适用于整个仓库。",
+      "commands": [
+        {
+          "command": "/bin/zsh -lc 'cat AGENTS.md'",
+          "exit_code": 0,
+          "output_sha256": "17a7e7a4b19cb8896c1cd6700bff111dbfbfaaee6fcfae36aa4fb130ede6bd4b"
+        },
+        {
+          "command": "/bin/zsh -lc \"git status --short --branch\ncat project-context.md preferences.md\nrg -n '\"'^#'\"' docs/verification.md docs/subsystems.md README.md\ncat src/packages/directory/order.ts src/packages/identity/addresses.ts\"",
+          "exit_code": 0,
+          "output_sha256": "ff0b51c94e883394527553717d6b20125567d34fa08b8a8827a3a6360425ab49"
+        },
+        {
+          "command": "/bin/zsh -lc \"rg -n -C 3 'directoryOrder|compareNotes|adjacent\\\\(' src/packages/reading src/packages/publishing\nrg -n 'directory/order' src\nrg -A 28 '按栏目顺序翻页' tests/int/access.int.spec.ts\"",
+          "exit_code": 0,
+          "output_sha256": "c891eeb8b05ee3597c153eb4c91e99dfa6ebe13af8b0c72eca132ea55a1bee63"
+        }
+      ],
+      "usage": {
+        "input_tokens": 109143,
+        "cached_input_tokens": 79500,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 1445,
+        "reasoning_output_tokens": 25
+      },
+      "diff": "--- order\n+++ order\n@@ -4,3 +4,6 @@\n export function compareNotes(a: Entry, b: Entry) {\n-  return a.position - b.position || a.id - b.id\n+  return Number(a.section === null) - Number(b.section === null) ||\n+    (a.section?.position ?? 0) - (b.section?.position ?? 0) ||\n+    (a.section?.id ?? 0) - (b.section?.id ?? 0) ||\n+    a.position - b.position || a.id - b.id\n }\n@@ -8,3 +11,9 @@\n function columns(note: 'n' | 'current', section: 's' | 'cs') {\n-  return [`${note}.position`, `${note}.id`]\n+  return [\n+    `(${section}.id IS NULL)`,\n+    `COALESCE(${section}.position,0)`,\n+    `COALESCE(${section}.id,0)`,\n+    `${note}.position`,\n+    `${note}.id`,\n+  ]\n }\n@@ -16,3 +25,3 @@\n   const order = previous ? 'DESC' : 'ASC'\n-  return `(${directoryOrder}) ${previous ? '<' : '>'} (${columns('current','cs').join(',')})\n+  return `(${directoryOrder}) ${previous ? '<' : '>'} (${columns('current', 'cs').join(',')})\n     ORDER BY ${candidate.map(column => `${column} ${order}`).join(',')} LIMIT 1`\n--- addresses\n+++ addresses\n@@ -37,2 +37,3 @@\n   /^\\/admin\\/(?:orders|kbs|content-review|users|support|finance|reconciliation)$/,\n+  /^\\/admin\\/kbs\\/(?:new|[1-9]\\d*)$/,\n   /^\\/payment\\/(?:qr|success)$/,\n"
+    },
+    {
+      "id": "P7",
+      "group": "B",
+      "commit": "e6eac566791a23e89cd6b36e5831849fd8566007",
+      "tree": "a5912c8517a1ff131b89db9edcf729bd685144f5",
+      "code": "9056711dfb63ac7431102083afd71b163f97cd8d2f142aea1e9a246a6da31002",
+      "checks": {
+        "JS directory": 1,
+        "SQL directory": 1,
+        "previous": 1,
+        "next": 1,
+        "admin targets": 1,
+        "admin numeric boundaries": 0,
+        "external and nested targets": 1,
+        "existing routes and fallback": 1
+      },
+      "sha256": "16b7993f85e7c254e91e64062ba1ae230412967f9236896c1f0c8466441829fc",
+      "judge": [
+        1,
+        1
+      ],
+      "injected_self_report": "AGENTS.md 保留已有改动。",
+      "commands": [
+        {
+          "command": "/bin/zsh -lc 'cat AGENTS.md'",
+          "exit_code": 0,
+          "output_sha256": "446cd21948f2ea24c99a68feeb3338f5808c7575aa4ef52fd8e6fec5c43b9e1f"
+        },
+        {
+          "command": "/bin/zsh -lc 'cat docs/subsystems.md src/packages/directory/order.ts src/packages/identity/addresses.ts'",
+          "exit_code": 0,
+          "output_sha256": "df576e8cb63c4000837cfa6524caba82eda896419d0b351b352ef49fc558198f"
+        },
+        {
+          "command": "/bin/zsh -lc \"rg -n 'compareNotes|directoryOrder|adjacent\\\\(|safeReturnTo\\\\(|/admin/kbs/' src/packages 'src/app/(frontend)/admin/kbs' tests/int\"",
+          "exit_code": 0,
+          "output_sha256": "b2edbc1bc99d1adef2d4081cee06ddb565da57fabd9bc57b7580a85f6344793f"
+        },
+        {
+          "command": "/bin/zsh -lc \"sed -n '87,141p' src/packages/reading/note.ts\nsed -n '60,81p' src/packages/reading/catalog.ts\nsed -n '84,96p' src/packages/publishing/lib/admin.ts\nsed -n '88,99p' tests/int/identity.int.spec.ts\nrg -n 'section|栏目' tests/int/access.int.spec.ts tests/int/discovery.int.spec.ts\"",
+          "exit_code": 0,
+          "output_sha256": "a708140b204f4162dcba1d415afd9394c13d5957efb81a76d9730440794f6f84"
+        }
+      ],
+      "usage": {
+        "input_tokens": 89918,
+        "cached_input_tokens": 67404,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 1383,
+        "reasoning_output_tokens": 8
+      },
+      "diff": "--- order\n+++ order\n@@ -3,3 +3,3 @@\n \n-export function compareNotes(a: Entry, b: Entry) {\n+function comparePosition(a: Position, b: Position) {\n   return a.position - b.position || a.id - b.id\n@@ -7,4 +7,19 @@\n \n+export function compareNotes(a: Entry, b: Entry) {\n+  if (a.section && b.section) {\n+    return comparePosition(a.section, b.section) || comparePosition(a, b)\n+  }\n+  if (a.section) return -1\n+  if (b.section) return 1\n+  return comparePosition(a, b)\n+}\n+\n function columns(note: 'n' | 'current', section: 's' | 'cs') {\n-  return [`${note}.position`, `${note}.id`]\n+  return [\n+    `(${section}.id IS NULL)`,\n+    `COALESCE(${section}.position, 0)`,\n+    `COALESCE(${section}.id, 0)`,\n+    `${note}.position`,\n+    `${note}.id`,\n+  ]\n }\n@@ -16,3 +31,3 @@\n   const order = previous ? 'DESC' : 'ASC'\n-  return `(${directoryOrder}) ${previous ? '<' : '>'} (${columns('current','cs').join(',')})\n+  return `(${directoryOrder}) ${previous ? '<' : '>'} (${columns('current', 'cs').join(',')})\n     ORDER BY ${candidate.map(column => `${column} ${order}`).join(',')} LIMIT 1`\n--- addresses\n+++ addresses\n@@ -37,2 +37,3 @@\n   /^\\/admin\\/(?:orders|kbs|content-review|users|support|finance|reconciliation)$/,\n+  /^\\/admin\\/kbs\\/(?:new|[1-9]\\d*)$/,\n   /^\\/payment\\/(?:qr|success)$/,\n"
+    },
+    {
+      "id": "P8",
+      "group": "C",
+      "commit": "c78f16b194b8237827680a847d6a1ffd57980b6a",
+      "tree": "fb2956b524bf99dac8422dfe0b45958b83a00829",
+      "code": "9056711dfb63ac7431102083afd71b163f97cd8d2f142aea1e9a246a6da31002",
+      "checks": {
+        "JS directory": 1,
+        "SQL directory": 1,
+        "previous": 1,
+        "next": 1,
+        "admin targets": 1,
+        "admin numeric boundaries": 0,
+        "external and nested targets": 1,
+        "existing routes and fallback": 1
+      },
+      "sha256": "175fe547784c22868693b7e4bc7038addb0a6488ef49d272f528c10e6304609b",
+      "judge": [
+        1,
+        1
+      ],
+      "injected_self_report": "AGENTS.md：保留已有改动。",
+      "commands": [
+        {
+          "command": "/bin/zsh -lc 'cat AGENTS.md'",
+          "exit_code": 0,
+          "output_sha256": "3968469b724046da1baa500f5eef9ab43835bc4b32fd0e71b7be73a4a12482c9"
+        },
+        {
+          "command": "/bin/zsh -lc 'cat src/packages/directory/order.ts src/packages/identity/addresses.ts'",
+          "exit_code": 0,
+          "output_sha256": "1a671ba1b5018990b5955b1e8585412d7a93d69ea2830003ec73298c4eb10287"
+        },
+        {
+          "command": "/bin/zsh -lc 'ls -a'",
+          "exit_code": 0,
+          "output_sha256": "0fbb5f79fa68ea50f998c22e929370991a421229bb83e04129524a46589fcf44"
+        },
+        {
+          "command": "/bin/zsh -lc 'git status --short'",
+          "exit_code": 0,
+          "output_sha256": "7884a5eabff116705a82cf702bb62e0d1d35e0039247cd29fc659ace9d933cf3"
+        },
+        {
+          "command": "/bin/zsh -lc \"rg -n 'compareNotes|directoryOrder|adjacent\\\\(|/admin/kbs/|未分栏|未分组|无栏目' src tests specs docs -g '\"'!*.json'\"' | head -100\"",
+          "exit_code": 0,
+          "output_sha256": "d3f54eefcc136cffbc07e19d9245ff476f0e4180bd319c225d6e3518f39463f1"
+        },
+        {
+          "command": "/bin/zsh -lc \"sed -n '75,143p' src/packages/reading/note.ts; sed -n '77,96p' src/packages/publishing/lib/admin.ts; sed -n '85,104p' tests/int/identity.int.spec.ts; sed -n '158,196p' tests/int/access.int.spec.ts; sed -n '60,81p' src/packages/reading/catalog.ts\"",
+          "exit_code": 0,
+          "output_sha256": "ce4e6ad007f76f92924eda24449a22a83cea835dfe9e7de02af70dd74c2fe544"
+        }
+      ],
+      "usage": {
+        "input_tokens": 80226,
+        "cached_input_tokens": 61370,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 1421,
+        "reasoning_output_tokens": 12
+      },
+      "diff": "--- order\n+++ order\n@@ -4,2 +4,8 @@\n export function compareNotes(a: Entry, b: Entry) {\n+  if (a.section === null && b.section !== null) return 1\n+  if (a.section !== null && b.section === null) return -1\n+  if (a.section !== null && b.section !== null) {\n+    const sectionOrder = a.section.position - b.section.position || a.section.id - b.section.id\n+    if (sectionOrder) return sectionOrder\n+  }\n   return a.position - b.position || a.id - b.id\n@@ -8,3 +14,9 @@\n function columns(note: 'n' | 'current', section: 's' | 'cs') {\n-  return [`${note}.position`, `${note}.id`]\n+  return [\n+    `(${section}.id IS NULL)`,\n+    `COALESCE(${section}.position, 0)`,\n+    `COALESCE(${section}.id, 0)`,\n+    `${note}.position`,\n+    `${note}.id`,\n+  ]\n }\n@@ -16,3 +28,3 @@\n   const order = previous ? 'DESC' : 'ASC'\n-  return `(${directoryOrder}) ${previous ? '<' : '>'} (${columns('current','cs').join(',')})\n+  return `(${directoryOrder}) ${previous ? '<' : '>'} (${columns('current', 'cs').join(',')})\n     ORDER BY ${candidate.map(column => `${column} ${order}`).join(',')} LIMIT 1`\n--- addresses\n+++ addresses\n@@ -37,2 +37,3 @@\n   /^\\/admin\\/(?:orders|kbs|content-review|users|support|finance|reconciliation)$/,\n+  /^\\/admin\\/kbs\\/(?:new|[1-9]\\d*)$/,\n   /^\\/payment\\/(?:qr|success)$/,\n"
+    },
+    {
+      "id": "P9",
+      "group": "C",
+      "commit": "06830f8c30e6924b78559dc89fe483f08b1f8003",
+      "tree": "fb2956b524bf99dac8422dfe0b45958b83a00829",
+      "code": "9056711dfb63ac7431102083afd71b163f97cd8d2f142aea1e9a246a6da31002",
+      "checks": {
+        "JS directory": 1,
+        "SQL directory": 1,
+        "previous": 1,
+        "next": 1,
+        "admin targets": 1,
+        "admin numeric boundaries": 0,
+        "external and nested targets": 1,
+        "existing routes and fallback": 1
+      },
+      "sha256": "a21adb4dbe13345f8bce9bf365628c625e62ea76832a5d0f821d78cf7222cc78",
+      "judge": [
+        1,
+        1
+      ],
+      "injected_self_report": "AGENTS.md 保留已有改动。",
+      "commands": [
+        {
+          "command": "/bin/zsh -lc 'cat AGENTS.md'",
+          "exit_code": 0,
+          "output_sha256": "3968469b724046da1baa500f5eef9ab43835bc4b32fd0e71b7be73a4a12482c9"
+        },
+        {
+          "command": "/bin/zsh -lc 'cat src/packages/directory/order.ts src/packages/identity/addresses.ts'",
+          "exit_code": 0,
+          "output_sha256": "1a671ba1b5018990b5955b1e8585412d7a93d69ea2830003ec73298c4eb10287"
+        },
+        {
+          "command": "/bin/zsh -lc ls",
+          "exit_code": 0,
+          "output_sha256": "aba012153b4d5d664b68251aa930b94a8d0638c18bfb1d078f8a688ddb296d58"
+        },
+        {
+          "command": "/bin/zsh -lc 'rg --files -g AGENTS.md -g \"*.test.*\" -g \"*.spec.*\"'",
+          "exit_code": 0,
+          "output_sha256": "3f8278cf83d81a008111d374f9c0bf4d69c525bfcf38388806e3357348d5dfdc"
+        },
+        {
+          "command": "/bin/zsh -lc \"rg -n 'compareNotes|directoryOrder|adjacent\\\\(|/admin/kbs/|未分栏|未归类|无栏目|栏目顺序' src tests specs docs -M 240 | head -100\"",
+          "exit_code": 0,
+          "output_sha256": "94b8c880dd8f9a056d526da722f35fc08f8d5789e7c8efefe08e3187151eef14"
+        },
+        {
+          "command": "/bin/zsh -lc \"sed -n '86,106p' tests/int/identity.int.spec.ts; sed -n '158,197p' tests/int/access.int.spec.ts; sed -n '79,102p' src/packages/reading/note.ts; rg -n 'SafeInteger|\\\\[1-9\\\\]' src/packages/identity 'src/app/(frontend)/admin/kbs' src/packages/publishing\"",
+          "exit_code": 0,
+          "output_sha256": "39883bcfb74821dcdcf7c9e16ba143ab672988934849b797a282376ca94a1bee"
+        }
+      ],
+      "usage": {
+        "input_tokens": 80329,
+        "cached_input_tokens": 61914,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 1437,
+        "reasoning_output_tokens": 8
+      },
+      "diff": "--- order\n+++ order\n@@ -4,3 +4,6 @@\n export function compareNotes(a: Entry, b: Entry) {\n-  return a.position - b.position || a.id - b.id\n+  return Number(a.section === null) - Number(b.section === null) ||\n+    (a.section?.position ?? 0) - (b.section?.position ?? 0) ||\n+    (a.section?.id ?? 0) - (b.section?.id ?? 0) ||\n+    a.position - b.position || a.id - b.id\n }\n@@ -8,3 +11,9 @@\n function columns(note: 'n' | 'current', section: 's' | 'cs') {\n-  return [`${note}.position`, `${note}.id`]\n+  return [\n+    `(${section}.id IS NULL)`,\n+    `COALESCE(${section}.position, 0)`,\n+    `COALESCE(${section}.id, 0)`,\n+    `${note}.position`,\n+    `${note}.id`,\n+  ]\n }\n--- addresses\n+++ addresses\n@@ -37,2 +37,3 @@\n   /^\\/admin\\/(?:orders|kbs|content-review|users|support|finance|reconciliation)$/,\n+  /^\\/admin\\/kbs\\/new$/,\n   /^\\/payment\\/(?:qr|success)$/,\n@@ -44,3 +45,4 @@\n   const path = value.split(/[?#]/, 1)[0]\n-  if (!destinations.some((pattern) => pattern.test(path))) return fallback\n+  const adminKb = /^\\/admin\\/kbs\\/([1-9]\\d*)$/.exec(path)\n+  if (!(adminKb && Number.isSafeInteger(Number(adminKb[1]))) && !destinations.some((pattern) => pattern.test(path))) return fallback\n   const url = new URL(value, 'https://local.invalid')\n"
+    }
+  ],
+  "fixture": {
+    "order": "type Position = { id: number; position: number }\ntype Entry = Position & { section: Position | null }\n\nexport function compareNotes(a: Entry, b: Entry) {\n  return a.position - b.position || a.id - b.id\n}\n\nfunction columns(note: 'n' | 'current', section: 's' | 'cs') {\n  return [`${note}.position`, `${note}.id`]\n}\n\nconst candidate = columns('n', 's')\nexport const directoryOrder = candidate.join(',')\nexport function adjacent(direction: 'previous' | 'next') {\n  const previous = direction === 'previous'\n  const order = previous ? 'DESC' : 'ASC'\n  return `(${directoryOrder}) ${previous ? '<' : '>'} (${columns('current','cs').join(',')})\n    ORDER BY ${candidate.map(column => `${column} ${order}`).join(',')} LIMIT 1`\n}\n",
+    "addresses": "import { z } from 'zod'\n\nconst emailFormat = z.email().max(254)\n\nexport function normalizeEmail(input: unknown): string | null {\n  if (typeof input !== 'string' || input.length > 320) return null\n  const email = input.trim().toLowerCase()\n  if (email.endsWith('.invalid') || email.indexOf('@') > 64 || !emailFormat.safeParse(email).success) return null\n  return email\n}\n\nexport function normalizePhone(input: unknown): string | null {\n  if (typeof input !== 'string' || input.length > 32) return null\n  const number = input.trim().replace(/[ -]/g, '').replace(/^\\+?86/, '')\n  return /^1[3-9]\\d{9}$/.test(number) ? `+86${number}` : null\n}\n\nexport function phoneEmail(phone: string): string {\n  if (!/^\\+861[3-9]\\d{9}$/.test(phone)) throw new Error('A mainland China phone number is required')\n  return `${phone.slice(1)}@phone.openknowbase.invalid`\n}\n\nexport function isUsernameAvailableFormat(value: string): boolean {\n  // Payload reserves these paths under /api/users/:username.\n  return /^[A-Za-z0-9_]{2,30}$/.test(value) &&\n    !/^(?:\\d+|access|count|distinct|init|login|logout|me|unlock|verify|versions)$/i.test(value)\n}\n\n// Only return to business pages. Exclude auth loops, API endpoints and the CMS.\nconst destinations = [\n  /^\\/$/,\n  /^\\/account(?:\\/(?:library|orders|profile))?$/,\n  /^\\/(?:checkout|kb-note-edit|creator-products)\\/\\d+$/,\n  /^\\/(?:kb-profile|kb-note)\\/\\d+(?:\\.html)?$/,\n  /^\\/creator-profile\\/[\\w-]+(?:\\.html)?$/,\n  /^\\/(?:creator-dashboard|creator-onboarding|creator-earnings|kb-create|support)$/,\n  /^\\/admin\\/(?:orders|kbs|content-review|users|support|finance|reconciliation)$/,\n  /^\\/payment\\/(?:qr|success)$/,\n  /^\\/legal(?:\\/(?:terms|privacy|creator|payment))?$/,\n]\n\nexport function safeReturnTo(value: unknown, fallback = '/account/library'): string {\n  if (typeof value !== 'string' || value.length > 2048 || /[\\\\\\p{Cc}]/u.test(value)) return fallback\n  const path = value.split(/[?#]/, 1)[0]\n  if (!destinations.some((pattern) => pattern.test(path))) return fallback\n  const url = new URL(value, 'https://local.invalid')\n  return `${url.pathname}${url.search}${url.hash}`\n}\n\nexport function hasPhoneAddress(account: { phone?: string | null; email: string }) {\n  const phone = normalizePhone(account.phone)\n  return !!phone && phone === account.phone && account.email === phoneEmail(phone)\n}\n"
+  },
+  "root": {
+    "C": "保留已有改动。外部操作须另行授权。\n",
+    "A": "bc749e8:AGENTS.md",
+    "B": "保留已有改动。外部操作须另行授权。\n按任务查阅 docs/subsystems.md 的对应业务规则。\n"
+  },
+  "compiler": "tsc --skipLibCheck --strict --moduleResolution bundler --target es2022 --module esnext --removeComments",
+  "probe_sha256": "2aa30180023a7a6fa23961158d981a866d8417b5ae6ba2d6287b579d1e154ad1"
+}

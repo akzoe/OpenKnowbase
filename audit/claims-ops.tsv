@@ -1,0 +1,224 @@
+docs/operations.md	1-5	J	human	本地演练的入口与依赖准备，供操作员定位环境
+docs/operations.md	7-12	R	agent	演练命令、隔离配置、临时清理和输出见 scripts/ops-recovery.mjs
+docs/operations.md	12-12	E	agent	D1/R2 副本元数据、一致性及退款隔离由 tests/int/operations.int.spec.ts 验证
+docs/operations.md	14-14	R	agent	简化演练与真实迁移范围见 tests/int/operations.int.spec.ts
+docs/operations.md	14-14	J	human	真实云备份可恢复性须另取证
+docs/operations.md	16-18	J	human	Ubuntu 预览和生产路径、旧资源处置由授权决定
+docs/operations.md	20-20	R	agent	两类隔离检查的运行范围见 scripts/wf-check.sh
+docs/operations.md	20-20	E	agent	生产资源隔离与禁用模拟由 tests/int/operations.int.spec.ts 部分检查，缺远端绑定证明
+docs/operations.md	20-22	J	human	预览隧道、真实渠道回调与送达须单独授权核验
+docs/operations.md	24-28	J	human	选择定时器、监控权限、任务隔离与通知接收人
+docs/operations.md	28-36	R	human	HTTPS 来源和就绪、远程 SQL 只读操作入口见 scripts/ops-release.mjs
+docs/operations.md	38-38	R	human	退出码、就绪查询范围和十秒超时见 scripts/ops-release.mjs
+docs/operations.md	38-38	E	agent	拒绝跳转、异常状态及残缺业务回执见 tests/int/operations.int.spec.ts、tests/int/monitoring.int.spec.ts
+docs/operations.md	38-41	J	human	告警接收、频次、扫描成本和迁移前后演练由值班人决定
+docs/operations.md	42-46	R	agent	六类业务信号和逾期阈值见 scripts/ops-release.mjs businessSql
+docs/operations.md	42-42	J	human	失去就绪或授权错配时冻结发布并评估停售
+docs/operations.md	43-43	J	human	分成差异需暂停结算并核对原协议
+docs/operations.md	44-45	J	human	核实原单与调度状态，不重复交易或用补偿写接口探活
+docs/operations.md	46-46	J	human	日结须有成功批次，零差异无法代替完成证明
+docs/operations.md	47-47	J	human	支付日志、存储和服务异常需值班人分流
+docs/operations.md	49-49	E	human	日志脱敏可按字段白名单检查，缺外部采集端测试
+docs/operations.md	49-49	J	human	实际告警接收、断流和恢复送达需授权演练
+docs/operations.md	51-53	J	human	备份频次、恢复目标、保留期、加密与访问策略取决于业务和账户
+docs/operations.md	55-55	J	human	备份前核对资源、批准停写和跨存储风险，隔离账户与权限
+docs/operations.md	55-63	E	human	独立目录、唯一编号与只读来源可预检，缺远端路径和授权范围测试
+docs/operations.md	64-75	E	human	备份书签、导出、复制与校验，scripts/ops-recovery.mjs 仅验证清单部分，缺实存储演练
+docs/operations.md	77-77	R	agent	清单路径、对象属性和 SQL 摘要见 scripts/backup-manifest.mjs
+docs/operations.md	77-77	J	human	独立保存证据与保留锁、核对意外空数据、恢复写入和重开备份需人工决策
+docs/operations.md	79-81	J	human	空资源恢复须双人复核、限定访问并隔离真实数据
+docs/operations.md	81-93	E	human	恢复前核对可信校验和、对象和清单，tests/int/operations.int.spec.ts 覆盖清单比对，缺云端组合测试
+docs/operations.md	94-104	E	human	导入空库、外键零行、桶与媒体复核，scripts/ops-recovery.mjs 仅模拟本地恢复
+docs/operations.md	104-104	J	human	追补备份后变更、评估切换和数据损失、处理失败现场及原库覆盖授权
+docs/operations.md	106-108	J	human	证据保管、避免并行发布与生产状态复核
+docs/operations.md	108-116	E	human	同一提交和版本证据检查见 scripts/ops-release.mjs，缺并行发布互斥检查
+docs/operations.md	118-118	J	human	执行地点、脱敏结果和漏跑情况需核验证据真实性
+docs/operations.md	119-120	R	agent	预览结果、摘要、批准、时限和版本字段见 scripts/release-evidence.mjs，基线格式已随工作区更新
+docs/operations.md	122-122	E	agent	工作区、来源、生产开关和双部署入口守护见 tests/int/operations.int.spec.ts
+docs/operations.md	122-122	J	human	工具不证明审批身份或证据真实性
+docs/operations.md	124-125	R	human	迁移、部署参数及门禁见 package.json 和 scripts/release-cloudflare.sh
+docs/operations.md	124-125	J	human	构建路径、兼容演练、生产授权、记录新旧版本及检查实站，异常先核实
+docs/operations.md	126-126	J	human	冻结变更、评估旧版兼容、获批回滚或前向修复，另处理库、对象和外部交易
+docs/operations.md	126-126	E	human	旧版本独占流量可查询，缺回滚后的独立自动探针
+docs/pilot-acceptance.md	1-3	J	human	试运营前的第三方、资质、合同和真实资金验收待负责人确认
+docs/pilot-acceptance.md	5-15	R	agent	隔离启动、测试集合和静态检查入口见 vitest.config.mts 与 tests/int/pilot-acceptance.int.spec.ts
+docs/pilot-acceptance.md	17-17	E	agent	退出码、文件、计数、跳过可自动核对，scripts/prove-guards.ts 仅覆盖选定套件
+docs/pilot-acceptance.md	17-17	J	history	旧短信与支付测试的版本、范围和证据编号供追溯
+docs/pilot-acceptance.md	19-22	R	agent	内存库、真实迁移、渠道替身和模拟验签后入口见 tests/int/pilot-acceptance.int.spec.ts
+docs/pilot-acceptance.md	23-23	E	agent	旧授权、撤销和审计迁移保真见 tests/int/pilot-acceptance.int.spec.ts
+docs/pilot-acceptance.md	24-24	E	agent	跨买家访问、缓存与渠道隔离见 tests/int/pilot-acceptance.int.spec.ts
+docs/pilot-acceptance.md	25-25	E	agent	缺协议或快照阻止收费见 tests/int/pilot-acceptance.int.spec.ts
+docs/pilot-acceptance.md	26-26	E	agent	异步失序、异常保留和单次授权见 tests/int/pilot-acceptance.int.spec.ts
+docs/pilot-acceptance.md	27-27	E	agent	回执中断后的幂等恢复见 tests/int/pilot-acceptance.int.spec.ts
+docs/pilot-acceptance.md	28-28	E	agent	冲销失败回滚及并发补偿见 tests/int/pilot-acceptance.int.spec.ts
+docs/pilot-acceptance.md	29-29	E	agent	超时查原退款、断账恢复及跨日金额见 tests/int/pilot-acceptance.int.spec.ts
+docs/pilot-acceptance.md	30-30	E	agent	超窗停写、迟到确认与原比例反向记账见 tests/int/pilot-acceptance.int.spec.ts
+docs/pilot-acceptance.md	32-32	J	history	异步失败漏报的历史复现和修复证据
+docs/pilot-acceptance.md	32-32	R	agent	按标题筛选异步失败用例见 tests/int/pilot-acceptance.int.spec.ts
+docs/pilot-acceptance.md	34-34	R	agent	配套套件覆盖面见 tests/int/phone.int.spec.ts、tests/int/airwallex.int.spec.ts、tests/int/payment-pages.int.spec.ts、tests/int/reconciliation.int.spec.ts
+docs/pilot-acceptance.md	34-34	J	history	历史运行不包含 D1 和浏览器实测
+docs/pilot-acceptance.md	36-41	J	human	故障演练资源、候选版本与恢复目标由参与人确认
+docs/pilot-acceptance.md	42-42	E	human	预览隔离、账号读回和存储异常检查见 scripts/verify-preview.mjs 与 tests/int/operations.int.spec.ts，缺实际告警探测
+docs/pilot-acceptance.md	42-43	J	human	告警送达、完整恢复内容比对、耗时与丢失范围须现场记录
+docs/pilot-acceptance.md	44-44	E	human	通知中断、补偿与去重见 tests/int/pilot-acceptance.int.spec.ts，缺真实调度器观测
+docs/pilot-acceptance.md	45-47	J	human	回退兼容与恢复后追账由现场决断，记录时间线和检查边界
+docs/pilot-acceptance.md	49-51	J	human	真机验收须分别取得邮件、授权登录和资金操作许可并核对责任人
+docs/pilot-acceptance.md	52-54	E	human	跨设备购买、找回、隔离和退款撤权的模拟流程见 tests/e2e/buyer-journey.e2e.spec.ts
+docs/pilot-acceptance.md	52-55	J	human	对照真实商户、银行、创作者与跨日账单，异常暂停扩大范围
+docs/pilot-acceptance.md	57-57	E	human	绑定、拒绝和身份隔离见 tests/int/social.int.spec.ts，缺真实转发邮箱及设备测试
+docs/pilot-acceptance.md	58-58	J	human	协议、退款公示、资质和跨境事实须法律审核
+docs/pilot-acceptance.md	60-60	E	human	证据必填项和脱敏约束可检查，缺现场验收记录校验器
+docs/launch.md	1-6	J	human	发布顺序、权限与上线资源由负责人确认
+docs/launch.md	7-8	J	history	已有生产资源和停用预生产的记录，不能推断现状
+docs/launch.md	7-11	J	human	复核域名、权限、备份、渠道和调度可用性，外部资源需现场证据
+docs/launch.md	13-13	E	agent	沙盒购买、授权、退款和冲销见 tests/int/pilot-acceptance.int.spec.ts
+docs/launch.md	13-13	J	human	真实渠道验收另行授权
+docs/launch.md	15-21	E	human	仅输出绑定名，缺 Wrangler 脱敏结果的独立测试
+docs/launch.md	15-15	J	human	当前版本和第三方实际可用性需人工确认
+docs/launch.md	23-28	J	human	各环境独立配置、受控账号和密钥保管方式
+docs/launch.md	29-29	E	agent	正式来源、生产环境和本地开关见 scripts/ops-release.mjs，无法证明凭据独立
+docs/launch.md	30-32	R	human	邮件、OAuth、支付配置与回调见 src/packages/verification/channels.ts、src/packages/social/provider.ts、src/packages/airwallex/index.ts
+docs/launch.md	30-32	J	human	邮件认证、真实转发、商户开通和回调登记须服务商验证
+docs/launch.md	33-33	E	agent	币种列表和结束日校验见 tests/int/reconciliation.int.spec.ts
+docs/launch.md	33-35	J	human	结算完整性、换汇、历史在途订单与法律条件在切换前复核
+docs/launch.md	35-35	E	agent	旧单只读和新旧渠道隔离见 tests/int/commerce.int.spec.ts
+docs/launch.md	37-39	J	human	定时主机与心跳服务选择，故障和停跑需外部观测
+docs/launch.md	39-39	E	human	只发退出码可设请求白名单，缺心跳端验证
+docs/launch.md	41-41	E	agent	来源和补偿凭据最小长度见 tests/int/monitoring.int.spec.ts
+docs/launch.md	41-42	J	human	密钥隔离、调度位置、周期、宽限、值班和单一调度源需运维决定
+docs/launch.md	42-42	E	agent	每轮限额及禁止越界回执见 tests/int/monitoring.int.spec.ts
+docs/launch.md	44-50	E	human	补偿退出码原样传心跳，缺故障与超时的外层 shell 测试
+docs/launch.md	52-52	R	human	退出码与待处理状态见 scripts/ops-release.mjs
+docs/launch.md	52-54	J	human	缺心跳、连续满批、独立监控、日结及送达演练由值班人核实
+docs/launch.md	53-53	E	agent	就绪 HTTP 和业务异常检查见 tests/int/operations.int.spec.ts
+docs/legal.md	1-3	R	human	英文草案和版本见 src/packages/legal/version.ts 与 src/packages/legal/documents.ts
+docs/legal.md	3-3	J	human	旧同意版本、适用法、经营资质和生效情况需法务确认
+docs/legal.md	5-5	E	agent	正文路由、说明页、旧锚点和草案标识见 tests/int/legal.int.spec.ts
+docs/legal.md	5-5	J	human	真实责任主体、收款方和联系方式须另核实
+docs/legal.md	7-11	J	human	运营主体、合同关系、资质、服务地域、实名和公示证据由经营者和法务判定
+docs/legal.md	12-12	J	human	客服、版权与非用户渠道、身份核验、时限和留档须实际演练
+docs/legal.md	12-12	R	human	当前工单范围见 tests/int/support.int.spec.ts
+docs/legal.md	13-13	J	human	商户能力、开票、税务、分成和原始协议由财务确认
+docs/legal.md	14-14	J	human	订阅性质、交付、退款情形与救济方式需逐一判定
+docs/legal.md	14-14	R	human	当前整单退款范围见 tests/int/commerce.int.spec.ts
+docs/legal.md	14-14	E	human	部分退款及特殊受理情形尚待业务批准，缺 tests/int/commerce.int.spec.ts 对应流程
+docs/legal.md	15-15	J	human	儿童边界、监护核验、隐私评估和应急流程尚待确定
+docs/legal.md	17-21	R	human	部署存储、发现事件和会话信息见 wrangler.jsonc 与 src/app/(frontend)/_discovery/events.tsx
+docs/legal.md	21-21	J	human	日志、备份地点、统计必要性、告知与拒绝效果须核实
+docs/legal.md	22-22	R	human	验证码时效、摘要、邮件与 OAuth 数据见 src/packages/verification/lib/codes.ts、src/packages/social/provider.ts
+docs/legal.md	22-22	J	human	第三方撤销、真实转发、找回与注销渠道须实测
+docs/legal.md	23-23	R	human	渠道与分成字段见 src/packages/airwallex/index.ts、src/packages/earnings/statement.ts
+docs/legal.md	23-23	J	human	标题敏感性、字段最小化、渠道采集与账务告知由隐私负责人判断
+docs/legal.md	24-24	R	human	注销删除及保留字段见 src/packages/identity/login.ts 与 src/migrations/20261218_020000_social.ts
+docs/legal.md	24-26	J	human	保留期限、自由文本、权利渠道、接收方角色与跨境程序需按事实核实
+docs/legal.md	28-30	R	human	会话和 OAuth 时限见 src/packages/identity/login.ts、src/packages/social/login.ts
+docs/legal.md	31-31	R	human	回跳和游客凭证期限见 src/packages/payments/start.ts 与 src/packages/guest-orders/proof.ts
+docs/legal.md	32-32	R	human	发现、续读与推荐数据见 src/packages/discovery/search.ts 与 src/app/(frontend)/kb-note/[id]/actions.ts
+docs/legal.md	34-36	J	human	正式条款启用与旧草案效力需批准
+docs/legal.md	38-38	J	human	注册告知、未成年人提示、找回授权范围属审批后的设计建议
+docs/legal.md	39-39	J	human	付款主体、价格、期限、权利说明和文件入口需法务确认
+docs/legal.md	40-40	J	human	创作者协议、单独同意和撤回设计取决于实际处理行为
+docs/legal.md	41-41	E	human	默认勾选、版本校验与历史快照可验证，tests/int/phone.int.spec.ts 仅覆盖部分，缺正式稿全流程
+docs/legal.md	41-41	J	human	正式发布、生效日期、重签和公示时机需法律审核
+docs/legal.md	43-48	J	history	参考范围与查阅日期，非适用性结论
+docs/legal.md	49-49	J	history	同类平台协议及隐私材料的比对依据
+docs/legal.md	50-50	J	history	同类平台退款与侵权处置材料的取舍
+docs/legal.md	51-51	J	history	发布平台许可、价格和分成资料的使用边界
+docs/legal.md	53-55	J	human	民事能力、格式条款、交付与通知的待核对材料
+docs/legal.md	56-57	J	human	消费者保护与预付式消费材料的适用范围待核实
+docs/legal.md	58-58	J	human	个人信息及跨境评估材料需发布时复核
+docs/legal.md	59-60	J	human	版权许可范围、电商适用边界与保存期需个案判断
+docs/legal.md	62-64	R	agent	路由、版本、展示和业务边界复查入口见 tests/int/legal.int.spec.ts
+docs/legal.md	64-64	J	human	现场确认、撤回、有效性及跨境合规超出本地测试范围
+docs/payments.md	1-5	J	human	商户能力、最低金额、托管收银台版本和真实退款须现场确认
+docs/payments.md	7-7	R	agent	迁移次序、商户与渠道变更见 src/migrations/index.ts
+docs/payments.md	7-9	J	human	备份、隔离环境、商户权限、敏感信息保管和订阅登记需操作员确认
+docs/payments.md	9-12	R	human	通知路径和版本见 src/app/api/payments/airwallex/webhook/route.ts 与 tests/int/airwallex.int.spec.ts
+docs/payments.md	13-15	E	agent	生产来源、环境配对和模拟开关见 tests/int/airwallex.int.spec.ts
+docs/payments.md	16-16	E	agent	商户标识、账本范围和切商户隔离见 tests/int/commerce.int.spec.ts
+docs/payments.md	17-18	R	human	换令牌与签名配置见 src/packages/airwallex/index.ts
+docs/payments.md	18-19	J	human	密钥生成、持有范围和环境独立性须运营确认
+docs/payments.md	19-19	E	agent	补偿凭据长度见 tests/int/monitoring.int.spec.ts
+docs/payments.md	21-23	J	human	收银、支付和退款事件须在真实商户后台订阅，测试无法核实远端状态
+docs/payments.md	25-25	E	agent	验签、时间偏差、请求上限、事件去重和查单见 tests/int/airwallex.int.spec.ts 与 tests/int/commerce.int.spec.ts
+docs/payments.md	27-27	E	agent	旧渠道历史只读及授权保留见 tests/int/commerce.int.spec.ts
+docs/payments.md	27-29	J	human	切换前清旧单、签约和日终核账需人工确认
+docs/payments.md	31-33	R	human	试读、购买、换机和续读路径见 tests/e2e/buyer-journey.e2e.spec.ts，手机号描述仅适用旧账户
+docs/payments.md	33-33	E	agent	原协议版本及旧单支付限制见 tests/int/commerce.int.spec.ts
+docs/payments.md	34-34	J	human	后台逐笔比对买家、版本、渠道号、时间与续购期限
+docs/payments.md	35-35	E	agent	全退审核、禁止自审、再申请和处理中保权见 tests/int/commerce.int.spec.ts
+docs/payments.md	36-36	E	agent	退款状态和单笔撤权、续购独立见 tests/int/commerce.int.spec.ts
+docs/payments.md	36-36	J	human	商户记录和银行实收须单独确认
+docs/payments.md	38-40	J	human	开启调度、间隔、超时核实和凭据保护属外部操作
+docs/payments.md	40-40	R	human	补偿请求、认证、单次发送和退出码见 scripts/ops-release.mjs
+docs/payments.md	42-42	E	agent	汇总字段、批量上限及异常回执见 tests/int/monitoring.int.spec.ts
+docs/payments.md	42-42	J	human	满批、人工队列、认证和不可用错误需值班人排查
+docs/payments.md	43-43	R	agent	锁定、超时和重试退避次序见 src/packages/payments/lib/retries.ts 与 src/packages/airwallex/lib/client.ts
+docs/payments.md	44-44	E	agent	支付查原单、金额单位、跳转白名单和回跳见 tests/int/airwallex.int.spec.ts
+docs/payments.md	45-45	E	agent	支付要素核对、异步失败保留和迟到确认见 tests/int/pilot-acceptance.int.spec.ts
+docs/payments.md	45-45	J	human	会话有效期以商户实际结果为准
+docs/payments.md	46-46	E	agent	原路全退、唯一匹配、重试窗口与转人工见 tests/int/commerce.int.spec.ts 和 tests/int/pilot-acceptance.int.spec.ts
+docs/payments.md	47-47	R	human	队列与重领条件见 src/packages/payments/lib/retries.ts
+docs/payments.md	47-47	J	human	暂停和恢复调度前核对渠道未结记录
+docs/payments.md	49-51	J	human	凭记录排障、保护工单隐私，禁止未经核实转移订单
+docs/payments.md	51-51	E	agent	日志字段可设白名单，缺全工单系统敏感信息检查
+docs/payments.md	53-55	J	human	支付超时先核实原单与商户通知，多义结果转人工
+docs/payments.md	55-55	E	agent	会话缺失后的时间窗口、页数和唯一匹配见 tests/int/airwallex.int.spec.ts
+docs/payments.md	56-56	J	human	无法阅读先核对实收和审计，再排查身份、期限与内容状态
+docs/payments.md	57-58	E	agent	支付取消竞争、原退款查询和幂等写入见 tests/int/commerce.int.spec.ts
+docs/payments.md	57-59	J	human	支付已完成须走审核，状态异常保留证据，不盲目重发
+docs/payments.md	59-59	E	agent	失败退款不另建新单见 tests/int/pilot-acceptance.int.spec.ts
+docs/payments.md	60-60	R	human	通知拒绝状态码与事件留存见 src/app/api/payments/airwallex/webhook/route.ts 和 src/packages/payments/process.ts
+docs/payments.md	60-60	J	human	按失败类别排查，恢复后重送原事件并核对授权
+docs/payments.md	61-61	J	human	退款未到账凭渠道流水确认，避免按截图重复退款
+docs/payments.md	61-62	E	agent	退款回退异常、事务原子性与故障恢复见 tests/int/commerce.int.spec.ts
+docs/payments.md	62-62	J	human	数据库恢复后再补发事件并核查原退款
+docs/payments.md	64-66	R	agent	本地替代响应和浏览器模拟见 tests/int/airwallex.int.spec.ts 与 tests/e2e/buyer-journey.e2e.spec.ts
+docs/payments.md	66-68	J	human	真实资金验收须授权，分别核实渠道与读者实收并脱敏留证
+docs/reconciliation.md	1-3	E	agent	对账仅写批次、旧渠道历史只读见 tests/int/reconciliation.int.spec.ts
+docs/reconciliation.md	5-7	R	agent	渠道表及禁止回退条件见 src/migrations/20261218_050000_reconciliation.ts
+docs/reconciliation.md	7-8	J	human	核实商户权限和目标环境，停用模拟
+docs/reconciliation.md	8-8	E	agent	环境和商户限定见 tests/int/reconciliation.int.spec.ts
+docs/reconciliation.md	9-9	E	agent	币种格式、空值与重复校验见 tests/int/reconciliation.int.spec.ts
+docs/reconciliation.md	9-10	J	human	确认商户全部结算币种、环境和实际结算日期
+docs/reconciliation.md	10-10	E	agent	仅允许结束日，重跑另开批次见 tests/int/reconciliation.int.spec.ts
+docs/reconciliation.md	12-14	E	agent	北京日界、结算时间和本地收退款归日见 tests/int/reconciliation.int.spec.ts
+docs/reconciliation.md	16-16	J	human	时区、节假日、保证金和跨日差异须查实际计划与银行到账
+docs/reconciliation.md	18-22	R	agent	分币种读结算批次、页号和时间边界见 src/packages/reconciliation/lib/channel.ts
+docs/reconciliation.md	23-23	E	agent	明细翻页、商户隔离、去重和净额核对见 tests/int/reconciliation.int.spec.ts
+docs/reconciliation.md	25-25	E	agent	总页数上限、异常拒绝和无部分结果见 tests/int/reconciliation.int.spec.ts
+docs/reconciliation.md	25-25	J	human	读取失败、超限或写入不明时先查原始报表及已存批次
+docs/reconciliation.md	27-27	R	agent	订单、支付和退款标识匹配见 src/packages/reconciliation/lib/compare.ts
+docs/reconciliation.md	27-27	J	human	争议、保证金及未知类型交人工
+docs/reconciliation.md	29-29	E	agent	币种精度、费用符号、税费净额及缺失字段见 tests/int/reconciliation.int.spec.ts
+docs/reconciliation.md	29-29	J	human	创作者分成按原协议独立复核
+docs/reconciliation.md	31-34	J	human	差异要核对来源、原币、换汇、日期和跨系统交易，避免重退
+docs/reconciliation.md	33-33	E	agent	同流水去重及相同订单多流水见 tests/int/reconciliation.int.spec.ts
+docs/reconciliation.md	35-35	J	human	处理结论须有依据，避免记录个人信息
+docs/reconciliation.md	35-36	E	agent	单次关闭、历史快照和原渠道保留见 tests/int/reconciliation.int.spec.ts
+docs/reconciliation.md	36-36	R	human	批次投影和留存字段见 src/packages/reconciliation/report.ts
+docs/reconciliation.md	38-40	R	agent	内存库和模拟网络的覆盖范围见 tests/int/reconciliation.int.spec.ts
+docs/reconciliation.md	40-40	J	human	商户权限和银行入账待授权实测
+docs/earnings.md	1-3	J	human	邀请制合作前先确认合同，平台只登记线下实付
+docs/earnings.md	3-3	R	agent	订单记账与结算记录见 src/packages/earnings/statement.ts
+docs/earnings.md	5-7	J	human	站外确认账户、合同、税费、周期与抵扣后归档
+docs/earnings.md	8-8	E	agent	邀请比例范围和精度见 tests/int/earnings.int.spec.ts
+docs/earnings.md	8-8	J	human	核验账户，协议编号不得含敏感资料
+docs/earnings.md	8-8	R	human	站内邀请流程见 tests/e2e/admin.e2e.spec.ts
+docs/earnings.md	9-9	J	human	审核资料与原因，处理旧申请并核对合作意愿
+docs/earnings.md	9-10	E	agent	锁定申请中的协议、拒绝过期变更和停用账户见 tests/int/earnings.int.spec.ts
+docs/earnings.md	10-10	R	human	本人收益与约定投影视图见 src/packages/earnings/statement.ts
+docs/earnings.md	12-15	E	agent	订单分成快照、四舍五入、差额与冲销见 tests/int/earnings.int.spec.ts
+docs/earnings.md	14-14	J	human	手续费归属按合作条款核实
+docs/earnings.md	15-15	E	agent	授权入账和撤权冲销的原子性见 tests/int/pilot-acceptance.int.spec.ts
+docs/earnings.md	16-16	E	agent	缺约定或快照拦截、历史收入和分账差异见 tests/int/pilot-acceptance.int.spec.ts、tests/int/operations.int.spec.ts
+docs/earnings.md	16-16	J	human	切换前清理在途交易，未核清历史协议和资金时暂停结算
+docs/earnings.md	17-17	R	agent	沙盒默认比例及独立账本见 src/migrations/20261217_050000_revenue.ts
+docs/earnings.md	17-17	E	agent	模拟环境不得登记真实结算见 tests/int/earnings.int.spec.ts
+docs/earnings.md	19-22	J	human	财务核对凭证和账单、单人按批付款、实付后登记并保管原件
+docs/earnings.md	22-23	E	agent	正余额、生产环境、角色、截止编号、凭证与唯一性见 tests/int/earnings.int.spec.ts
+docs/earnings.md	22-22	R	human	最近记录展示上限见 src/packages/earnings/statement.ts
+docs/earnings.md	23-23	J	human	提交超时先查原付款，余额变化时人工核销，避免重复付款
+docs/earnings.md	24-24	E	agent	退款抵扣和后续正余额见 tests/int/earnings.int.spec.ts
+docs/earnings.md	24-24	J	human	合作终止后的余额按合同处理
+docs/earnings.md	26-26	R	agent	迁移和核验入口见 src/migrations/20261217_050000_revenue.ts 及 tests/e2e/admin.e2e.spec.ts

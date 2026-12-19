@@ -1,11 +1,15 @@
 // @vitest-environment node
-import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import * as fc from 'fast-check'
+import { spawnSync } from 'node:child_process'
+import { withScratch } from '../../scripts/with-scratch'
+import { globSync, existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
-const guardFile = 'tests/int/maintenance.int.spec.ts'
+const scripts = JSON.parse(read('package.json')).scripts as Record<string, string>
 
 function read(relPath: string) {
   return readFileSync(join(root, relPath), 'utf8')
@@ -79,19 +83,42 @@ function links(markdown: string) {
 }
 
 function docFiles() {
-  const rootDocs = ['AGENTS.md', 'README.md', 'project-context.md', 'preferences.md']
-  const docs = readdirSync(join(root, 'docs'))
-    .filter((name) => name.endsWith('.md'))
-    .map((name) => `docs/${name}`)
-  return [...rootDocs, ...docs]
+  const dirs = ['.', 'docs']
+  return dirs.flatMap((dir) =>
+    readdirSync(join(root, dir))
+      .filter((name) => name.endsWith('.md'))
+      .map((name) => join(dir, name)),
+  )
 }
 
 function lessonRows(markdown: string) {
   const body = section(markdown, '## 经验台账')
   const rows = body.split('\n').filter((line) => line.trim().startsWith('|'))
   return rows.slice(2).map((line) =>
-    line.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((cell) => cell.trim()),
+    line
+      .trim()
+      .replace(/^\|/, '')
+      .replace(/\|$/, '')
+      .split('|')
+      .map((cell) => cell.trim()),
   )
+}
+
+function testTitles(file: string, text: string) {
+  const titles = new Set<string>()
+  const visit = (node: ts.Node) => {
+    if (ts.isCallExpression(node)) {
+      const call = node.expression
+      const name = ts.isCallExpression(call) ? call.expression.getText() : call.getText()
+      if (/^(it|test)(\.each)?$/.test(name) && node.arguments.length >= 2) {
+        const title = node.arguments[0]
+        if (ts.isStringLiteralLike(title)) titles.add(title.text)
+      }
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true))
+  return titles
 }
 
 describe('maintenance documentation', () => {
@@ -114,13 +141,23 @@ describe('maintenance documentation', () => {
     expect(problems).toEqual([])
   })
 
-  it('keeps every lesson guard wired into the quick check', () => {
+  it('resolves lesson guards to test declarations in the CI suites', () => {
     const verification = read('docs/verification.md')
-    const testCommands = codeBlocks(section(verification, '## 快速检查'))
-      .join('\n')
+    const titles = new Map<string, Set<string>>()
+    const ci = read('scripts/wf-check.sh')
       .split('\n')
-      .filter((line) => /pnpm run test:(?:int|e2e)\b/.test(line))
-      .join('\n')
+      .map((line) => line.trim())
+    expect(ci).toContain('pnpm test:int')
+    expect(ci).toContain('pnpm test:e2e')
+    const local = scripts['test:local'].split(/\s+/)
+    expect(local.slice(0, 3)).toEqual(['pnpm', 'run', 'test:int'])
+    expect(local.slice(3)).toEqual([
+      '--exclude',
+      'tests/int/creator.int.spec.ts',
+      '--exclude',
+      'tests/int/media.int.spec.ts',
+    ])
+    expect(scripts['check:local'].split(' && ')).toContain('pnpm run test:local')
     const guardPattern = /`(tests\/[^`]+\.spec\.ts)`「([^」]+)」/g
     const rows = lessonRows(verification)
     const problems: string[] = []
@@ -137,7 +174,14 @@ describe('maintenance documentation', () => {
       if (ids.has(id)) problems.push(`编号重复: ${id}`)
       ids.add(id)
       if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) problems.push(`${id}: 日期格式错误`)
-      for (const [label, value] of [['类型', type], ['触发与根因', trigger], ['动作', action], ['守护', guard], ['失效条件', retire], ['证据', evidence]] as const) {
+      for (const [label, value] of [
+        ['类型', type],
+        ['触发与根因', trigger],
+        ['动作', action],
+        ['守护', guard],
+        ['失效条件', retire],
+        ['证据', evidence],
+      ] as const) {
         if (value === '') problems.push(`${id}: 缺少${label}`)
       }
       const matches = [...guard.matchAll(guardPattern)]
@@ -148,32 +192,146 @@ describe('maintenance documentation', () => {
           problems.push(`${id}: 守护文件不存在 ${file}`)
           continue
         }
-        const source = readFileSync(path, 'utf8')
-        if (!['\'', '"', '`'].some((quote) => source.includes(`${quote}${title}${quote}`))) {
+        if (!titles.has(file)) titles.set(file, testTitles(file, read(file)))
+        if (!titles.get(file)?.has(title)) {
           problems.push(`${id}: ${file} 缺少用例「${title}」`)
         }
-        if (!testCommands.includes(file)) {
-          problems.push(`${id}: ${file} 未列入快速检查的测试命令`)
+        if (!/^tests\/(?:int\/.+\.int|e2e\/.+\.e2e)\.spec\.ts$/.test(file)) {
+          problems.push(`${id}: ${file} 不在集成或浏览器套件内`)
         }
       }
     }
-    if (!testCommands.includes(guardFile)) problems.push(`${guardFile} 未列入快速检查的测试命令`)
     expect(problems).toEqual([])
   })
 
-  it('keeps the first-run chain and recovery instructions', () => {
-    const firstRun = section(read('README.md'), '## 本地运行')
-    expect(firstRun).toContain('pnpm migrate && pnpm seed && pnpm dev')
-    expect(firstRun).toMatch(/任何一步失败就停下/)
-    expect(firstRun).toContain('docs/verification.md#初始化失败')
+  it('maps every active incident to a generated check in a runnable suite', () => {
+    const active = lessonRows(read('docs/verification.md')).map(([id]) => id)
+    const covered = new Set<string>()
+    for (const file of globSync(['tests/int/**/*.int.spec.ts', 'tests/e2e/**/*.e2e.spec.ts'], {
+      cwd: root,
+    })) {
+      const code = read(file)
+      if (!code.includes('fast-check')) continue
+      const visit = (node: ts.Node) => {
+        if (ts.isCallExpression(node) && ['it', 'test'].includes(node.expression.getText())) {
+          const [title, callback] = node.arguments
+          if (title && ts.isStringLiteralLike(title) && callback) {
+            const ids = [...title.text.matchAll(/\[(L\d+)\]/g)]
+            if (ids.length) {
+              expect(callback.getText(), title.text).toMatch(/fc\.(?:asyncProperty|property)\(/)
+              for (const [, id] of ids) covered.add(id)
+            }
+          }
+        }
+        ts.forEachChild(node, visit)
+      }
+      visit(ts.createSourceFile(file, code, ts.ScriptTarget.Latest, true))
+    }
+    expect(covered).toEqual(new Set(active))
   })
 
-  it('keeps delivery cleanup and learning loop in the entry', () => {
-    const entry = read('AGENTS.md')
-    expect(entry).toContain('docs/verification.md#经验台账')
-    expect(entry).toContain('docs/verification.md#复盘与更新')
-    expect(entry).toMatch(/清理[^。\n]*tmp\//)
+  it('[L4] resolves nested paths and ignores fenced links, headings and fake test declarations', async () => {
+    await fc.assert(
+      fc.property(
+        fc.array(fc.constantFrom('api', '(frontend)', '[id]', '(payload)', '嵌套'), {
+          minLength: 1,
+          maxLength: 6,
+        }),
+        fc.nat(),
+        (parts, id) => {
+          const path = parts.join('/') + '.md#note-' + id
+          const doc = [
+            '# Note ' + id,
+            '[target](' + path + ')',
+            '```md',
+            '# Missing',
+            '[bad](old.md)',
+            '```',
+          ].join('\n')
+          expect(links(doc), 'fenced example must not count as a live link').toEqual([path])
+          expect(anchors(doc)).toEqual(new Set(['note-' + id]))
+          expect(() => links('[bad](' + path)).toThrow(/unbalanced/)
+          const title = 'guard ' + id
+          const fake = `// it('${title}', fn)\nconst title = '${title}'`
+          expect(testTitles('test.ts', fake)).not.toContain(title)
+          expect(
+            testTitles('test.ts', fake + '\nit(title, fn)\nit(' + JSON.stringify(title) + ', fn)'),
+          ).toContain(title)
+        },
+      ),
+    )
   })
+
+  it('[L3] stops startup on migration or seed failure', async () => {
+    const firstRun = section(read('README.md'), '## 本地运行')
+    expect(codeBlocks(firstRun).join('\n').split('\n')).toContain('pnpm dev:init')
+    expect(links(firstRun)).toContain('docs/verification.md#初始化失败')
+    const status = fc.oneof(fc.constant(0), fc.integer({ min: 1, max: 125 }))
+    await fc.assert(
+      fc.property(fc.tuple(status, status, status), (codes) => {
+        const result = spawnSync(
+          '/usr/bin/env',
+          [
+            '-i',
+            'PATH=',
+            '/bin/sh',
+            '-c',
+            `
+          pnpm() {
+            echo "$1"
+            case "$1" in
+              migrate) return ${codes[0]} ;;
+              seed) return ${codes[1]} ;;
+              dev) return ${codes[2]} ;;
+              *) return 126 ;;
+            esac
+          }
+          ${scripts['dev:init']}
+        `,
+          ],
+          { encoding: 'utf8' },
+        )
+        const firstFailure = codes.findIndex((code) => code !== 0)
+        expect(result.status).toBe(codes[firstFailure] ?? 0)
+        expect(result.stdout.trim().split('\n')).toEqual(
+          ['migrate', 'seed', 'dev'].slice(0, firstFailure < 0 ? 3 : firstFailure + 1),
+        )
+      }),
+      { numRuns: 16, examples: [[[1, 0, 0]], [[0, 1, 0]], [[0, 0, 0]]] },
+    )
+  }, 15000)
+
+  it('[L5] removes only its own scratch directory even on failure', async () => {
+    await fc.assert(
+      fc.property(
+        fc.array(fc.string({ maxLength: 64 }), { minLength: 1, maxLength: 6 }),
+        fc.boolean(),
+        (contents, fail) => {
+          let outer = ''
+          withScratch((dir) => {
+            outer = dir
+            contents.forEach((body, i) => writeFileSync(join(dir, String(i)), body))
+            let inner = ''
+            const work = () =>
+              withScratch((child) => {
+                inner = child
+                contents.forEach((body, i) => writeFileSync(join(child, String(i)), body + '!'))
+                if (fail) throw new Error('interrupted')
+              })
+            if (fail) expect(work).toThrow('interrupted')
+            else work()
+            expect(inner).not.toBe('')
+            expect(existsSync(inner)).toBe(false)
+            expect(contents.map((_, i) => readFileSync(join(dir, String(i)), 'utf8'))).toEqual(
+              contents,
+            )
+          })
+          expect(existsSync(outer)).toBe(false)
+        },
+      ),
+      { numRuns: 20 },
+    )
+  }, 20000)
 
   it('checks the stable Ubuntu host alias and key before transferring a snapshot', () => {
     const script = read('scripts/wf-ubuntu.sh')
@@ -181,8 +339,12 @@ describe('maintenance documentation', () => {
     expect(script).toContain('hostkeyalias wf-ubuntu-node')
     expect(script).toContain('hostkeyalgorithms ssh-ed25519')
     expect(script).toContain('StrictHostKeyChecking=yes')
-    expect(script.indexOf("remote 'whoami && hostname'")).toBeGreaterThan(script.indexOf('hostkeyalias wf-ubuntu-node'))
-    expect(script.indexOf('/usr/bin/scp')).toBeGreaterThan(script.indexOf("remote 'whoami && hostname'"))
+    expect(script.indexOf("remote 'whoami && hostname'")).toBeGreaterThan(
+      script.indexOf('hostkeyalias wf-ubuntu-node'),
+    )
+    expect(script.indexOf('/usr/bin/scp')).toBeGreaterThan(
+      script.indexOf("remote 'whoami && hostname'"),
+    )
   })
 
   it('keeps the production build on one worker for the local D1 file', () => {

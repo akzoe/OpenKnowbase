@@ -1,3 +1,4 @@
+import * as fc from 'fast-check'
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -43,6 +44,13 @@ function list(items: unknown[], has_more = false, page_after?: string) {
 function batch(items: unknown[], amount: number) {
   list([{ ...settlement, amount }])
   list(items)
+}
+
+function transactions() {
+  return {
+    orders: db.prepare('SELECT * FROM orders ORDER BY id').all(),
+    ledger: db.prepare('SELECT * FROM payment_ledger ORDER BY reference').all(),
+  }
 }
 
 async function run() {
@@ -98,13 +106,13 @@ beforeEach(async () => {
       first: () => db.prepare(sql).get(...args),
     }) }),
     batch(statements: { run: () => unknown }[]) {
-      db.exec('BEGIN')
+      db.exec('SAVEPOINT batch')
       try {
         const result = statements.map(statement => statement.run())
-        db.exec('COMMIT')
+        db.exec('RELEASE batch')
         return result
       } catch (error) {
-        db.exec('ROLLBACK')
+        db.exec('ROLLBACK TO batch; RELEASE batch')
         throw error
       }
     },
@@ -323,9 +331,46 @@ describe('Airwallex daily reconciliation', () => {
     })
   })
 
+  it('[L32] repeated statement imports and reviews leave all transaction columns intact', async () => {
+    await fc.assert(fc.asyncProperty(
+      fc.integer({ min: 1, max: 100_000 }),
+      fc.array(fc.constantFrom('missing', 'both', 'payment', 'refund'), { minLength: 2, maxLength: 5 }),
+      async (amount, statements) => {
+        send.mockReset()
+        db.exec('SAVEPOINT sample')
+        try {
+          db.prepare('UPDATE orders SET amount=? WHERE id=1').run(amount)
+          const before = transactions()
+          const ids = new Set<string>()
+          for (const state of statements) {
+            if (state === 'missing') list([])
+            else if (state === 'both') batch([payment, refund], -0.4)
+            else if (state === 'payment') batch([payment], 9.5)
+            else batch([refund], -9.9)
+            const { run: result, items } = await run()
+            expect(result!.summary).not.toBeNull()
+            expect(ids.has(result!.id)).toBe(false)
+            ids.add(result!.id)
+            expect(transactions(), 'statement import must preserve transaction rows').toEqual(before)
+            const difference = items!.find(item => item.issues.length > 0)
+            if (difference) {
+              expect(await reviewDifference(result!.id, difference.id, 'reviewed')).toBe(true)
+              expect(await reviewDifference(result!.id, difference.id, 'duplicate')).toBe(false)
+              expect(transactions()).toEqual(before)
+            }
+          }
+        } finally {
+          db.exec('ROLLBACK TO sample; RELEASE sample')
+        }
+      },
+    ), { numRuns: 24 })
+  }, 20_000)
+
   it('keeps repeat runs separate, closes an actual discrepancy once and preserves the original snapshot', async () => {
+    const before = transactions()
     list([])
     const original = await run()
+    expect(transactions()).toEqual(before)
     const id = original.run!.id
     const item = original.items![0].id
     expect(original.items![0].issues).toEqual(['当日结算未见本地支付'])
@@ -340,6 +385,7 @@ describe('Airwallex daily reconciliation', () => {
     form.set('note', ' 已核实跨日 ')
     await expect(reviewAction(form)).rejects.toThrow('result=saved')
     expect(await reviewDifference(id, item, 'second')).toBe(false)
+    expect(transactions()).toEqual(before)
     db.exec('DELETE FROM payment_ledger')
     const report = await reconciliationReport(id, 1, false)
     expect(report?.items?.[0]).toMatchObject({ note: '已核实跨日', actor: 7, order: { intent: 'int_1' } })
@@ -347,7 +393,6 @@ describe('Airwallex daily reconciliation', () => {
     expect((await reconciliationReport('', 1, false))?.history?.map(row => row.reviewed)).toEqual([0, 1])
     expect(() => db.exec('DELETE FROM reconciliation_items')).toThrow('Immutable')
     expect(() => db.exec("UPDATE reconciliation_reviews SET note='changed'")).toThrow('Immutable')
-    expect(db.prepare('SELECT status FROM orders WHERE id=1').get()).toMatchObject({ status: 'refunded' })
   })
 
   it('paginates differences and rolls back the whole run if a detail insert fails', async () => {

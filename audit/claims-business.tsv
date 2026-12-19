@@ -1,0 +1,230 @@
+docs/api.md	1-3	R	human	v2 方法和路径按运行时注册发现 tests/int/hono.int.spec.ts
+docs/api.md	3-10	J	human	同源网页试读示例为调用者演示串联搜索、错误和公开正文
+docs/api.md	12-12	R	human	Next 转 Hono，OAuth、支付与旧入口独立 src/packages/http/index.ts
+docs/api.md	12-12	E	human	旧链接及响应兼容 scripts/verify-preview.mjs
+docs/api.md	14-16	E	human	同源会话与独立写入密钥不能混用 tests/int/hono.int.spec.ts
+docs/api.md	17-17	E	human	请求格式、大小、信封、请求号和非 JSON 例外 tests/int/hono.int.spec.ts
+docs/api.md	18-18	R	human	错误码映射 src/packages/http/lib/http.ts
+docs/api.md	18-18	J	human	付款、退款和发布结果未知时先核对原记录，须结合外部状态判断
+docs/api.md	19-19	R	human	编号、分页、货币单位及历史例外 src/packages/operations/http.ts
+docs/api.md	21-26	R	human	存活、就绪与协议目录 tests/int/hono.int.spec.ts
+docs/api.md	27-28	R	human	搜索、分类、排序、分页、事件字段 src/packages/discovery/contract.ts
+docs/api.md	29-31	R	human	作者、商品目录摘要及报价投影 src/packages/http/index.ts
+docs/api.md	32-33	E	human	仅全文带正文，实际打开后记进度，排除作者及试读覆盖 tests/int/access.int.spec.ts
+docs/api.md	35-40	R	human	密码登录、退出、邮件请求和验证字段 src/packages/verification/email.ts
+docs/api.md	40-40	E	human	注册同意与协议版本绑定 tests/int/phone.int.spec.ts
+docs/api.md	41-42	E	human	本人资料与注销确认 tests/int/identity.int.spec.ts
+docs/api.md	43-43	E	human	头像格式、大小及归属 tests/int/avatar.int.spec.ts tests/int/raster-upload.int.spec.ts
+docs/api.md	44-44	R	human	订阅、到期、进度、续购 tests/int/account.int.spec.ts
+docs/api.md	45-46	E	human	本人或单笔访客凭证限制订单查询 tests/int/commerce.int.spec.ts
+docs/api.md	47-47	E	human	当前版本、期限与相同参数幂等结账 tests/int/commerce.int.spec.ts
+docs/api.md	48-49	R	human	付款、取消与渠道状态查询 src/packages/payments/orders.ts
+docs/api.md	49-51	E	human	回执不授予权限、沙盒隔离及全额退款申请 tests/int/commerce.int.spec.ts
+docs/api.md	52-52	R	human	工单过滤、目标、描述与原因 src/packages/operations/support.ts
+docs/api.md	54-56	E	human	创作者接口角色与资源归属 tests/int/hono.int.spec.ts tests/int/creator.int.spec.ts
+docs/api.md	58-61	R	human	邀请、申请、仪表板及收益游标 src/packages/http/index.ts
+docs/api.md	62-67	R	human	商品与笔记草稿、版本、上下架、发布和撤回参数 src/packages/publishing/author.ts
+docs/api.md	69-69	E	human	更新时间冲突和审核后停售 tests/int/creator.int.spec.ts
+docs/api.md	69-69	J	human	冲突时人工比较最新版本与未提交内容
+docs/api.md	71-73	E	human	管理员身份取自会话 tests/int/hono.int.spec.ts
+docs/api.md	73-73	J	human	审核前核实交易及差异，需判断材料是否充分
+docs/api.md	75-78	R	human	用户、知识库、订单、笔记和审计查询 src/packages/operations/http.ts
+docs/api.md	79-83	R	human	治理、审核、分类、举报及回复字段 src/packages/operations/moderation.ts
+docs/api.md	80-80	E	human	退回必须有原因 tests/int/admin.int.spec.ts
+docs/api.md	84-86	R	human	订单队列、核对、退款审核与模拟退款参数 src/packages/http/index.ts
+docs/api.md	86-86	E	human	模拟退款不作用于真实订单 tests/int/commerce.int.spec.ts
+docs/api.md	87-88	R	human	财务查询、约定与结算字段 src/packages/earnings/statement.ts
+docs/api.md	88-88	E	human	生产环境、约定版本、凭证及结算确认 tests/int/earnings.int.spec.ts
+docs/api.md	89-90	R	human	按日对账查询、启动和复核 src/packages/reconciliation/report.ts
+docs/api.md	92-94	R	human	管理路径、标识与响应码 src/packages/http/index.ts
+docs/api.md	94-94	E	human	权限、并发版本、删除确认和原因 tests/int/admin-kbs.int.spec.ts
+docs/api.md	94-94	J	human	遇冲突保留本地输入并判断版本、审核与归属差异
+docs/api.md	96-101	R	human	归档筛选统计、建库价格、封面、详情和送审字段 src/packages/publishing/admin.ts
+docs/api.md	98-103	E	human	回收站私有和停售、版本限制、保留订阅 tests/int/admin-kbs.int.spec.ts
+docs/api.md	104-106	E	human	栏目计数、同库唯一、排序及非空删除保护 tests/int/admin-kbs.int.spec.ts
+docs/api.md	107-109	E	human	笔记分栏、已发布范围锁定及撤回后访问 tests/int/admin-kbs.int.spec.ts tests/int/access.int.spec.ts
+docs/api.md	111-111	E	human	公开目录空栏隐藏、排序及未分栏末置 tests/int/access.int.spec.ts
+docs/api.md	113-115	R	human	公开快照、浏览、成员与修订参数 src/packages/subsites/lib/schemas.ts
+docs/api.md	117-117	R	human	脚本密钥与含隐藏记录的评论接口 src/packages/ingest/server.ts
+docs/api.md	117-117	J	human	凭据只交受信服务，调用者需核实部署边界
+docs/api.md	119-121	R	agent	接口契约命令 tests/int/hono.int.spec.ts 与隔离会话验收 scripts/verify-preview.mjs
+docs/email.md	1-5	R	human	注册页面、验证码、密码和跳转入口 src/packages/verification/email.ts
+docs/email.md	6-7	E	human	找回使旧会话失效，绑定保留账户、订单且不合并 tests/int/phone.int.spec.ts tests/e2e/phone.e2e.spec.ts
+docs/email.md	9-9	E	human	找回按账户状态与角色限制 tests/int/phone.int.spec.ts
+docs/email.md	9-11	J	human	旧手机失密需人工核实，隐藏邮箱需确认转发
+docs/email.md	11-11	R	human	第三方邮箱设密码与显式绑定 src/packages/social/accounts.ts
+docs/email.md	13-13	E	human	注销需确认、清理登录资料但保留交易 tests/int/identity.int.spec.ts tests/int/account.int.spec.ts
+docs/email.md	15-17	R	human	邮箱和社交迁移、旧手机号兼容 src/migrations/index.ts
+docs/email.md	17-19	J	human	旧服务停用前核实回退版本，外部验证发件域名
+docs/email.md	19-26	E	human	生产开关、来源、签名和发件配置 src/packages/verification/channels.ts，测试入口 tests/int/phone.int.spec.ts
+docs/email.md	28-28	R	human	邮件载荷、超时和重试策略 src/packages/verification/channels.ts
+docs/email.md	28-28	J	human	受理不证明送达，需受权核实退信、转发、处理地点和服务限额
+docs/email.md	30-30	E	human	服务异常关闭验证，密码登录独立 tests/int/phone.int.spec.ts tests/int/identity.int.spec.ts，日志脱敏需独立捕获测试
+docs/email.md	32-34	E	human	同源、用途、同意、邮箱标准化与站内跳转 tests/int/phone.int.spec.ts tests/int/identity.int.spec.ts
+docs/email.md	35-35	E	human	摘要存储、本地模拟和防枚举 tests/int/phone.int.spec.ts
+docs/email.md	36-36	E	human	地址与来源限流、缺省来源合并、失败计数 tests/int/phone.int.spec.ts
+docs/email.md	37-37	E	human	验证码单次使用、替换、时限、尝试上限及并发 tests/int/phone.int.spec.ts
+docs/email.md	38-38	E	human	协议版本绑定、注册启用和最小审计原子性 tests/int/phone.int.spec.ts
+docs/email.md	38-38	J	human	中断后核实账户与审计，人工授权后处理
+docs/email.md	39-39	E	human	找回复核、会话清理、旧号绑定与注销级联 tests/int/phone.int.spec.ts tests/int/identity.int.spec.ts
+docs/email.md	40-40	R	human	会话签发与读回路径 src/packages/identity/login.ts
+docs/email.md	40-40	E	human	未持久化会话不可写入浏览器 tests/int/identity.int.spec.ts
+docs/email.md	42-44	E	human	仅限本地回环沙盒，Worker 禁用模拟 tests/int/phone.int.spec.ts
+docs/email.md	46-47	E	human	注册和换机找回流程、模拟账户范围 tests/e2e/phone.e2e.spec.ts tests/int/phone.int.spec.ts
+docs/email.md	48-48	R	human	独立演示号范围 src/packages/verification/sandbox.ts
+docs/email.md	50-55	R	agent	测试命令及替身边界 tests/int/phone.int.spec.ts tests/int/identity.int.spec.ts tests/int/loginAttempts.int.spec.ts tests/e2e/recovery.e2e.spec.ts tests/e2e/buyer-journey.e2e.spec.ts
+docs/social.md	1-5	R	human	第三方首次登录、协议版本与密码找回 src/packages/social/login.ts
+docs/social.md	5-5	J	human	Apple 转发需由账户持有者保持可用
+docs/social.md	7-7	E	human	同邮箱显式绑定、单服务商唯一、管理员排除 tests/int/social.int.spec.ts
+docs/social.md	9-11	R	human	社交登录迁移 src/migrations/20261218_020000_social.ts
+docs/social.md	11-11	E	human	客户端、仓库及日志不包含密钥，缺跨产物泄漏检查
+docs/social.md	13-17	R	human	站点和第三方客户端配置、回调路径 src/packages/social/provider.ts
+docs/social.md	19-19	J	human	服务商授权配置、域名登记、转发验收需外部账户
+docs/social.md	19-19	E	human	私钥换行兼容与缺配置状态 tests/int/social.int.spec.ts
+docs/social.md	21-23	E	human	发起来源、协议、绑定人、返回路径、摘要、过期与最后请求 tests/int/social.int.spec.ts
+docs/social.md	24-24	E	human	PKCE、签名、跨站回调、短期 Cookie 和请求原子消费 tests/int/social.int.spec.ts
+docs/social.md	25-25	E	human	签名和声明验证、邮箱可信度、令牌不留存 tests/int/social.int.spec.ts
+docs/social.md	26-26	E	human	身份摘要绑定、邮箱变化、角色限制和注销清理 tests/int/social.int.spec.ts
+docs/social.md	28-28	E	human	首次注册绑定审计后启用、登录不重复登记 tests/int/social.int.spec.ts
+docs/social.md	30-30	J	human	中断后人工核实停用状态、绑定与审计
+docs/social.md	30-30	E	human	不按邮箱合并、启用或转移订单 tests/int/social.int.spec.ts
+docs/social.md	32-40	J	human	用户自行停止 Apple 授权，关联应用影响与外部通知义务需核实
+docs/social.md	34-38	R	human	本站注销与 Apple 授权分离 src/packages/social/accounts.ts
+docs/social.md	42-44	R	agent	离线测试命令、存储和网络替身 tests/int/social.int.spec.ts
+docs/social.md	46-46	J	human	真实服务、浏览器、转发投递须授权验收
+docs/social.md	46-46	E	human	登录回跳、取消、重复身份及回调脱敏 tests/int/social.int.spec.ts，缺真实服务自动探针
+docs/social.md	48-51	J	human	外部协议与服务商资料供集成方核对
+docs/support.md	1-3	J	human	人工受理与不可承诺的时限和赔付，需运营判断
+docs/support.md	3-3	E	human	工单不自动退款、撤权或下架 tests/int/support.int.spec.ts
+docs/support.md	5-8	E	human	订单归属和笔记可见性决定提交权限 tests/int/support.int.spec.ts
+docs/support.md	9-9	R	human	描述长度、进度、时区与站内回复 src/packages/operations/support.ts
+docs/support.md	9-10	J	human	避免敏感信息，结果未知先核对，退款另申
+docs/support.md	10-10	E	human	未关闭工单去重与申诉分离 tests/int/support.int.spec.ts
+docs/support.md	12-14	E	human	管理员筛选、精确查询与本人回避 tests/int/support.int.spec.ts
+docs/support.md	16-16	J	human	材料充分性和索取信息范围由处理人判断
+docs/support.md	17-17	E	human	回复长度、状态转换、终态与过期表单 tests/int/support.int.spec.ts
+docs/support.md	17-19	J	human	核实回复依据、保护隐私，退款与内容限制需单独审核
+docs/support.md	19-19	R	human	旧举报接口的内部意见不向读者展示 src/packages/operations/moderation.ts
+docs/support.md	21-23	E	human	登录、订单归属和笔记隐私隔离 tests/int/support.int.spec.ts
+docs/support.md	24-24	R	human	工单、举报与回复表及状态定义 src/packages/operations/support.ts
+docs/support.md	25-25	E	human	创建、回复、审计同批且审计不含正文 tests/int/support.int.spec.ts
+docs/support.md	25-26	J	human	异常重试、保留期限、匿名化与隐私依据需核定
+docs/support.md	26-26	R	human	注销后保留工单、回复与审计 src/migrations/20261217_040000_support.ts
+docs/support.md	28-30	J	human	主体、资质、许可、权利及财税由负责人核实
+docs/support.md	32-34	R	human	专属迁移依赖和回退范围 src/migrations/20261217_040000_support.ts
+docs/support.md	34-34	J	human	回退涉及持久业务数据，核实备份和权限
+docs/support.md	36-36	E	agent	登录、权限、重复、分页、过期、回滚 tests/int/support.int.spec.ts tests/int/admin-api.int.spec.ts tests/int/admin.int.spec.ts，缺双读者加管理员浏览器隔离用例
+docs/subsystems.md	1-3	J	agent	按业务影响判断需联查的读写方和异常场景
+docs/subsystems.md	5-7	E	agent	语言分区、币种、时区、原文与初始化保留 tests/e2e/layout.e2e.spec.ts scripts/seed.ts，缺完整语言和重复初始化探针
+docs/subsystems.md	9-9	R	agent	主题、字体、组件和样式来源 public/theme.css
+docs/subsystems.md	9-9	J	agent	视觉参考、插图归属及局部样式取舍要设计判断
+docs/subsystems.md	9-11	E	agent	变量作用域、明暗色、断点及溢出 tests/int/theme.int.spec.ts tests/e2e/layout.e2e.spec.ts
+docs/subsystems.md	13-13	E	agent	确认框焦点、提交信息、失败保留输入和服务端校验 tests/e2e/avatar.e2e.spec.ts tests/e2e/admin.e2e.spec.ts tests/int/admin-api.int.spec.ts
+docs/subsystems.md	15-17	R	agent	发现页和目录接口共享查询 src/packages/discovery/search.ts
+docs/subsystems.md	17-19	E	agent	可售过滤、查询失败重试、关键词和分类无结果 tests/int/discovery.int.spec.ts
+docs/subsystems.md	20-20	E	agent	创作入口随角色而非卡片归属 tests/int/discovery.int.spec.ts
+docs/subsystems.md	21-22	E	agent	首屏承诺、跳转、搜索焦点与筛选保留 tests/e2e/layout.e2e.spec.ts tests/e2e/frontend.e2e.spec.ts
+docs/subsystems.md	23-23	E	agent	阅读排序、事件隔离、累计分页、计数上限 tests/int/discovery.int.spec.ts
+docs/subsystems.md	24-24	E	agent	试读目标、会员续读不被覆盖和换机 tests/int/access.int.spec.ts tests/e2e/buyer-journey.e2e.spec.ts
+docs/subsystems.md	25-25	E	agent	有效指定目标、回退顺序与空目录 tests/int/access.int.spec.ts
+docs/subsystems.md	26-26	R	agent	缓存调用方清单可从依赖图生成 .dependency-cruiser.cjs
+docs/subsystems.md	26-26	E	agent	个性化卡片及禁止共享缓存 tests/int/discovery.int.spec.ts，需区分读者和作者
+docs/subsystems.md	28-28	E	agent	作者页、旧链接和站点地图索引范围 scripts/verify-preview.mjs
+docs/subsystems.md	30-32	R	agent	笔记页面与接口共用上下文、摘要和授权 src/packages/reading/note.ts
+docs/subsystems.md	32-33	E	agent	草稿、受限、会员、撤回、停售和作者可见性 tests/int/access.int.spec.ts
+docs/subsystems.md	34-34	E	agent	时间一致性、跨栏翻页、正文裁剪、错误码与进度 tests/int/access.int.spec.ts
+docs/subsystems.md	36-36	E	agent	匿名公开阅读查询预算 tests/int/access.int.spec.ts，目录 tests/int/discovery.int.spec.ts
+docs/subsystems.md	38-40	E	agent	邮箱注册找回、手机绑定、第三方绑定和回跳 tests/int/phone.int.spec.ts tests/int/social.int.spec.ts tests/int/identity.int.spec.ts
+docs/subsystems.md	42-42	E	agent	密码显示、读屏标签、点击和键盘操作 tests/e2e/account.e2e.spec.ts
+docs/subsystems.md	44-44	R	agent	登录操作、会话读取和角色服务共用 src/packages/identity/login.ts
+docs/subsystems.md	44-44	E	agent	同源、资源归属、沙盒和验证码时效 tests/int/identity.int.spec.ts tests/int/phone.int.spec.ts
+docs/subsystems.md	46-46	E	agent	本人头像、格式、容量及媒体存储分离 tests/int/avatar.int.spec.ts tests/int/raster-upload.int.spec.ts tests/int/media.int.spec.ts
+docs/subsystems.md	48-48	E	agent	注销按顺序清理头像与账户并保留订单 tests/int/account.int.spec.ts
+docs/subsystems.md	48-48	J	agent	非原子删除失败需核实资源再决定是否重试
+docs/subsystems.md	50-50	R	agent	账户和登录修复检查索引 tests/int/loginAttempts.int.spec.ts tests/int/identity.int.spec.ts tests/int/account.int.spec.ts tests/int/media.int.spec.ts
+docs/subsystems.md	52-54	E	agent	邀请分成、确认、审核与审核中冻结 tests/int/earnings.int.spec.ts
+docs/subsystems.md	56-56	R	agent	创作表单与服务入口 src/packages/publishing/author.ts
+docs/subsystems.md	58-59	E	agent	草稿、送审、版本冲突、退回理由、变更后重提及主动上架 tests/int/creator.int.spec.ts
+docs/subsystems.md	58-58	J	agent	旧表单冲突时比较用户未提交内容
+docs/subsystems.md	60-62	E	agent	角色治理、停售与阅读限制分离、审计及解除后状态 tests/int/admin.int.spec.ts tests/int/admin-api.int.spec.ts tests/e2e/governance.e2e.spec.ts tests/e2e/admin.e2e.spec.ts
+docs/subsystems.md	64-66	E	agent	管理员、归属、乐观并发、审计、草稿与封面 tests/int/admin-kbs.int.spec.ts tests/e2e/admin-kbs.e2e.spec.ts
+docs/subsystems.md	68-68	R	agent	栏目及归档字段 src/migrations/20261218_060000_kb_sections.ts
+docs/subsystems.md	68-68	E	agent	非空栏目保护、撤回、归档停售与订阅保留 tests/int/admin-kbs.int.spec.ts tests/int/access.int.spec.ts
+docs/subsystems.md	70-72	E	agent	订单主次按钮和进度色 tests/int/payment-pages.int.spec.ts
+docs/subsystems.md	74-74	R	agent	结账、支付及管理共用 src/packages/payments/orders.ts
+docs/subsystems.md	74-74	E	agent	沙盒隔离和历史渠道标记 tests/int/commerce.int.spec.ts tests/int/reconciliation.int.spec.ts
+docs/subsystems.md	76-76	E	agent	价格版本、同源、登录与幂等键 tests/int/commerce.int.spec.ts
+docs/subsystems.md	77-77	E	agent	订单、授权和审计原子性、续购与取消争用 tests/int/commerce.int.spec.ts
+docs/subsystems.md	77-77	J	agent	结果未知先核实原单，避免重复付款
+docs/subsystems.md	78-79	E	agent	身份、支付证据、原单核实和返回页不授权 tests/int/airwallex.int.spec.ts tests/int/commerce.int.spec.ts
+docs/subsystems.md	80-80	E	agent	退款审批、触发器撤权、审计与异常队列 tests/int/commerce.int.spec.ts tests/int/pilot-acceptance.int.spec.ts
+docs/subsystems.md	81-82	E	agent	模拟退款边界、授权有效期与访客凭证隔离 tests/int/commerce.int.spec.ts tests/int/access.int.spec.ts
+docs/subsystems.md	84-84	E	agent	补偿失败可见、北京时间及只读交易 tests/int/pilot-acceptance.int.spec.ts tests/int/reconciliation.int.spec.ts
+docs/subsystems.md	85-85	E	agent	分成、冲销、后续收益抵扣与线下凭证 tests/int/earnings.int.spec.ts
+docs/subsystems.md	86-86	E	agent	工单不改变付款、授权或上下架 tests/int/support.int.spec.ts
+docs/subsystems.md	88-88	R	agent	订单回归和浏览器流程索引 tests/int/commerce.int.spec.ts tests/e2e/buyer-journey.e2e.spec.ts tests/e2e/commerce.e2e.spec.ts
+docs/subsystems.md	90-92	E	agent	服务端密钥长度、匹配及字段校验 tests/int/write-api.int.spec.ts
+docs/subsystems.md	94-96	E	agent	创建状态码、无效作者和重复手机号 tests/int/write-api.int.spec.ts
+docs/subsystems.md	94-94	J	agent	写入失败先核实是否落库，重试可能产生重复
+docs/subsystems.md	97-97	E	agent	默认范围、摘要截取、发布、可见性与实际存储 tests/int/write-api.int.spec.ts tests/int/access.int.spec.ts
+docs/subsystems.md	97-97	J	agent	会员笔记公开摘要需作者确认内容适宜公开
+docs/subsystems.md	98-98	R	agent	评论字段、查询顺序和隐藏记录 src/packages/ingest/server.ts
+docs/subsystems.md	98-98	J	agent	含隐藏记录的结果不得直接作为公开列表，调用方需审查
+docs/subsystems.md	100-100	R	agent	写入测试与旧接口移除 tests/int/write-api.int.spec.ts
+docs/subsystems.md	102-104	E	agent	子站管理同源、登录、成员角色与发布权限 tests/int/subsite-api.int.spec.ts
+docs/subsystems.md	106-106	R	agent	公开 JSON 与客户端渲染边界 src/packages/subsites/http.ts
+docs/subsystems.md	108-108	E	agent	草稿引用、修订、字节限制、发布快照和恢复 tests/int/subsite-domain.int.spec.ts
+docs/subsystems.md	110-110	E	agent	重试复核权限、幂等冲突及归属 tests/int/subsite-domain.int.spec.ts tests/int/subsite-api.int.spec.ts tests/e2e/subsite.e2e.spec.ts
+docs/subsystems.md	110-110	J	agent	版本冲突后核实原请求与新数据
+docs/subsystems.md	112-114	R	agent	v2 与页面复用服务 src/packages/http/index.ts
+docs/subsystems.md	114-114	E	agent	接口注册与调用契约 tests/int/hono.int.spec.ts scripts/verify-preview.mjs
+docs/subsystems.md	116-116	E	agent	就绪字段和发布证据 tests/int/operations.int.spec.ts
+docs/subsystems.md	116-116	J	agent	就绪检查不能证明外部渠道或存储可用
+docs/subsystems.md	118-118	E	agent	旧链接、停用状态与单构建进程 scripts/verify-preview.mjs tests/int/maintenance.int.spec.ts
+docs/subsystems.md	118-118	J	human	多进程争用本地数据库的历史原因 docs/verification.md
+docs/subsystems.md	119-120	E	agent	法律清单、永久跳转与停用页面 tests/int/legal.int.spec.ts scripts/verify-preview.mjs
+docs/subsystems.md	121-121	E	agent	集合权限、GraphQL 和本地绑定复用 tests/int/api.int.spec.ts tests/int/media.int.spec.ts
+docs/subsystems.md	122-122	R	agent	模型和迁移清单 src/migrations/index.ts
+docs/subsystems.md	122-122	E	agent	迁移登记与顺序可比对 src/migrations/index.ts，缺已执行迁移内容漂移检查
+docs/subsystems.md	122-122	J	agent	现存数据库与迁移记录需结合现场判断
+docs/subsystems.md	123-123	E	agent	类型和导入表再生成 scripts/wf-check.sh，缺生成差异门禁
+design-plans/01-reading-entry.md	1-8	J	history	旧版本、现场问题与可见症状供回溯
+design-plans/01-reading-entry.md	9-10	R	history	书架链接和指定目标回退 src/packages/reading/detail.ts
+design-plans/01-reading-entry.md	11-13	J	agent	目标链接不能证明阅读历史
+design-plans/01-reading-entry.md	15-15	E	agent	显式首篇也算指定目标 tests/int/access.int.spec.ts
+design-plans/01-reading-entry.md	17-22	R	history	跳转、主按钮、样式与查询复用 src/packages/reading/detail.ts
+design-plans/01-reading-entry.md	24-25	E	agent	真实页面限定订阅面板内同一链接和文字 tests/int/access.int.spec.ts
+design-plans/01-reading-entry.md	27-31	J	history	当时只变更授权面板，不涉及排序或付款
+design-plans/01-reading-entry.md	33-43	E	agent	指定笔记、外站、本库、仅公开和空目录矩阵 tests/int/access.int.spec.ts
+design-plans/01-reading-entry.md	45-45	E	agent	手机与桌面端按钮目标、作者和未订阅分支 tests/e2e/layout.e2e.spec.ts，缺全矩阵浏览器断言
+design-plans/01-reading-entry.md	46-46	E	agent	测试和编译 tests/int/access.int.spec.ts tests/int/maintenance.int.spec.ts package.json
+design-plans/01-reading-entry.md	46-50	J	agent	语义或历史数据范围变更需重新评估
+design-plans/01-reading-entry.md	52-54	J	agent	回归原因和既有事件是否重复需人工归因
+design-plans/01-reading-entry.md	54-54	E	agent	用例与台账关联 tests/int/maintenance.int.spec.ts
+design-plans/02-creator-home-actions.md	1-8	J	history	首页入口与创作者身份冲突的历史现象
+design-plans/02-creator-home-actions.md	9-10	R	history	导航和正文入口位置 src/app/(frontend)/page.tsx
+design-plans/02-creator-home-actions.md	11-13	J	agent	作品归属不能代替账户角色
+design-plans/02-creator-home-actions.md	15-15	E	agent	仅创作者进入工作台 tests/int/discovery.int.spec.ts
+design-plans/02-creator-home-actions.md	17-22	R	history	会话、导航和按钮复用 src/app/(frontend)/page.tsx
+design-plans/02-creator-home-actions.md	24-24	E	agent	渲染多角色与目录状态 tests/int/discovery.int.spec.ts
+design-plans/02-creator-home-actions.md	25-25	R	history	服务端读角色、并行参数和 Feed 传值 src/app/(frontend)/page.tsx
+design-plans/02-creator-home-actions.md	27-38	E	agent	三个位置的链接和样式、筛选无结果、空目录及跳转 tests/int/discovery.int.spec.ts tests/e2e/layout.e2e.spec.ts
+design-plans/02-creator-home-actions.md	39-39	J	history	既有其他修改与权限分支排除在当时范围外
+design-plans/02-creator-home-actions.md	41-44	E	agent	入口数目、角色切换、窄屏和卖点 tests/int/discovery.int.spec.ts tests/e2e/layout.e2e.spec.ts
+design-plans/02-creator-home-actions.md	45-46	E	agent	集成、类型及隔离浏览器验收 scripts/wf-check.sh tests/e2e/layout.e2e.spec.ts
+design-plans/02-creator-home-actions.md	48-50	J	agent	入口归属变化或授权异常要另行核实
+design-plans/02-creator-home-actions.md	52-54	J	agent	归因与台账去重需判断
+design-plans/02-creator-home-actions.md	54-54	E	agent	快速检查关联 tests/int/maintenance.int.spec.ts
+design-plans/03-unavailable-category.md	1-8	J	history	旧分类链接误导用户缩短关键词的历史现象
+design-plans/03-unavailable-category.md	9-10	R	history	原筛选结果与提示覆盖缺口 tests/int/discovery.int.spec.ts
+design-plans/03-unavailable-category.md	11-13	J	agent	无法推断分类已删除
+design-plans/03-unavailable-category.md	15-15	E	agent	分类不可用优先于缩短关键词提示 tests/int/discovery.int.spec.ts
+design-plans/03-unavailable-category.md	17-22	R	history	规范化、样式和清除链接复用 src/app/(frontend)/page.tsx
+design-plans/03-unavailable-category.md	24-26	E	agent	渲染提示和清除链接，验证清除后恢复 tests/int/discovery.int.spec.ts tests/e2e/frontend.e2e.spec.ts
+design-plans/03-unavailable-category.md	28-31	E	agent	分类名称、短链、关键词、空库和失败分支 tests/int/discovery.int.spec.ts
+design-plans/03-unavailable-category.md	32-32	J	history	排除接口、排序、统计和其他工作区改动
+design-plans/03-unavailable-category.md	34-42	E	agent	分类无效、有效、关键词、空库和失败矩阵 tests/int/discovery.int.spec.ts
+design-plans/03-unavailable-category.md	44-46	E	agent	宽度、清除、分页和类型检查 tests/e2e/frontend.e2e.spec.ts scripts/wf-check.sh
+design-plans/03-unavailable-category.md	48-50	J	agent	分类数据契约变化需重新判断提示语义
+design-plans/03-unavailable-category.md	52-54	J	agent	归因与台账去重需判断
+design-plans/03-unavailable-category.md	54-54	E	agent	快速检查关联 tests/int/maintenance.int.spec.ts

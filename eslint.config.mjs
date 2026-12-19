@@ -24,7 +24,17 @@ const eslintConfig = [
     },
   },
   {
+    files: ['tests/**/*.ts', 'src/packages/*/tests/**/*.ts'],
+    rules: {
+      'no-restricted-syntax': ['error', {
+        selector: 'ExpressionStatement > CallExpression[callee.object.name="fc"][callee.property.name="assert"]',
+        message: 'Await or return fc.assert. Even synchronous properties return a promise.',
+      }],
+    },
+  },
+  {
     ignores: [
+      'tmp/',
       '.next/',
       '.open-next/',
       '.wrangler/',

@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import * as fc from 'fast-check'
+import { describe, expect, it, vi } from 'vitest'
 
 import { incrementLoginAttempts } from '../../node_modules/payload/dist/auth/strategies/local/incrementLoginAttempts.js'
 
@@ -100,6 +101,41 @@ function snapshot(sessions: Session[]) {
 }
 
 describe('incrementLoginAttempts session sweep', () => {
+  it('[L1] stale parallel failures preserve the lock, increments and current user fields', async () => {
+    const batch = fc.record({
+      initial: fc.integer({ min: 0, max: maxLoginAttempts - 2 }),
+      excess: fc.integer({ min: 0, max: 5 }),
+      ages: fc.uniqueArray(fc.integer({ min: 0, max: 120_000 }), { maxLength: 12 }),
+    })
+    vi.useFakeTimers({ toFake: ['Date'] })
+    try {
+      await fc.assert(fc.asyncProperty(batch, async ({ initial, excess, ages }) => {
+        const sessions = [...new Set([19_999, 20_000, ...ages])].map(session)
+        const db = createDb({
+          loginAttempts: initial, lockUntil: null, sessions, hash: 'changed-after-snapshot',
+        })
+        const failures = maxLoginAttempts - initial + excess
+        // A session can appear after every caller has read its stale account snapshot.
+        const callers = Array.from({ length: failures }, () => ({
+          ...snapshot([]), loginAttempts: initial,
+        }))
+        await Promise.all(callers.map(user => incrementLoginAttempts({
+          collection: asCollection(collection), payload: asPayload(db.payload), user: asUser(user),
+        })))
+
+        expect(db.row.loginAttempts).toBe(initial + failures)
+        expect(db.row.lockUntil).toBe(new Date(Date.now() + lockTime).toISOString())
+        expect(db.row.hash).toBe('changed-after-snapshot')
+        expect(db.row.sessions).toEqual(sessions.filter(s => Date.now() - Date.parse(s.createdAt) >= 20_000))
+        for (const write of db.writes.filter(data => 'sessions' in data)) {
+          expect(Object.keys(write).sort()).toEqual(['sessions', 'updatedAt'])
+        }
+      }))
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('keeps the lock when two stale failures cross the threshold together', async () => {
     const kept = session(60_000)
     const db = createDb({

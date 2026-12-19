@@ -1,4 +1,5 @@
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite'
+import * as fc from 'fast-check'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { GET } from '@/app/(frontend)/api/knowledge-notes/[id]/route'
@@ -119,8 +120,28 @@ describe('知识库详情阅读入口', () => {
     for (const target of [undefined, 'https://example.org/', '/kb-note/999']) {
       expect(await panel(target)).toMatch(/<a [^>]*href="\/kb-note\/11"[^>]*>Start reading<\/a>/)
     }
+    expect(await panel('/kb-note/11')).toMatch(/<a [^>]*href="\/kb-note\/11"[^>]*>Continue reading<\/a>/)
     expect(await panel('/kb-note/12?q=1#part')).toMatch(/<a [^>]*href="\/kb-note\/12"[^>]*>Continue reading<\/a>/)
     expect(await panel('/kb-note/10')).toMatch(/<a [^>]*href="\/kb-note\/10"[^>]*>Continue reading<\/a>/)
+  })
+
+  it('[L24][L32] only an explicit in-directory target continues reading, even for the default note', async () => {
+    viewer.mockResolvedValue(reader)
+    await fc.assert(fc.asyncProperty(
+      fc.uniqueArray(fc.integer({ min: 1, max: 99999 }), { minLength: 3, maxLength: 3 }),
+      fc.string({ maxLength: 20 }),
+      async ([sample, first, other], fragment) => {
+        const notes = directory.map((entry, index) => ({ ...entry, position: index, id: [sample, first, other][index] }))
+        const suffix = `?from=library#${encodeURIComponent(fragment)}`
+        for (const id of [sample, first, other]) {
+          expect(await panel(`/kb-note/${id}${suffix}`, notes))
+            .toContain(`href="/kb-note/${id}">Continue reading</a>`)
+        }
+        for (const target of [undefined, `/kb-note/100000${suffix}`, `https://other.test/kb-note/${first}`]) {
+          expect(await panel(target, notes)).toContain(`href="/kb-note/${first}">Start reading</a>`)
+        }
+      },
+    ), { numRuns: 20 })
   })
 
   it('访客授权沿用公开笔记回退和空目录提示', async () => {
@@ -168,6 +189,53 @@ describe('public catalog and audience-safe reads', () => {
     expect(await readNote(12)).toMatchObject({ navigation: { previousNoteId: null, nextNoteId: 11 } })
     expect(await readNote(10)).toMatchObject({ navigation: { previousNoteId: 11, nextNoteId: null } })
     expect(await publicNoteOffer(2)).toMatchObject({ id: 12 })
+  })
+
+  it('[L27] the catalog, first paid offer and both SQL neighbors follow the same section sequence', async () => {
+    const position = fc.integer({ min: 0, max: 3 })
+    const entry = fc.record({ position, audience: fc.constantFrom('public', 'members') })
+    const group = fc.array(entry, { minLength: 1, maxLength: 4 })
+    const tied = [{ position: 0, audience: 'members' }]
+    await fc.assert(fc.asyncProperty(
+      fc.array(fc.record({ position, notes: group }), { minLength: 2, maxLength: 4 }),
+      group,
+      async (groups, ungrouped) => {
+        db.exec('SAVEPOINT directory; DELETE FROM notes')
+        try {
+          const sections = groups.map((section, index) => ({ ...section, id: index + 1 }))
+          const add = db.prepare(`INSERT INTO notes
+            (id,base_id,title,position,status,restricted,audience,published_at,updated_at,section_id,body)
+            VALUES (?,2,'标题',?,'published',0,?,'2026-10-01T00:00:00.000Z',?,?,'正文')`)
+          let nextId = 100
+          // Construct the expected order one section at a time, independently of SQL tuple comparison.
+          const blocks = sections.sort((a, b) => a.position - b.position)
+            .map(({ id, position, notes }) => {
+              db.prepare("INSERT INTO kb_sections VALUES (?,2,'栏目',?)").run(id, position)
+              return { sectionId: id, notes }
+            })
+          const ordered = [...blocks, { sectionId: null, notes: ungrouped }].flatMap(({ sectionId, notes }) =>
+            notes.map(item => ({ ...item, id: nextId--, sectionId }))
+              .sort((a, b) => a.position - b.position || a.id - b.id),
+          )
+          const input = [...ordered].reverse()
+          for (const row of input) add.run(row.id, row.position, row.audience, now, row.sectionId)
+          find.mockResolvedValue({ docs: input })
+          expect((await listNotes(2)).map(row => row.id)).toEqual(ordered.map(row => row.id))
+          expect((await publicNoteOffer(2))?.id).toBe(ordered.find(row => row.audience === 'members')?.id)
+          for (const [i, row] of ordered.entries()) {
+            expect(await readNote(row.id), 'next note in section order').toMatchObject({ navigation: {
+              previousNoteId: ordered[i - 1]?.id ?? null,
+              nextNoteId: ordered[i + 1]?.id ?? null,
+            } })
+          }
+        } finally {
+          db.exec('ROLLBACK TO directory; RELEASE directory')
+        }
+      },
+    ), {
+      numRuns: 30,
+      examples: [[[{ position: 0, notes: tied }, { position: 1, notes: tied }], tied]],
+    })
   })
 
   it('移至回收站后只有有效订阅者保留原有阅读权', async () => {

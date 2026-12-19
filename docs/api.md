@@ -15,7 +15,7 @@ if (sample) console.log(await fetch('/api/v2/notes/' + sample.id).then(r => r.js
 
 - 登录由服务器设置会话 Cookie。同源浏览器发送写请求时自动携带 `Origin`。服务端调用需保留会话并发送配置的站点来源。只有脚本接口 `/write` 用独立密钥。普通请求不能用密钥代替用户或管理员登录。
 - 请求体用 `application/json`，头像上传用 `multipart/form-data`。请求总上限 6 MiB，具体操作另有限制。JSON 响应为 `{ data, error, meta: { requestId } }`。成功时 `error` 为空，失败时 `data` 为空，错误含 `code` 和 `message`。可传 `x-request-id`，以回传值为准。头像读取成功返回图片，发现事件成功返回 204。
-- 常见状态有 400 参数错误、401 需要登录、403 权限或来源不符、404 资源不可用、409 状态冲突、413 请求过大、415 格式错误、500 或 503 服务异常。写入结果未知时先查原记录。不要盲目重试付款、退款或发布。
+- 错误码见[响应映射](../src/packages/http/lib/http.ts)。写入结果未知时先查原记录。不要盲目重试付款、退款或发布。
 - 主站 ID 为正整数，子站和工单使用 UUID。金额默认按人民币分传递。旧管理订单列表 `GET /admin/orders` 的 `amount` 和汇总仍用元，对账按各币种最小单位。分页从 1 开始。
 
 ## 发现与阅读
@@ -53,7 +53,7 @@ if (sample) console.log(await fetch('/api/v2/notes/' + sample.id).then(r => r.js
 
 ## 创作者
 
-以下路径再加 `/creator`。邀请和申请供登录用户在成为创作者前使用。其余接口要求创作者角色，并核对资源归属。
+前缀 `/creator`。已登录可查邀请，只有读者可申请，其余操作限创作者本人。
 
 | 方法和路径 | 参数与结果 |
 | --- | --- |
@@ -70,7 +70,7 @@ if (sample) console.log(await fetch('/api/v2/notes/' + sample.id).then(r => r.js
 
 ## 管理员
 
-以下路径再加 `/admin`。操作人从会话读取。订单审核和差异复核前先读当前记录。
+前缀 `/admin`，限管理员。订单审核和差异复核前先读当前记录。
 
 | 方法和路径 | 参数与结果 |
 | --- | --- |
@@ -91,7 +91,7 @@ if (sample) console.log(await fetch('/api/v2/notes/' + sample.id).then(r => r.js
 
 ### 知识库管理
 
-集合地址为 `/api/v2/admin/kbs`，不带末尾斜杠。下表中的 `/:base` 路径追加在集合地址后，`:base` 是知识库编号，`:item` 是栏目或笔记编号。要求有效管理员会话。写入成功返回 `data.id`，创建返回 201，其他成功写入返回 200。所有 PUT、PATCH、DELETE 和恢复操作都须传对应记录最新的 `updatedAt`。DELETE 另传 `confirm: true` 与 1 至 500 字的 `reason`。遇到 409 先检查更新时间、审核状态、阅读限制、栏目归属和同名记录，保留本地修改后再刷新。
+集合地址为 `/api/v2/admin/kbs`，不带末尾斜杠。下表中的 `/:base` 路径追加在集合地址后，`:base` 是知识库编号，`:item` 是栏目或笔记编号。写入成功返回 `data.id`，创建返回 201，其他成功写入返回 200。所有 PUT、PATCH、DELETE 和恢复操作都须传对应记录最新的 `updatedAt`。DELETE 另传 `confirm: true` 与 1 至 500 字的 `reason`。遇到 409 先检查更新时间、审核状态、阅读限制、栏目归属和同名记录，保留本地修改后再刷新。
 
 | 方法和路径 | 请求和结果 |
 | --- | --- |
@@ -112,10 +112,10 @@ if (sample) console.log(await fetch('/api/v2/notes/' + sample.id).then(r => r.js
 
 ## 子站与脚本
 
-`GET /public/subsites/:slug` 读取已发布快照。`POST /public/subsites/:slug/views` 传 path 和可选 pageId。登录后从 `GET /subsites` 进入管理列表。创建、成员、配置、页面、导航、展示位、分析、版本、订单归属及发布命令见[字段定义](../src/packages/subsites/lib/schemas.ts)与[子站发布约定](subsystems.md#子站发布)。修改命令按约定传 revision，可传 idempotencyKey。
+`GET /public/subsites/:slug` 读取已发布快照。`POST /public/subsites/:slug/views` 传 path 和可选 pageId。登录后从 `GET /subsites` 进入管理列表。创建、成员、配置、页面、导航、展示位、分析、版本、订单归属及发布命令见[字段定义](../src/packages/subsites/lib/schemas.ts)与[发布契约测试](../tests/int/subsite-domain.int.spec.ts)。修改命令按约定传 revision，可传 idempotencyKey。重试须沿用原用户、版本号、键与参数。发生 409 先核对最新版本。恢复快照后须重新发布才对外可见。
 
-服务端脚本用 `x-api-key` 调用 `GET /write?noteId=…` 或 `POST /write`。字段和公开范围见[写入接口](subsystems.md#写入接口)。密钥只在受信任的服务端使用。脚本评论查询包含隐藏记录。
+服务端脚本用 `x-api-key` 调用 `GET /write?noteId=…` 或 `POST /write`。字段见[写入定义](../src/packages/ingest/server.ts)。会员笔记传 `audience: "members"`，并提供可公开的 `summary`，否则会截取正文开头作为摘要。密钥只在受信任的服务端使用。脚本评论查询包含隐藏记录。
 
 ## 验证
 
-运行 `pnpm run test:int tests/int/hono.int.spec.ts` 复查请求格式、权限和隐私。隔离环境的 [HTTP 验收](../scripts/verify-preview.mjs)另测真实登录会话、访问范围、沙盒订单、退款与撤权。
+[契约测试](../tests/int/hono.int.spec.ts)按注册表核对 Next 方法、接口目录、后台与创作者权限。隔离环境的 [HTTP 验收](../scripts/verify-preview.mjs)另测真实登录会话、访问范围、沙盒订单、退款与撤权。

@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite'
+import * as fc from 'fast-check'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { api } from '@/packages/http'
 import { migrations } from '@/migrations'
@@ -50,13 +51,13 @@ beforeEach(async () => {
   database.mockResolvedValue({
     prepare: statement,
     batch(queries: ReturnType<typeof statement>[]) {
-      db.exec('BEGIN')
+      db.exec('SAVEPOINT batch')
       try {
         const result = queries.map((q) => ({ ...q.all(), meta: db.prepare('SELECT changes() AS changes').get() }))
-        db.exec('COMMIT')
+        db.exec('RELEASE batch')
         return result
       } catch (error) {
-        db.exec('ROLLBACK')
+        db.exec('ROLLBACK TO batch; RELEASE batch')
         throw error
       }
     },
@@ -109,6 +110,62 @@ describe('管理员知识库管理', () => {
     expect(await call(path)).toEqual(initial)
     expect(events()).toHaveLength(1)
   })
+
+  it('[L29] public and archived rows and totals agree after each archive or restore', async () => {
+    const ids: number[] = []
+    for (let i = 0; i < 3; i++) {
+      const { id } = await create()
+      ids.push(id)
+      if (i === 2) continue // Leave one unpublished draft.
+      const path = '/' + id
+      await call(path, 'PUT', { ...product, updatedAt: (await call(path)).updatedAt, submit: true })
+      const { pending } = await call(path)
+      const review = await api.request(origin + '/api/v2/admin/reviews/' + pending, {
+        method: 'POST',
+        headers: { origin, 'content-type': 'application/json' },
+        body: JSON.stringify({ decision: 'approved' }),
+      })
+      expect(review.status).toBe(200)
+    }
+    await fc.assert(fc.asyncProperty(
+      fc.array(fc.integer({ min: 0, max: 2 }), { minLength: 1, maxLength: 7 }),
+      async (toggles) => {
+        db.exec('SAVEPOINT run')
+        const archived = new Set<number>()
+        try {
+          for (const index of toggles) {
+            const id = ids[index]
+            const path = '/' + id
+            const { updatedAt } = await call(path)
+            if (archived.has(id)) {
+              await call(path + '/restore', 'POST', { updatedAt })
+              archived.delete(id)
+            } else {
+              await call(path, 'DELETE', { ...deletion, updatedAt })
+              archived.add(id)
+            }
+            const visible = ids.slice(0, 2).filter(key => !archived.has(key))
+            const stats = {
+              total: ids.length, public: visible.length, published: visible.length,
+              draft: Number(!archived.has(ids[2])), archived: archived.size,
+            }
+            const result = await list('visibility=public')
+            expect(result, 'archive count after toggle').toMatchObject({ stats: { archived: stats.archived } })
+            expect(result, 'public count after toggle').toMatchObject({ stats: { public: stats.public } })
+            expect(result).toMatchObject({
+              stats, knowledgeBases: visible.reverse().map(id => ({ id, status: 'PUBLISHED', visibility: 'PUBLIC' })),
+            })
+            expect(await list('archived=1')).toMatchObject({
+              stats, knowledgeBases: ids.filter(key => archived.has(key)).reverse()
+                .map(id => ({ id, status: 'ARCHIVED', visibility: 'PRIVATE' })),
+            })
+          }
+        } finally {
+          db.exec('ROLLBACK TO run; RELEASE run')
+        }
+      },
+    ), { numRuns: 15, examples: [[[0, 2, 1, 2, 1, 0]]] })
+  }, 30000)
 
   it('回收站计数和公开筛选随删除与恢复同步变化', async () => {
     const path = '/' + (await create()).id

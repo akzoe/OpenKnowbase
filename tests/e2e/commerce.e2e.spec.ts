@@ -1,10 +1,11 @@
+import * as fc from 'fast-check'
 import { randomInt } from 'node:crypto'
 import { expect, type Locator, type Page } from '@playwright/test'
 import { confirmAction } from '../helpers/confirm'
 import { city, expectLocked, openCity, openMemberNote } from '../helpers/catalog'
 import { login, test } from '../helpers/login'
 
-async function checkOrderStep(main: Locator, label: string, action: Locator) {
+async function checkOrderColors(main: Locator, label: string, action: Locator) {
   const page = main.page()
   const step = main.getByRole('list', { name: 'Subscription progress' }).locator('[aria-current="step"]')
   await expect(step).toHaveText(label)
@@ -12,16 +13,46 @@ async function checkOrderStep(main: Locator, label: string, action: Locator) {
   await page.mouse.move(0, 0)
   const colors = await main.evaluate((element) => {
     const probe = document.createElement('span')
-    probe.style.cssText = 'display:none;color:var(--foreground-primary);background-color:var(--brand-8)'
-    element.appendChild(probe)
-    const { color: ink, backgroundColor: tint } = getComputedStyle(probe)
-    probe.remove()
-    return { ink, tint }
+    probe.style.cssText = 'display:none;color:var(--foreground-primary);background-color:var(--brand-8);border-color:var(--foreground-invert)'
+    // Make unresolved text colors observable even when the page inherits the expected ink.
+    const parent = document.createElement('span')
+    parent.style.color = 'transparent'
+    parent.appendChild(probe)
+    element.appendChild(parent)
+    const { color: ink, backgroundColor: tint, borderTopColor: text } = getComputedStyle(probe)
+    parent.remove()
+    return { ink, tint, text }
   })
-  expect(colors.tint).not.toBe('rgba(0, 0, 0, 0)')
+  expect(colors.ink, 'checkout probe inherited transparent ink').not.toBe('rgba(0, 0, 0, 0)')
+  expect(colors.tint, 'checkout probe has transparent tint').not.toBe('rgba(0, 0, 0, 0)')
+  expect(colors.ink).not.toBe(colors.tint)
   await expect(step).toHaveCSS('background-color', colors.tint)
-  await expect(action).toHaveCSS('background-color', colors.ink)
+  await expect(action, 'checkout button lost default background').toHaveCSS('background-color', colors.ink)
 
+  expect(colors.text).not.toBe(colors.ink)
+  await expect(action).toHaveCSS('color', colors.text)
+}
+
+test('[L18][L23] checkout action and current step retain distinct colors in both themes', async ({ page }) => {
+  await openMemberNote(page)
+  await page.getByRole('link', { name: 'Subscribe', exact: true }).click()
+  const main = page.getByRole('main')
+  const action = main.getByRole('button', { name: 'Place order', exact: true })
+  await expect(action).toBeVisible()
+  await fc.assert(fc.asyncProperty(
+    fc.integer({ min: 320, max: 1280 }),
+    fc.constantFrom('dark' as const, 'light' as const),
+    async (width, colorScheme) => {
+      await page.setViewportSize({ width, height: 800 })
+      await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' })
+      await checkOrderColors(main, '01 Confirm order', action)
+    },
+  ), { numRuns: 8, examples: [[320, 'light'], [375, 'dark'], [1280, 'light']] })
+})
+
+async function checkOrderStep(main: Locator, label: string, action: Locator) {
+  await checkOrderColors(main, label, action)
+  const page = main.page()
   const viewport = page.viewportSize()!
   for (const width of [320, 375, 1280]) {
     await page.setViewportSize({ ...viewport, width })

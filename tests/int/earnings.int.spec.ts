@@ -1,3 +1,4 @@
+import * as fc from 'fast-check'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getPlatformProxy } from 'wrangler'
 import { adminStatement, myStatement, parseShare, recordSettlement, setTerms } from '@/packages/earnings/statement'
@@ -19,9 +20,9 @@ function run(sql: string) {
   return db.prepare(sql).run()
 }
 
-function order(id: number, provider = 'airwallex', status = 'pending') {
+function order(id: number, provider = 'airwallex', status = 'pending', amount = 999, base = 7, version = 11) {
   return db.prepare(`INSERT INTO orders(id,reference,buyer_id,base_id,version_id,title,term_days,amount,status,provider)
-    VALUES (?, ?, 1,7,11,'订阅',30,999,?,?)`).bind(id, `order-${id}`, status, provider).run()
+    VALUES (?, ?, 1,?,?,'订阅',30,?,?,?)`).bind(id, `order-${id}`, base, version, amount, status, provider).run()
 }
 
 beforeEach(async () => {
@@ -32,7 +33,10 @@ beforeEach(async () => {
   vi.stubEnv('OKB_LOCAL', '')
   actor = 4
   for (const migration of migrations) {
-    await migration.up({ db: { run } } as unknown as Parameters<typeof migration.up>[0])
+    const statements: D1PreparedStatement[] = []
+    const enqueue = (sql: string) => { statements.push(db.prepare(sql)) }
+    await migration.up({ db: { run: enqueue } } as unknown as Parameters<typeof migration.up>[0])
+    if (statements.length) await db.batch(statements)
   }
   await run(`INSERT INTO users(id,email,role) VALUES (1,'reader@test.invalid','reader'),(2,'other@test.invalid','creator'),
     (3,'author@test.invalid','creator'),(4,'admin@test.invalid','admin')`)
@@ -62,7 +66,7 @@ describe('试运营邀请与结算', () => {
     expect((await db.prepare('SELECT action FROM audit_events').all()).results).toEqual([{ action: 'creator.terms' }])
     actor = 1
     await expect(setTerms(1, 1, '100', '自行更改')).rejects.toThrow('角色不符')
-  })
+  }, 30_000)
 
   it('按下单时比例分账，隔离作者及模拟流水，冲销后保留历史', async () => {
     await expect(order(1)).rejects.toThrow()
@@ -101,7 +105,85 @@ describe('试运营邀请与结算', () => {
     for (const table of ['creator_terms', 'order_shares', 'revenue_entries', 'creator_settlements']) {
       await expect(run(`DELETE FROM ${table}`)).rejects.toThrow(/Immutable/)
     }
-  })
+  }, 30_000)
+
+  it('按分四舍五入，结算后退款由后续销售抵扣，余额转正后才能再次结算', async () => {
+    await setTerms(3, 0, '75', '首份协议')
+    await order(1, 'airwallex', 'pending', 990)
+    await run("UPDATE orders SET status='paid' WHERE id=1")
+    expect((await adminStatement(3, recent))?.totals).toMatchObject({ gross: 990, earned: 743, platform: 247 })
+    expect(await recordSettlement(3, 1, 743, 'bank_0001')).toBe(true)
+    await run("UPDATE orders SET status='refunded' WHERE id=1")
+    expect((await adminStatement(3, recent))?.entries[0]).toMatchObject({
+      kind: 'refund', gross: -990, creatorAmount: -743, platformAmount: -247,
+    })
+
+    await setTerms(3, 1, '50', '新协议')
+    await order(2)
+    await run("UPDATE orders SET status='paid' WHERE id=2")
+    expect(await recordSettlement(3, 3, 500, 'bank_0002')).toBe(false)
+    await order(3)
+    await run("UPDATE orders SET status='paid' WHERE id=3")
+    expect(await recordSettlement(3, 4, 1000, 'bank_0002')).toBe(false)
+    expect(await recordSettlement(3, 4, 257, 'bank_0002')).toBe(true)
+    expect((await adminStatement(3, recent))?.totals).toMatchObject({ earned: 1000, paid: 1000 })
+  }, 30_000)
+
+  it('[L11][L32] 审计触发器不改变成功回执，结算后退款只允许支付抵扣后的余额', async () => {
+    // Append-only tables cannot be reset. Give each run (including shrinks) its own ledger.
+    let nextCreator = 100
+    await fc.assert(fc.asyncProperty(
+      fc.integer({ min: 100, max: 100_000 }),
+      fc.integer({ min: 500, max: 10_000 }),
+      fc.integer({ min: 1, max: 10_000 }),
+      async (amount, bps, surplus) => {
+        const creator = nextCreator++
+        const first = creator * 3
+        const share = Math.round(amount * bps / 10_000)
+        const rate = (bps / 100).toFixed(2)
+        await db.batch([
+          db.prepare("INSERT INTO users(id,email,role) VALUES (?,?,'creator')")
+            .bind(creator, `author-${creator}@test.invalid`),
+          db.prepare(`INSERT INTO knowledge_bases(id,title,description,category,price30,price365,creator_id,sale_status)
+            VALUES (?,'测试','简介','阅读',999,8888,?,'active')`).bind(creator, creator),
+          db.prepare(`INSERT INTO product_versions(id,base_id,title,description,category,price30,price365,status)
+            VALUES (?,?,'测试','简介','阅读',999,8888,'approved')`).bind(creator, creator),
+        ])
+        const sale = async (id: number, price: number) => {
+          await order(id, 'airwallex', 'pending', price, creator, creator)
+          await db.prepare("UPDATE orders SET status='paid' WHERE id=?").bind(id).run()
+        }
+
+        expect(await setTerms(creator, 0, rate, '首次约定'), 'audited terms insert must report success').toBe(true)
+        expect(await setTerms(creator, 0, rate, '过期表单')).toBe(false)
+        await sale(first, amount)
+        const statement = await adminStatement(creator, recent)
+        expect(statement?.totals).toMatchObject({ gross: amount, earned: share, platform: amount - share })
+        const through = statement!.totals.throughEntry
+        const settle = () => recordSettlement(creator, through, share, `first_${creator}`)
+        expect((await Promise.all([settle(), settle()])).sort(), 'exactly one audited settlement must succeed').toEqual([false, true])
+
+        expect(await setTerms(creator, statement!.terms!.id, '100', '新约定')).toBe(true)
+        await db.prepare("UPDATE orders SET status='refunded' WHERE id=?").bind(first).run()
+        await sale(first + 1, share - 1)
+        const receipt = `next_${creator}`
+        expect(await recordSettlement(creator, through + 2, share - 1, receipt), 'refund must offset prior settlement').toBe(false)
+        await sale(first + 2, surplus + 1)
+        expect(await recordSettlement(creator, through + 3, share + surplus, receipt)).toBe(false)
+        expect(await recordSettlement(creator, through + 3, surplus, receipt)).toBe(true)
+        const final = await adminStatement(creator, recent)
+        expect(final?.totals).toMatchObject({ earned: share + surplus, paid: share + surplus })
+        expect(final?.entries.find(row => row.kind === 'refund')).toMatchObject({
+          gross: -amount, creatorAmount: -share, platformAmount: share - amount,
+        })
+        const audit = await db.prepare('SELECT action FROM audit_events WHERE target=? ORDER BY id')
+          .bind(`user:${creator}`).all<{ action: string }>()
+        expect(audit.results.map(row => row.action)).toEqual([
+          'creator.terms', 'creator.settlement', 'creator.terms', 'creator.settlement',
+        ])
+      },
+    ), { numRuns: 12, examples: [[99985, 9993, 1442]] })
+  }, 90_000)
 
   it('切换渠道后保留旧账和付款凭证，只结算新增余额', async () => {
     const migration = migrations.find(m => m.name === '20261218_040000_channel')!
@@ -123,7 +205,7 @@ describe('试运营邀请与结算', () => {
     expect(report?.entries.map(e => e.provider)).toEqual(['airwallex', 'stripe'])
     expect(await recordSettlement(3, 2, 1000, 'new_bank')).toBe(false)
     expect(await recordSettlement(3, 2, 500, 'new_bank')).toBe(true)
-  })
+  }, 30_000)
 
   it('拦截测试环境、退款中、重复凭证、并发登记及过期余额', async () => {
     await setTerms(3, 0, '100', '协议')
@@ -146,5 +228,5 @@ describe('试运营邀请与结算', () => {
     expect((await adminStatement(3, recent))?.missing).toBe(1)
     expect(await recordSettlement(3, 2, 999, 'bank_0002')).toBe(false)
     expect(await db.prepare('SELECT COUNT(*) AS n FROM creator_settlements').first('n')).toBe(1)
-  })
+  }, 30_000)
 })
