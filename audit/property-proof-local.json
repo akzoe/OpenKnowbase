@@ -1,0 +1,799 @@
+{
+  "seed": 42101,
+  "baseline": "passed",
+  "restored": "passed",
+  "records": [
+    {
+      "test": "tests/history/staging.int.spec.ts",
+      "title": "[L19] stale preflight, competing writes and interrupted batches never leave a partial import",
+      "tag": "L19",
+      "kind": "historical",
+      "evidence": "437dedf:scripts/staging-init.mjs main awaits a remote proxy. The VM simulates the observed unresolved binding and intercepts all CLI calls.",
+      "edits": [
+        {
+          "file": "tests/history/staging.int.spec.ts",
+          "fixed": "afdf40ef5c0a9b7b32e9b84bb28818ee5f034b3c25ffbb0a7b8e37c20acf5c3c",
+          "faulty": "c1c379e4f716ac0a9173b88483856fe1dfceb26f93fa2dab6144a96b75869694"
+        }
+      ],
+      "path": "0",
+      "counterexample": "[99,\"users\"]",
+      "observed": "staging preflight must reach a bounded D1 read: expected 'blocked on remote binding",
+      "testHash": "7ce0a9bb1b7025e088ddedf4d1c384ad3e5438be900ad0470830cec63cb8dcff"
+    },
+    {
+      "test": "tests/history/staging.int.spec.ts",
+      "title": "[L19] stale preflight, competing writes and interrupted batches never leave a partial import",
+      "tag": "L19",
+      "kind": "control",
+      "evidence": "Remove the in-batch empty database check in 93cf76b:scripts/staging-init.mjs. This is a concurrency control, separate from the proxy stall.",
+      "edits": [
+        {
+          "file": "tests/history/staging.int.spec.ts",
+          "fixed": "afdf40ef5c0a9b7b32e9b84bb28818ee5f034b3c25ffbb0a7b8e37c20acf5c3c",
+          "faulty": "96e21f0f472c77e3c340cf420b244a592a99ae8a3276f85251c031426f83628e"
+        }
+      ],
+      "path": "0",
+      "counterexample": "[99,\"users\"]",
+      "observed": "promise resolved \"undefined\" instead of rejecting",
+      "testHash": "7ce0a9bb1b7025e088ddedf4d1c384ad3e5438be900ad0470830cec63cb8dcff"
+    },
+    {
+      "test": "tests/history/staging.int.spec.ts",
+      "title": "[L20] noisy import output cannot replace a separate, unique audit receipt",
+      "tag": "L20",
+      "kind": "historical",
+      "evidence": "1a7c4ef:scripts/staging-init.mjs d1 and its file result check run verbatim with the same simulated CLI stdout, including upload progress.",
+      "edits": [
+        {
+          "file": "tests/history/staging.int.spec.ts",
+          "fixed": "afdf40ef5c0a9b7b32e9b84bb28818ee5f034b3c25ffbb0a7b8e37c20acf5c3c",
+          "faulty": "3d99ff4ea1d66e83f3dadbb39962b710fd1d96d5201270753067e08bb5f20a9a"
+        }
+      ],
+      "path": "0",
+      "counterexample": "[\"├ Checking if file needs uploading\",1]",
+      "observed": "Unexpected token '├', \"├",
+      "testHash": "7ce0a9bb1b7025e088ddedf4d1c384ad3e5438be900ad0470830cec63cb8dcff"
+    },
+    {
+      "test": "tests/int/access.int.spec.ts",
+      "title": "[L24][L32] only an explicit in-directory target continues reading, even for the default note",
+      "tag": "L24",
+      "kind": "historical",
+      "evidence": "83fa64f^:src/app/(frontend)/kb-profile/[id]/page.tsx always rendered 继续阅读. Keep the current translation.",
+      "edits": [
+        {
+          "file": "src/app/(frontend)/kb-profile/[id]/page.tsx",
+          "fixed": "e1c4b2d1643903132b7697ff47363cf338799ff80e4fa1f12cbde69521a8229a",
+          "faulty": "08074dd973fb5906bfa2b8f08a94abcc6bdf29b95ad1b7c71bcd31b67432d0d8"
+        }
+      ],
+      "path": "0",
+      "counterexample": "[[96402,13,68692],\"$|s\"]",
+      "observed": "Start reading",
+      "testHash": "05f2ec76ddbf831877736c89e5995f1d014fc274ee3b5adcb242fd8555bdf171"
+    },
+    {
+      "test": "tests/int/access.int.spec.ts",
+      "title": "[L27] the catalog, first paid offer and both SQL neighbors follow the same section sequence",
+      "tag": "L27",
+      "kind": "reconstruction",
+      "evidence": "L27 in docs/verification.md describes a partial migration. Restore only the next query from 9aa5e09:src/lib/reading.ts.",
+      "edits": [
+        {
+          "file": "src/packages/reading/note.ts",
+          "fixed": "6cac0e2ecb71f7c91744c2bdc43770bb7de983147876e4d4f231e39190f992ee",
+          "faulty": "7b4eeee1640d24e2a78869525c8561a0a2962f4ea8dac900ceeb7538e814a282"
+        }
+      ],
+      "path": "0",
+      "counterexample": "[[{\"position\":0,\"notes\":[{\"position\":0,\"audience\":\"members\"}]},{\"position\":1,\"notes\":[{\"position\":0,\"audience\":\"members\"}]}],[{\"position\":0,\"audience\":\"members\"}]]",
+      "observed": "next note in section order",
+      "testHash": "05f2ec76ddbf831877736c89e5995f1d014fc274ee3b5adcb242fd8555bdf171"
+    },
+    {
+      "test": "tests/int/access.int.spec.ts",
+      "title": "[L24][L32] only an explicit in-directory target continues reading, even for the default note",
+      "tag": "L32",
+      "kind": "control",
+      "evidence": "L32 in docs/verification.md and scripts/prove-guards.ts drop an explicit request for the default member note.",
+      "edits": [
+        {
+          "file": "src/packages/reading/detail.ts",
+          "fixed": "af41fde1f0c1c1eed50c991c4ffc4fd966ab3eb6c7749e0dc46d762e5c9d3f69",
+          "faulty": "560eb680a3ef788c4f8e42daf6573c52d7af2797b0a0d540003707722b0a82ae"
+        }
+      ],
+      "path": "0",
+      "counterexample": "[[96402,13,68692],\"$|s\"]",
+      "observed": "Continue reading",
+      "testHash": "05f2ec76ddbf831877736c89e5995f1d014fc274ee3b5adcb242fd8555bdf171"
+    },
+    {
+      "test": "tests/int/account.int.spec.ts",
+      "title": "[H1] only a complete live grant can send a paid buyer to reading",
+      "tag": "H1",
+      "kind": "historical",
+      "evidence": "6faf3c5^:src/app/(frontend)/api/knowledge-base-products/orders/status/route.ts returned completed for paid orders missing grant dates. Only the missing guard is replayed.",
+      "edits": [
+        {
+          "file": "src/packages/payments/check.ts",
+          "fixed": "16c98ccdf0af14b8fd04c0748bc73da0da4733e1763baac034d3c62799e54bfa",
+          "faulty": "d48bc7b6de9c2c36197f6eaaa37a7a9cd47de1300568bbcfbd3a9098f4925622"
+        }
+      ],
+      "path": "0",
+      "counterexample": "[15,\"order_number\",\"00000013-fffe-8fff-aeeb-d03f00000014\",361]",
+      "observed": "expected 200 to be 503",
+      "testHash": "338ada30327bba2b91049d437e23be91cc3642879c70fa374808378e4fa2fc9a"
+    },
+    {
+      "test": "tests/int/account.int.spec.ts",
+      "title": "[H1] only a complete live grant can send a paid buyer to reading",
+      "tag": "H1",
+      "kind": "reconstruction",
+      "evidence": "6faf3c5^:tests/int/account.int.spec.ts omitted provider on the mock expected to complete without a grant. Recreate the incomplete sandbox fixture without changing expectations.",
+      "edits": [
+        {
+          "file": "tests/int/account.int.spec.ts",
+          "fixed": "77de64a6f65a91d5446c56f9b8fabc7b0bec52c92a7cd8edbf08696579242ac5",
+          "faulty": "6aeac86df120fcac6a2198d3386de0b6c7cafa73a2be68b5768cfee7ff44d317"
+        }
+      ],
+      "path": "0",
+      "counterexample": "[15,\"order_number\",\"00000013-fffe-8fff-aeeb-d03f00000014\",361]",
+      "observed": "expected { Object (error) } to deeply equal { status: 'completed",
+      "testHash": "338ada30327bba2b91049d437e23be91cc3642879c70fa374808378e4fa2fc9a"
+    },
+    {
+      "test": "tests/int/admin-kbs.int.spec.ts",
+      "title": "[L29] public and archived rows and totals agree after each archive or restore",
+      "tag": "L29",
+      "kind": "historical",
+      "evidence": "9aa5e09:src/lib/admin-api.ts returned a constant archive count.",
+      "edits": [
+        {
+          "file": "src/packages/operations/http.ts",
+          "fixed": "7dd355f224d3d3c2e804daf441b213ed51d0d9443689644f85273f7b648b3b81",
+          "faulty": "bb2c870b32a29e955d21bb8dffec9fa7fc6e348274a805788ba101dd1bbd83e7"
+        }
+      ],
+      "path": "0",
+      "counterexample": "[[0,2,1,2,1,0]]",
+      "observed": "archive count after toggle",
+      "testHash": "56b5a81a4d3e9a4a5a162f83d284fd2767bca5fe50293e4de355382430ff8af8"
+    },
+    {
+      "test": "tests/int/admin-kbs.int.spec.ts",
+      "title": "[L29] public and archived rows and totals agree after each archive or restore",
+      "tag": "L29",
+      "kind": "historical",
+      "evidence": "9aa5e09:src/lib/admin-api.ts used this public predicate for both rows and statistics.",
+      "edits": [
+        {
+          "file": "src/packages/operations/http.ts",
+          "fixed": "7dd355f224d3d3c2e804daf441b213ed51d0d9443689644f85273f7b648b3b81",
+          "faulty": "47646f080b50bd615319f064b4eb5c57e5950dda0bf7c62b0cfab1fa711145c4"
+        }
+      ],
+      "path": "0",
+      "counterexample": "[[0,2,1,2,1,0]]",
+      "observed": "public count after toggle",
+      "testHash": "56b5a81a4d3e9a4a5a162f83d284fd2767bca5fe50293e4de355382430ff8af8"
+    },
+    {
+      "test": "tests/int/discovery.int.spec.ts",
+      "title": "[L17] count labels describe hidden matches even when the page cap prevents loading more",
+      "tag": "L17",
+      "kind": "historical",
+      "evidence": "437dedf^:src/app/(frontend)/page.tsx used hasMore for the count prefix. Keep the current translation.",
+      "edits": [
+        {
+          "file": "src/app/(frontend)/page.tsx",
+          "fixed": "6962333b573e83ebfab349a900603b793da5b4dfbc53136645f00f80c704c4dc",
+          "faulty": "47585954068ea104ca3ceaf7b3489873380c6c50d0c46e34795fbd439009fdc6"
+        }
+      ],
+      "path": "0",
+      "counterexample": "[50,1,\"latest\"]",
+      "observed": "Showing 300",
+      "testHash": "47b25b87ca6d4d9df2f9b55644e1352af9557a15ecad77ab6369adafe473e383"
+    },
+    {
+      "test": "tests/int/discovery.int.spec.ts",
+      "title": "[L25] every creation link follows the viewer role regardless of ownership and filters",
+      "tag": "L25",
+      "kind": "historical",
+      "evidence": "83fa64f^:src/app/(frontend)/page.tsx hardcoded the onboarding href at every creator entry.",
+      "edits": [
+        {
+          "file": "src/app/(frontend)/page.tsx",
+          "fixed": "6962333b573e83ebfab349a900603b793da5b4dfbc53136645f00f80c704c4dc",
+          "faulty": "c3a3095347a7a853cab2d484ed1f5f4c4e5b18a8a0345b86643090a1207c5934"
+        }
+      ],
+      "path": "0",
+      "counterexample": "[\"creator\",9,\"\",false]",
+      "observed": "creator-dashboard",
+      "testHash": "47b25b87ca6d4d9df2f9b55644e1352af9557a15ecad77ab6369adafe473e383"
+    },
+    {
+      "test": "tests/int/discovery.int.spec.ts",
+      "title": "[L26] an unknown category always offers clearing the filter, even with a search term",
+      "tag": "L26",
+      "kind": "historical",
+      "evidence": "83fa64f^:src/app/(frontend)/page.tsx fell through to shorter keyword advice. Keep the current translation.",
+      "edits": [
+        {
+          "file": "src/app/(frontend)/page.tsx",
+          "fixed": "6962333b573e83ebfab349a900603b793da5b4dfbc53136645f00f80c704c4dc",
+          "faulty": "58781a5508ef473de3ebdb7008588d468dbbe9fcbfc73a237e712d77f1ae8427"
+        }
+      ],
+      "path": "0",
+      "counterexample": "[\"caller\",\"no results\"]",
+      "observed": "This category is unavailable",
+      "testHash": "47b25b87ca6d4d9df2f9b55644e1352af9557a15ecad77ab6369adafe473e383"
+    },
+    {
+      "test": "tests/int/discovery.int.spec.ts",
+      "title": "[L32] retry round-trips search text, category, order and page after a failed load",
+      "tag": "L32",
+      "kind": "control",
+      "evidence": "L32 in docs/verification.md and scripts/prove-guards.ts replace the retry destination with the home page.",
+      "edits": [
+        {
+          "file": "src/app/(frontend)/page.tsx",
+          "fixed": "6962333b573e83ebfab349a900603b793da5b4dfbc53136645f00f80c704c4dc",
+          "faulty": "aba3fdbeed8486904740e19d18c4758f96b625cb7e2db79636ccd015dc800869"
+        }
+      ],
+      "path": "0",
+      "counterexample": "[\"caller\",\"?[C`1^2\",\"popular\",41]",
+      "observed": "retry query after failed discovery",
+      "testHash": "47b25b87ca6d4d9df2f9b55644e1352af9557a15ecad77ab6369adafe473e383"
+    },
+    {
+      "test": "tests/int/earnings.int.spec.ts",
+      "title": "[L11][L32] 审计触发器不改变成功回执，结算后退款只允许支付抵扣后的余额",
+      "tag": "L11",
+      "kind": "historical",
+      "evidence": "78a2728:src/lib/earnings.ts setTerms required a single D1 change.",
+      "edits": [
+        {
+          "file": "src/packages/earnings/statement.ts",
+          "fixed": "1cf1f1860045beeaa0ec3fc49b7150205e35cf7e4862b978f4f5ec88bff6ea5f",
+          "faulty": "88cdc067205512c6b3977b08b82a3e64f8240579b491be565210ce5eeabf2b5b"
+        }
+      ],
+      "path": "0",
+      "counterexample": "[99985,9993,1442]",
+      "observed": "audited terms insert must report success",
+      "testHash": "d582537bd27d2c8aa8a863cff4b71fa3115c5435fcd370a3a257dc7cb4bd2227"
+    },
+    {
+      "test": "tests/int/earnings.int.spec.ts",
+      "title": "[L11][L32] 审计触发器不改变成功回执，结算后退款只允许支付抵扣后的余额",
+      "tag": "L11",
+      "kind": "historical",
+      "evidence": "78a2728:src/lib/earnings.ts recordSettlement required a single D1 change.",
+      "edits": [
+        {
+          "file": "src/packages/earnings/statement.ts",
+          "fixed": "1cf1f1860045beeaa0ec3fc49b7150205e35cf7e4862b978f4f5ec88bff6ea5f",
+          "faulty": "2725dd40a8bb370de4a8020d58bd1a041456384979a89ae057c655d3e9342b16"
+        }
+      ],
+      "path": "0",
+      "counterexample": "[99985,9993,1442]",
+      "observed": "exactly one audited settlement must succeed",
+      "testHash": "d582537bd27d2c8aa8a863cff4b71fa3115c5435fcd370a3a257dc7cb4bd2227"
+    },
+    {
+      "test": "tests/int/earnings.int.spec.ts",
+      "title": "[L11][L32] 审计触发器不改变成功回执，结算后退款只允许支付抵扣后的余额",
+      "tag": "L32",
+      "kind": "control",
+      "evidence": "L32 coverage gap. Ignore prior payments after refund in both the validated and inserted amounts to avoid a CHECK constraint failure.",
+      "edits": [
+        {
+          "file": "src/packages/earnings/statement.ts",
+          "fixed": "1cf1f1860045beeaa0ec3fc49b7150205e35cf7e4862b978f4f5ec88bff6ea5f",
+          "faulty": "445465dca53501b3f972540f6bd176718dcdc3326958745f66f66e72b0826097"
+        }
+      ],
+      "path": "0",
+      "counterexample": "[99985,9993,1442]",
+      "observed": "refund must offset prior settlement",
+      "testHash": "d582537bd27d2c8aa8a863cff4b71fa3115c5435fcd370a3a257dc7cb4bd2227"
+    },
+    {
+      "test": "tests/int/hono.int.spec.ts",
+      "title": "[L31] Next dispatches every protected method with the same denial as the internal router",
+      "tag": "L31",
+      "kind": "control",
+      "evidence": "L31 missing Next method export from the documented guard experiment.",
+      "edits": [
+        {
+          "file": "src/app/api/v2/[[...path]]/route.ts",
+          "fixed": "f9708e5dbbac8a0ca363706ff9e1d273e5018e5343694f34f0a76c1545850907",
+          "faulty": "a4b67ac1fc2713afc3c52cccbd3ad9eb3b4fde4335e7468ba7d707bccf1d1432"
+        }
+      ],
+      "path": "0",
+      "counterexample": "[15,\"0000001e-ad7a-10b9-8000-000f4af83304\",\"!\\\"\"]",
+      "observed": "PATCH",
+      "testHash": "f64789e245448abe4bfec04014acea06011421e68981815d2792f018d3292079"
+    },
+    {
+      "test": "tests/int/identity.int.spec.ts",
+      "title": "[L30] preserves admin KB targets with encoded navigation state and rejects invalid variants",
+      "tag": "L30",
+      "kind": "historical",
+      "evidence": "b81c057^:src/lib/identity.ts omitted both KB detail and creation destinations.",
+      "edits": [
+        {
+          "file": "src/packages/identity/addresses.ts",
+          "fixed": "e23f103420c7ae1a6814385c2c73d803db3abfcaa5f1f9699f1e00630c538c4d",
+          "faulty": "edab90f1ce182046231fdc6ff875ab14be05465745b6a77d3f5b41ed8a9d671d"
+        }
+      ],
+      "path": "0",
+      "counterexample": "[3n,\"|`\"]",
+      "observed": "expected '/admin/kbs' to be '/admin/kbs/new",
+      "testHash": "d8ef88aa1088b316b40c832eeaef0512e804d6d5841d3c1f95ea908a3b4c07de"
+    },
+    {
+      "test": "tests/int/infrastructure.int.spec.ts",
+      "title": "[L6] the Next production build uses one worker regardless of host capacity or page count",
+      "tag": "L6",
+      "kind": "historical",
+      "evidence": "87fbb3e^:next.config.ts left the worker count to Next.",
+      "edits": [
+        {
+          "file": "next.config.ts",
+          "fixed": "0dbb469b74452513672c3acc541251842abf83ba576869d3f909538f89b3036d",
+          "faulty": "353e8dd51469e833c361040bfcb2a5207d9e784a2cbffc2158a6178d3721294e"
+        }
+      ],
+      "path": "0",
+      "counterexample": "[9,1000]",
+      "observed": "D1 build worker count: expected 9 to be 1",
+      "testHash": "99b70cb48aa853d501f30c69bf25da0a638c7cf195daf3cdfd34d25a8f590bc8"
+    },
+    {
+      "test": "tests/int/infrastructure.int.spec.ts",
+      "title": "[L8] snapshot selection preserves maintenance documents and excludes missing, linked and private files",
+      "tag": "L8",
+      "kind": "historical",
+      "evidence": "ef092fc^:scripts/wf-ubuntu.sh ended the snapshot allowlist at Dockerfile.wf.",
+      "edits": [
+        {
+          "file": "scripts/wf-ubuntu.sh",
+          "fixed": "a22cf2fb1ca5f106a6c811ff1c4c50d015481d6352d16c7fc69463b1aef4654c",
+          "faulty": "eb2a5211b160894fe438bbeb3005da3e51e767669578a2cd6ad2c7ab0dbe514d"
+        }
+      ],
+      "path": "0",
+      "counterexample": "[[\"中 )\",\"- -)\",\"11a- \"]]",
+      "observed": "maintenance snapshot paths: expected [ './.dependency-cruiser.cjs' ] to deeply equal",
+      "testHash": "99b70cb48aa853d501f30c69bf25da0a638c7cf195daf3cdfd34d25a8f590bc8"
+    },
+    {
+      "test": "tests/int/infrastructure.int.spec.ts",
+      "title": "[L13] the stable SSH alias tolerates unrelated settings but rejects any host or identity mismatch",
+      "tag": "L13",
+      "kind": "historical",
+      "evidence": "6faf3c5^:scripts/wf-ubuntu.sh expected a fixed LAN hostname. Only that field is reverted.",
+      "edits": [
+        {
+          "file": "scripts/wf-ubuntu.sh",
+          "fixed": "a22cf2fb1ca5f106a6c811ff1c4c50d015481d6352d16c7fc69463b1aef4654c",
+          "faulty": "cd9d6356704f3dd3d2278574dff8228712342a8ee2e2b3a7f6880004568b5767"
+        }
+      ],
+      "path": "0",
+      "counterexample": "[22,0]",
+      "observed": "Unexpected SSH configuration for wf-ubuntu",
+      "testHash": "99b70cb48aa853d501f30c69bf25da0a638c7cf195daf3cdfd34d25a8f590bc8"
+    },
+    {
+      "test": "tests/int/infrastructure.int.spec.ts",
+      "title": "[L14] independent route bundles reuse one local D1/R2 pair without sharing native Worker bindings",
+      "tag": "L14",
+      "kind": "historical",
+      "evidence": "6faf3c5^:src/payload.config.ts created a fresh Wrangler proxy for every bundle.",
+      "edits": [
+        {
+          "file": "src/payload.config.ts",
+          "fixed": "32b5851f6a22a2b24cfe26ed5f3c023d7a5422ff8c7fcbd61d40399e2dd7ec05",
+          "faulty": "538e662e6db5b0bb55e8fc7626d711b8f373fe34fa252ad3ba75e48c7eaad4b2"
+        }
+      ],
+      "path": "0",
+      "counterexample": "[[\"local\",\"build\",\"build\",\"worker\",\"build\"]]",
+      "observed": "D1 binding identity: expected {} to be {} // Object.is equality\n\nIf it should pass with deep equality, replace \"toBe\" with \"toStrictEqual\"\n\nExpected: {}\nReceived: serializes to the",
+      "testHash": "99b70cb48aa853d501f30c69bf25da0a638c7cf195daf3cdfd34d25a8f590bc8"
+    },
+    {
+      "test": "tests/int/infrastructure.int.spec.ts",
+      "title": "[H3] Payload round-trips generated credentials with Worker-compatible PBKDF2 iterations",
+      "tag": "H3",
+      "kind": "historical",
+      "evidence": "8b42586^:src/payload.config.ts omitted auth, leaving Payload’s 600000 iteration default.",
+      "edits": [
+        {
+          "file": "src/payload.config.ts",
+          "fixed": "32b5851f6a22a2b24cfe26ed5f3c023d7a5422ff8c7fcbd61d40399e2dd7ec05",
+          "faulty": "1a642fbe0c1385b759c7adb7366e657b3f9baae344e3308a90814a794a6543f0"
+        }
+      ],
+      "path": "0",
+      "counterexample": "[\"__lookupGetter__\"]",
+      "observed": "expected 600000 to be 100000",
+      "testHash": "99b70cb48aa853d501f30c69bf25da0a638c7cf195daf3cdfd34d25a8f590bc8"
+    },
+    {
+      "test": "tests/int/loginAttempts.int.spec.ts",
+      "title": "[L1] stale parallel failures preserve the lock, increments and current user fields",
+      "tag": "L1",
+      "kind": "historical",
+      "evidence": "2e042e1:patches/payload@3.96.0.patch reversed to blob 751773126a563b84951b183620552d99dc0139d8. Session cleanup wrote the stale user snapshot.",
+      "edits": [
+        {
+          "file": "node_modules/payload/dist/auth/strategies/local/incrementLoginAttempts.js",
+          "fixed": "d9149fba60a4bf40b9de32ee969ff92d387593670363a1cce24c40564e961d1e",
+          "faulty": "0c24478d03d199faf4073e8d98aa42792274ece62431a1eb66479681f15d3cfc"
+        }
+      ],
+      "path": "0",
+      "counterexample": "[{\"initial\":0,\"excess\":0,\"ages\":[44568,86209,102867,38276,49491,27861,111815]}]",
+      "observed": "expected 4 to be 5",
+      "testHash": "7af010841ae5be15ca1d8b9cfb414b1791babf6f23e114b928267b615150a617"
+    },
+    {
+      "test": "tests/int/maintenance.int.spec.ts",
+      "title": "[L3] stops startup on migration or seed failure",
+      "tag": "L3",
+      "kind": "control",
+      "evidence": "L3 was a manual setup gap. Continue past a failed migration to simulate false success.",
+      "edits": [
+        {
+          "file": "package.json",
+          "fixed": "313a2d8eed42512ac7e35d9ce8791860b22a8fc97b720a9d28fa9debbe5f7ad2",
+          "faulty": "dc8edfda33b080c8980687be6a4479245aaa9154723e22c2bbe4b7568ecb3cb0"
+        }
+      ],
+      "path": "0",
+      "counterexample": "[[1,0,0]]",
+      "observed": "expected +0 to be 1",
+      "testHash": "cd12d70ea3bd62ea012fd10ae80d538b4012a55a16d3f0d68cabc86338ea3da5"
+    },
+    {
+      "test": "tests/int/maintenance.int.spec.ts",
+      "title": "[L4] resolves nested paths and ignores fenced links, headings and fake test declarations",
+      "tag": "L4",
+      "kind": "control",
+      "evidence": "L4 was a manual review gap. Let the link scanner consume fenced examples.",
+      "edits": [
+        {
+          "file": "tests/int/maintenance.int.spec.ts",
+          "fixed": "e6ad091d26e772d72f7545ba91e21f153461ddbef984a0e59d9bca383e794347",
+          "faulty": "f3a623a95a9a8d967aea54648017e9828facf709de4adf5f3f607c1ec9f226c9"
+        }
+      ],
+      "path": "0",
+      "counterexample": "[[\"(payload)\",\"[id]\",\"(frontend)\"],12168570]",
+      "observed": "fenced example must not count as a live link",
+      "testHash": "cd12d70ea3bd62ea012fd10ae80d538b4012a55a16d3f0d68cabc86338ea3da5"
+    },
+    {
+      "test": "tests/int/maintenance.int.spec.ts",
+      "title": "[L5] removes only its own scratch directory even on failure",
+      "tag": "L5",
+      "kind": "control",
+      "evidence": "L5 was manual cleanup. Skip scratch cleanup when work throws.",
+      "edits": [
+        {
+          "file": "scripts/with-scratch.ts",
+          "fixed": "103cf1407c2df26569e80e6744e91dfc1df58438d9ad2f787ef273cf11e88fea",
+          "faulty": "8006c9d245733f9329642abc2c9f36ff2e3acddeeeec3ac06e523a979cc3a5b5"
+        }
+      ],
+      "path": "4",
+      "counterexample": "[[\";sV5[-r\",\"\"],true]",
+      "observed": "expected true to be false",
+      "testHash": "cd12d70ea3bd62ea012fd10ae80d538b4012a55a16d3f0d68cabc86338ea3da5"
+    },
+    {
+      "test": "tests/int/monitoring.int.spec.ts",
+      "title": "[H5] any positive monitor count prevents a clean report",
+      "tag": "H5",
+      "kind": "control",
+      "evidence": "H5 monitoring guard experiment, allow one zero to mask an alert.",
+      "edits": [
+        {
+          "file": "scripts/ops-release.mjs",
+          "fixed": "7b9bb741a7ba8dc27b4085d972b6ba9ec5dd34f76361f0c8f08e608c50d45dbd",
+          "faulty": "505a4c22e52d058df75c695c9755b698c9a62fba981b253c6ac3e5e555d76e3d"
+        }
+      ],
+      "path": "1",
+      "counterexample": "[{\"grant_mismatch\":0,\"revenue_mismatch\":0,\"payment_issue\":0,\"overdue\":1,\"stalled_retry\":0,\"unreviewed\":0}]",
+      "observed": "positive monitor count must block clean status",
+      "testHash": "ecf4e47bf3fc19c09fb774ab340c744cd1acfed5b9d45a60183c8257e07ed85d"
+    },
+    {
+      "test": "tests/int/monitoring.int.spec.ts",
+      "title": "[H5] compensation requires a valid configuration and a balanced batch of at most four",
+      "tag": "H5",
+      "kind": "control",
+      "evidence": "H5 monitoring guard experiment, accept a 31-character token.",
+      "edits": [
+        {
+          "file": "scripts/ops-release.mjs",
+          "fixed": "7b9bb741a7ba8dc27b4085d972b6ba9ec5dd34f76361f0c8f08e608c50d45dbd",
+          "faulty": "d947e6933e0368f49661b4812339c034ef4349361e624782d9f7d01dac6b21df"
+        }
+      ],
+      "path": "0",
+      "counterexample": "[[],31,true]",
+      "observed": "promise resolved \"{ ok: true, processed: +0, …(3) }\" instead of rejecting",
+      "testHash": "ecf4e47bf3fc19c09fb774ab340c744cd1acfed5b9d45a60183c8257e07ed85d"
+    },
+    {
+      "test": "tests/int/monitoring.int.spec.ts",
+      "title": "[H5] compensation requires a valid configuration and a balanced batch of at most four",
+      "tag": "H5",
+      "kind": "control",
+      "evidence": "H5 monitoring guard experiment, accept five items.",
+      "edits": [
+        {
+          "file": "scripts/ops-release.mjs",
+          "fixed": "7b9bb741a7ba8dc27b4085d972b6ba9ec5dd34f76361f0c8f08e608c50d45dbd",
+          "faulty": "325ce83ce6cc351fdc736f666a887e92cbbddf8cc62cc07e86fbe304424161c7"
+        }
+      ],
+      "path": "1",
+      "counterexample": "[[\"resolved\",\"resolved\",\"resolved\",\"resolved\",\"resolved\"],32,true]",
+      "observed": "promise resolved \"{ ok: true, processed: 5, …(3) }\" instead of rejecting",
+      "testHash": "ecf4e47bf3fc19c09fb774ab340c744cd1acfed5b9d45a60183c8257e07ed85d"
+    },
+    {
+      "test": "tests/int/opennext.int.spec.ts",
+      "title": "[H2] Worker loadManifest embeds preview props without runtime file access",
+      "tag": "H2",
+      "kind": "historical",
+      "evidence": "8b42586:patches/@opennextjs__cloudflare@1.20.1.patch restores the original manifest glob when its first hunk is reversed.",
+      "edits": [
+        {
+          "file": "node_modules/@opennextjs/cloudflare/dist/cli/build/patches/plugins/load-manifest.js",
+          "fixed": "06287c108cf324ab20494dc714e7eeadbd405661f54e01108c5fa2e079e46867",
+          "faulty": "d9b01ab939652e9c120da66dbbfc25c18b249b53258e4e21bcf59ac63412d700"
+        }
+      ],
+      "path": "0",
+      "counterexample": "[[],\"root\",\"test\"]",
+      "observed": "Unexpected loadManifest(<scratch>/tmp/open-next-*/server-functions/default/.next/preview-props.json) call!",
+      "testHash": "b7cae062fe620bdd1c0cad08dbb81cfd0939ec4fa287a718653b8460bbf4a3ea"
+    },
+    {
+      "test": "tests/int/opennext.int.spec.ts",
+      "title": "[H2] Worker cache registration returns before the Node-only initializer",
+      "tag": "H2",
+      "kind": "historical",
+      "evidence": "8b42586:patches/@opennextjs__cloudflare@1.20.1.patch restores the original cache initializer fallthrough when its second hunk is reversed.",
+      "edits": [
+        {
+          "file": "node_modules/@opennextjs/cloudflare/dist/cli/build/patches/plugins/next-server.js",
+          "fixed": "427fe350e30e7e82b2d5f9741128d4ebb63e51db436d8a88352b7c4a4550967e",
+          "faulty": "c4761e78b98e54c1d28bc822af2632e8cb031d7e7fdb755173f451d9af34b6d9"
+        }
+      ],
+      "path": "0",
+      "counterexample": "[\"00000012-0005-1000-80b9-ad7a0000000b\",true]",
+      "observed": "Node cache initializer ran",
+      "testHash": "b7cae062fe620bdd1c0cad08dbb81cfd0939ec4fa287a718653b8460bbf4a3ea"
+    },
+    {
+      "test": "tests/int/payment-pages.int.spec.ts",
+      "title": "[L18] only the payable action uses the default button across amounts and providers",
+      "tag": "L18",
+      "kind": "historical",
+      "evidence": "6faf3c5:src/app/(frontend)/payment/qr/page.tsx passed primary to the payment action.",
+      "edits": [
+        {
+          "file": "src/app/(frontend)/payment/qr/page.tsx",
+          "fixed": "47f65f8030c85be829a88c59e60840de159be213217c77bbead9d79062a2e405",
+          "faulty": "221412a9f064f9d97a5e6d8c4f976d9945c8f625923b95b6f79fa9f54b2e8892"
+        }
+      ],
+      "path": "0",
+      "counterexample": "[\"airwallex\",4759527,30,undefined]",
+      "observed": "Pay with Airwallex ¥",
+      "testHash": "e72f191173f0a2b7a70f4fc0425c7b054f83b2dc6b13929874a8285bc86cfd86"
+    },
+    {
+      "test": "tests/int/pilot-acceptance.int.spec.ts",
+      "title": "[H4] renewed terms never replace the original share snapshot when checkout is retried",
+      "tag": "H4",
+      "kind": "historical",
+      "evidence": "78a2728:src/lib/transactions.ts reserved checkout without the order_shares join added by e8e1759.",
+      "edits": [
+        {
+          "file": "src/packages/payments/lib/checkout.ts",
+          "fixed": "dfa99eb35a043cd9adac73506aa44d56b394b6e18bc98e6655f16e9358907c36",
+          "faulty": "50c35a2a0c5b7e8cd92e6e9a7e0f54d22be31018249d5310b8cda7a9ca0c66ea"
+        }
+      ],
+      "path": "0",
+      "counterexample": "[false,365,[7500,5000]]",
+      "observed": "promise resolved \"'https://checkout.airwallex.com/example'\" instead of rejecting",
+      "testHash": "ca4be4c519ba32bfb4782dcb4e63de2f0c28d2c4bede594b04cdb6907e05c4db"
+    },
+    {
+      "test": "tests/int/pilot-acceptance.int.spec.ts",
+      "title": "[L9] revocation faults roll back the refund until a single retry succeeds",
+      "tag": "L9",
+      "kind": "control",
+      "evidence": "L9 was a test gap. Commit the order status separately before the grant revocation fails.",
+      "edits": [
+        {
+          "file": "src/packages/payments/lib/refunds.ts",
+          "fixed": "e92d836d894a4786a3dc6aec5297d7f91129ee1751a5f2d129ce0fa0837092b4",
+          "faulty": "b7ca1f1ce3bb19fd9605d5cefc9e009832948d49ecbdecabca64025ba49583f2"
+        }
+      ],
+      "path": "0",
+      "counterexample": "[\"BEFORE\",3,1]",
+      "observed": "failed revocation must leave order paid",
+      "testHash": "ca4be4c519ba32bfb4782dcb4e63de2f0c28d2c4bede594b04cdb6907e05c4db"
+    },
+    {
+      "test": "tests/int/pilot-acceptance.int.spec.ts",
+      "title": "[L10] unresolved asynchronous failures survive duplicate and delayed checks until paid once",
+      "tag": "L10",
+      "kind": "historical",
+      "evidence": "9bf3b90:src/lib/transactions.ts reconcileOrder cleared issue after syncPayment regardless of outcome.",
+      "edits": [
+        {
+          "file": "src/packages/payments/process.ts",
+          "fixed": "db2f300150cd34095954472c8ea8344a6f7851db8c2532be7de6d42f00351664",
+          "faulty": "651247ba7808b0ec0016beb10235cc19f066ba7a4cd03a556d9eeec39b28ae50"
+        }
+      ],
+      "path": "0",
+      "counterexample": "[[{\"status\":\"PENDING\",\"operation\":\"manual\"}],false]",
+      "observed": "pending recheck must preserve the original issue",
+      "testHash": "ca4be4c519ba32bfb4782dcb4e63de2f0c28d2c4bede594b04cdb6907e05c4db"
+    },
+    {
+      "test": "tests/int/pilot-acceptance.int.spec.ts",
+      "title": "[L21] operational alerts and the queue agree on absent, stalled and scheduled retries",
+      "tag": "L21",
+      "kind": "historical",
+      "evidence": "9ab70b0^:src/lib/transaction-history.ts adminQueue used only checkout age.",
+      "edits": [
+        {
+          "file": "src/packages/payments/history.ts",
+          "fixed": "2625d35a2a7552cb036fc7b4a45b468cba53ace6717adcc5acebccc77c599728",
+          "faulty": "5f9b6c62398499ed69882f2fe1233cb733ce3858f15578854cb0af7b1c2da3de"
+        }
+      ],
+      "path": "0",
+      "counterexample": "[31,5,true]",
+      "observed": "payment queue must match retry state",
+      "testHash": "ca4be4c519ba32bfb4782dcb4e63de2f0c28d2c4bede594b04cdb6907e05c4db"
+    },
+    {
+      "test": "tests/int/pilot-acceptance.int.spec.ts",
+      "title": "[L21] operational alerts and the queue agree on absent, stalled and scheduled retries",
+      "tag": "L21",
+      "kind": "control",
+      "evidence": "Isolate the missed stalled retry in L21 without first failing on the healthy scheduled checkout.",
+      "edits": [
+        {
+          "file": "src/packages/payments/history.ts",
+          "fixed": "2625d35a2a7552cb036fc7b4a45b468cba53ace6717adcc5acebccc77c599728",
+          "faulty": "751d19832d7fb0721ea6a985e73e1583b7a4ef441c94b4102f8c6da22c5449e1"
+        }
+      ],
+      "path": "1",
+      "counterexample": "[20,-11,true]",
+      "observed": "payment queue must match retry state",
+      "testHash": "ca4be4c519ba32bfb4782dcb4e63de2f0c28d2c4bede594b04cdb6907e05c4db"
+    },
+    {
+      "test": "tests/int/pilot-acceptance.int.spec.ts",
+      "title": "[L21] operational alerts and the queue agree on absent, stalled and scheduled retries",
+      "tag": "L21",
+      "kind": "historical",
+      "evidence": "9ab70b0^:scripts/ops-release.mjs counted tracked scheduled payments as overdue.",
+      "edits": [
+        {
+          "file": "scripts/ops-release.mjs",
+          "fixed": "7b9bb741a7ba8dc27b4085d972b6ba9ec5dd34f76361f0c8f08e608c50d45dbd",
+          "faulty": "2373eea39b3bcb655b7402e6356c509bf0b771c69fc9d79fb16c4510202c034d"
+        }
+      ],
+      "path": "0",
+      "counterexample": "[31,5,true]",
+      "observed": "scheduled checkout must not trigger an overdue alert",
+      "testHash": "ca4be4c519ba32bfb4782dcb4e63de2f0c28d2c4bede594b04cdb6907e05c4db"
+    },
+    {
+      "test": "tests/int/reconciliation.int.spec.ts",
+      "title": "[L32] repeated statement imports and reviews leave all transaction columns intact",
+      "tag": "L32",
+      "kind": "control",
+      "evidence": "L32 ledger write during a statement import from scripts/prove-guards.ts.",
+      "edits": [
+        {
+          "file": "src/packages/reconciliation/report.ts",
+          "fixed": "3830165c115c7431293ccb9491bc922eaadd45d4a2da38e294962b90b982cbc1",
+          "faulty": "68f077d48527656844ce188fb90c1c1373d52688a04778bc61178c9b3af797ed"
+        }
+      ],
+      "path": "0",
+      "counterexample": "[12,[\"refund\",\"payment\"]]",
+      "observed": "statement import must preserve transaction rows",
+      "testHash": "097aff2392477a0c31bbf99992530c822df04f873498abdf71040b3e9578c6d8"
+    },
+    {
+      "test": "tests/int/theme.int.spec.ts",
+      "title": "[L23] removing any referenced theme tokens identifies exactly the broken consumers",
+      "tag": "L23",
+      "kind": "historical",
+      "evidence": "9ab70b0:tests/e2e/commerce.e2e.spec.ts used color:var(--ink) before theme migration.",
+      "edits": [
+        {
+          "file": "tests/e2e/commerce.e2e.spec.ts",
+          "fixed": "84296cad2ea7dc2dc76723e6a7827368cff44036f85ca6cf4bcb9be518c3dabf",
+          "faulty": "3d78321c3b0e47eeb6879577aebb041e641a86fd48d3ca2fd4679001c3c9008e"
+        }
+      ],
+      "path": "0",
+      "counterexample": "[[\"--foreground-invert\",\"--brand-8\"]]",
+      "observed": "unknown checkout probe token",
+      "testHash": "2d49ca35dc9825bdcffe47b46b7da25964f62f75c42d855dced136b09c29acb0"
+    },
+    {
+      "test": "tests/int/theme.int.spec.ts",
+      "title": "[L23] removing any referenced theme tokens identifies exactly the broken consumers",
+      "tag": "L23",
+      "kind": "historical",
+      "evidence": "9ab70b0:tests/e2e/commerce.e2e.spec.ts used background-color:var(--accent) before theme migration.",
+      "edits": [
+        {
+          "file": "tests/e2e/commerce.e2e.spec.ts",
+          "fixed": "84296cad2ea7dc2dc76723e6a7827368cff44036f85ca6cf4bcb9be518c3dabf",
+          "faulty": "a23bd8a96df97f07e46c1e780f24bf0763b5162e6e66c4e9eaddfabc916b7f46"
+        }
+      ],
+      "path": "0",
+      "counterexample": "[[\"--foreground-primary\",\"--foreground-invert\"]]",
+      "observed": "unknown checkout probe token",
+      "testHash": "2d49ca35dc9825bdcffe47b46b7da25964f62f75c42d855dced136b09c29acb0"
+    },
+    {
+      "test": "tests/int/write-api.int.spec.ts",
+      "title": "[L2] base visibility affects the receipt but never downgrades the stored audience",
+      "tag": "L2",
+      "kind": "control",
+      "evidence": "L2 in docs/verification.md deliberately stored public while returning the requested audience.",
+      "edits": [
+        {
+          "file": "src/packages/ingest/server.ts",
+          "fixed": "49a6115502618ea6306b5f941237168ec908be308781ef7397a58e73358daffe",
+          "faulty": "bf6dc3bc3c944fb14f812bf4ce3b546597eff11ebeaf1a7ad4a61d4b1c17c83a"
+        }
+      ],
+      "path": "0",
+      "counterexample": "[null,true,\"\"]",
+      "observed": "persisted note audience",
+      "testHash": "ab31b179cbbba9cab6a58dfa9c3f61d9a4b6a9b5f47df9604126d1ec34dfd1d8"
+    }
+  ]
+}

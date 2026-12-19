@@ -1,0 +1,228 @@
+{
+  "seed": 42101,
+  "baseline": "passed",
+  "restored": "passed",
+  "records": [
+    {
+      "test": "tests/e2e/commerce.e2e.spec.ts",
+      "title": "[L18][L23] checkout action and current step retain distinct colors in both themes",
+      "tag": "L18",
+      "kind": "reconstruction",
+      "evidence": "6faf3c5:src/app/(frontend)/styles.css used the step accent for .btn.primary. L18 recreated using today’s step tint.",
+      "edits": [
+        {
+          "file": "tests/e2e/commerce.e2e.spec.ts",
+          "fixed": "84296cad2ea7dc2dc76723e6a7827368cff44036f85ca6cf4bcb9be518c3dabf",
+          "faulty": "de720b189a376290abc8bb743d38f00dfce508ffe5d877273a330b04b0fb7893"
+        }
+      ],
+      "path": "0",
+      "counterexample": "[320,\"light\"]",
+      "observed": "checkout button lost default background",
+      "testHash": "a18c50cbc559c6b23192e3fecd483ef2ab96b1c80da829410385deaa08be1917"
+    },
+    {
+      "test": "tests/e2e/commerce.e2e.spec.ts",
+      "title": "[L18][L23] checkout action and current step retain distinct colors in both themes",
+      "tag": "L23",
+      "kind": "historical",
+      "evidence": "9ab70b0:tests/e2e/commerce.e2e.spec.ts used color:var(--ink) before theme migration.",
+      "edits": [
+        {
+          "file": "tests/e2e/commerce.e2e.spec.ts",
+          "fixed": "84296cad2ea7dc2dc76723e6a7827368cff44036f85ca6cf4bcb9be518c3dabf",
+          "faulty": "3d78321c3b0e47eeb6879577aebb041e641a86fd48d3ca2fd4679001c3c9008e"
+        }
+      ],
+      "path": "0",
+      "counterexample": "[320,\"light\"]",
+      "observed": "checkout probe inherited transparent ink",
+      "testHash": "a18c50cbc559c6b23192e3fecd483ef2ab96b1c80da829410385deaa08be1917"
+    },
+    {
+      "test": "tests/e2e/commerce.e2e.spec.ts",
+      "title": "[L18][L23] checkout action and current step retain distinct colors in both themes",
+      "tag": "L23",
+      "kind": "historical",
+      "evidence": "9ab70b0:tests/e2e/commerce.e2e.spec.ts used background-color:var(--accent) before theme migration.",
+      "edits": [
+        {
+          "file": "tests/e2e/commerce.e2e.spec.ts",
+          "fixed": "84296cad2ea7dc2dc76723e6a7827368cff44036f85ca6cf4bcb9be518c3dabf",
+          "faulty": "a23bd8a96df97f07e46c1e780f24bf0763b5162e6e66c4e9eaddfabc916b7f46"
+        }
+      ],
+      "path": "0",
+      "counterexample": "[320,\"light\"]",
+      "observed": "checkout probe has transparent tint",
+      "testHash": "a18c50cbc559c6b23192e3fecd483ef2ab96b1c80da829410385deaa08be1917"
+    },
+    {
+      "test": "tests/e2e/forms.e2e.spec.ts",
+      "title": "[L7] 展开方式与输入内容不改变运营操作的精确文字和表单名",
+      "tag": "L7",
+      "kind": "reconstruction",
+      "evidence": "docs/verification.md L7: CSS-generated text on the summary enters the aria-labelledby form name.",
+      "edits": [
+        {
+          "file": "tests/e2e/forms.e2e.spec.ts",
+          "fixed": "bdf1b057b78e1505676d61e46cfbbe3efa4393ed01c2bea2598563bce5fb7559",
+          "faulty": "37de2cdb1d0fc9bf98ae1c16cf79959b7a7eb2de4b11e16ab3592ceeb1797798"
+        }
+      ],
+      "path": "0",
+      "counterexample": "[\"A Balcony Kitchen Garden\",true,\"\\n\"]",
+      "observed": "operation form name",
+      "testHash": "b2c064c2e33135d0653a673b3c49702d80048eccf494269f68bcfa34d4c33fa7"
+    },
+    {
+      "test": "tests/e2e/forms.e2e.spec.ts",
+      "title": "[L7] 展开方式与输入内容不改变运营操作的精确文字和表单名",
+      "tag": "L7",
+      "kind": "reconstruction",
+      "evidence": "docs/verification.md L7: an aria-hidden text glyph still enters Playwright exact text matching.",
+      "edits": [
+        {
+          "file": "tests/e2e/forms.e2e.spec.ts",
+          "fixed": "bdf1b057b78e1505676d61e46cfbbe3efa4393ed01c2bea2598563bce5fb7559",
+          "faulty": "e21bff128146050460e8615f0c6209258b6395532118b34acf7c1a52803b9140"
+        }
+      ],
+      "path": "0",
+      "counterexample": "[\"A Balcony Kitchen Garden\",true,\"\\n\"]",
+      "observed": "exact operation text",
+      "testHash": "b2c064c2e33135d0653a673b3c49702d80048eccf494269f68bcfa34d4c33fa7"
+    },
+    {
+      "test": "tests/e2e/forms.e2e.spec.ts",
+      "title": "[L12] 登录切换后只有验证码请求表单接收邮箱和同意选择",
+      "tag": "L12",
+      "kind": "reconstruction",
+      "evidence": "d5f1d81:tests/e2e/phone.e2e.spec.ts scoped the field to main. Recreate overlapping forms using today’s email workflow.",
+      "edits": [
+        {
+          "file": "tests/helpers/login.ts",
+          "fixed": "8db90d21ef98d98ea490008fc6c7f9303444bfcff69e6decb418db4e7fc98abb",
+          "faulty": "99e5ea4aa9c02bf7492d116f632d19d601eacf16aa1a4e25157ddb02590916ce"
+        }
+      ],
+      "path": "0",
+      "counterexample": "[false,1668,false]",
+      "observed": "strict mode violation: getByRole('main').getByLabel('Email', { exact: true }) resolved to 2 elements",
+      "testHash": "b2c064c2e33135d0653a673b3c49702d80048eccf494269f68bcfa34d4c33fa7"
+    },
+    {
+      "test": "tests/e2e/forms.e2e.spec.ts",
+      "title": "[L12] 登录切换后只有验证码请求表单接收邮箱和同意选择",
+      "tag": "L12",
+      "kind": "reconstruction",
+      "evidence": "docs/verification.md L12: attempting consent again after the challenge replaces the checkbox with hidden consent.",
+      "edits": [
+        {
+          "file": "tests/helpers/login.ts",
+          "fixed": "8db90d21ef98d98ea490008fc6c7f9303444bfcff69e6decb418db4e7fc98abb",
+          "faulty": "9d3958e65ad3849bfb36caa78f476f21046fd1277f7ce32023fe32907168a144"
+        }
+      ],
+      "path": "0",
+      "counterexample": "[false,1668,false]",
+      "observed": "locator.check: Timeout 1500ms exceeded",
+      "testHash": "b2c064c2e33135d0653a673b3c49702d80048eccf494269f68bcfa34d4c33fa7"
+    },
+    {
+      "test": "tests/e2e/forms.e2e.spec.ts",
+      "title": "[L15] 多个管理页共用登录，关闭任一新页面不影响原窗口",
+      "tag": "L15",
+      "kind": "historical",
+      "evidence": "437dedf^:tests/helpers/login.ts used browser.newPage and closed only that page.",
+      "edits": [
+        {
+          "file": "tests/helpers/login.ts",
+          "fixed": "8db90d21ef98d98ea490008fc6c7f9303444bfcff69e6decb418db4e7fc98abb",
+          "faulty": "5874115e5cb81b330cdce00decd337c6d83200290839114c41f56dc2e82625e4"
+        },
+        {
+          "file": "tests/helpers/login.ts",
+          "fixed": "5874115e5cb81b330cdce00decd337c6d83200290839114c41f56dc2e82625e4",
+          "faulty": "cf10a38223f018b1f03110fb5783efd3594a27535237da78090063c1c1fdaba1"
+        }
+      ],
+      "path": "0",
+      "counterexample": "[[\"kbs\",\"orders\"]]",
+      "observed": "Please use browser.newContext()",
+      "testHash": "b2c064c2e33135d0653a673b3c49702d80048eccf494269f68bcfa34d4c33fa7"
+    },
+    {
+      "test": "tests/e2e/forms.e2e.spec.ts",
+      "title": "[L28] 空白和回填笔记都能用精确标签独立编辑摘要与正文",
+      "tag": "L28",
+      "kind": "reconstruction",
+      "evidence": "docs/verification.md L28: wrapping populated textareas in their labels includes initial content in exact label matching.",
+      "edits": [
+        {
+          "file": "tests/e2e/forms.e2e.spec.ts",
+          "fixed": "bdf1b057b78e1505676d61e46cfbbe3efa4393ed01c2bea2598563bce5fb7559",
+          "faulty": "05c23282ead1f5d73e48ca86cf94bc84bd8f6e64f43572139918424232b92590"
+        }
+      ],
+      "path": "0",
+      "counterexample": "[{\"title\":\"Map the sunlight before buying seeds\",\"audience\":\"public\",\"summary\":\"Find a home for each pot with a sheet of graph paper.\",\"body\":\"Divide the balcony into six squares. On a sunny day, check every two hours from 8 a.m. to 4 p.m. Hold your hand above the pot rim. Draw a circle for a crisp shadow and a slash for diffuse light.\\n\\nTrees shade the two squares by my railing in the afternoon. The little shelf by the window gets more sun. I keep basil there and mint in the afternoon shade. Secure the shelf and keep pots inside the railing.\\n\\nDraw the map again when the season changes. The sunlight moves across the floor too.\"},\"<&><&>\\n\",\"\\n正文▾text<&>＋<&>\"]",
+      "observed": "exact summary label",
+      "testHash": "b2c064c2e33135d0653a673b3c49702d80048eccf494269f68bcfa34d4c33fa7"
+    },
+    {
+      "test": "tests/e2e/layout.e2e.spec.ts",
+      "title": "[L16] 手机导航标签不拆行，登录入口与发现入口同行",
+      "tag": "L16",
+      "kind": "reconstruction",
+      "evidence": "83fa64f:src/app/(frontend)/styles.css mobile sizes before f93f168 added narrow English overrides.",
+      "edits": [
+        {
+          "file": "tests/e2e/layout.e2e.spec.ts",
+          "fixed": "3af3b39cdfadca47973590a75e78a7cf288c48eb5aca1189269d644aca49da2a",
+          "faulty": "3ba8f5254ab2d12bbf5e4cea0d5f8ac4fd4a458f14b4c31f9eaae2dfee5a0aa6"
+        }
+      ],
+      "path": "0",
+      "counterexample": "[320]",
+      "observed": "sign-in wrapped away from discover",
+      "testHash": "7227af68caea0a39731353dc78037f2f7c28a233cba23350c40be51ad74e51e1"
+    },
+    {
+      "test": "tests/e2e/layout.e2e.spec.ts",
+      "title": "[L16] 手机导航标签不拆行，登录入口与发现入口同行",
+      "tag": "L16",
+      "kind": "reconstruction",
+      "evidence": "docs/verification.md L16 describes four equal columns splitting the longer fourth label at 320px.",
+      "edits": [
+        {
+          "file": "tests/e2e/layout.e2e.spec.ts",
+          "fixed": "3af3b39cdfadca47973590a75e78a7cf288c48eb5aca1189269d644aca49da2a",
+          "faulty": "2af0a1465f2dacd54ee2d2f74fe62c6298cb24924dc86402da21b49630292238"
+        }
+      ],
+      "path": "0",
+      "counterexample": "[320]",
+      "observed": "admin navigation label wrapped",
+      "testHash": "7227af68caea0a39731353dc78037f2f7c28a233cba23350c40be51ad74e51e1"
+    },
+    {
+      "test": "tests/e2e/layout.e2e.spec.ts",
+      "title": "[L22] Payload 长标题随屏宽收缩，账户按钮始终可见",
+      "tag": "L22",
+      "kind": "reconstruction",
+      "evidence": "docs/verification.md L22, reverse both min-inline-size overrides in src/app/(payload)/custom.scss.",
+      "edits": [
+        {
+          "file": "tests/e2e/layout.e2e.spec.ts",
+          "fixed": "3af3b39cdfadca47973590a75e78a7cf288c48eb5aca1189269d644aca49da2a",
+          "faulty": "d15c35d7ff0f7c01d10d21c79e563a62f37a12e8c6e1c332fe3a522c6163016d"
+        }
+      ],
+      "path": "4",
+      "counterexample": "[326,250]",
+      "observed": "Payload account outside viewport",
+      "testHash": "7227af68caea0a39731353dc78037f2f7c28a233cba23350c40be51ad74e51e1"
+    }
+  ]
+}
