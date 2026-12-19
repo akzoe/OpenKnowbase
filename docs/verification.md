@@ -2,55 +2,64 @@
 
 ## 快速检查
 
-安装依赖后运行 `pnpm check:local`。它按[脚本定义](../package.json)执行依赖边界与类型检查、本地集成测试和[会员笔记反例](#会员笔记反例)。单跑测试用 `pnpm test:local`。按 [Vitest 配置](../vitest.config.mts)自动发现集成和包内测试。检查实际运行的用例及跳过项。
+完成标准：退出码为 0，并核对实际运行的用例数和跳过项。空跑和跳过不算通过。
 
-按台账编号筛选性质测试，例如 `pnpm test:int -t '\[L27\]'`。本地性质测试用 `pnpm test:properties`，隔离浏览器用 `pnpm test:e2e --grep '\[L[0-9]+\]'`。复现最小反例时，将失败输出的 `seed` 和 `path` 传给对应的 `fc.assert`。台账外的 H1 至 H5 覆盖订单授权、OpenNext 补丁、密码哈希、分成快照和补偿监控。
+1. 安装依赖后运行 `pnpm check:local`。它按[脚本定义](../package.json)依次跑依赖边界与类型检查、`test:local` 和[会员笔记反例](#会员笔记反例)。
+2. 单跑或筛选：`pnpm test:local` 只跑本地套件。按台账编号筛性质测试，例如 `pnpm test:int -t '\[L27\]'`。
+3. 性质测试：本地用 `pnpm test:properties`，隔离浏览器用 `pnpm test:e2e --grep '\[L[0-9]+\]'`。复现最小反例时，把失败输出的 `seed` 和 `path` 传给对应的 `fc.assert`。
+4. 浏览器和媒体流程会写入订单、D1 和 R2。只在已迁移、已初始化的隔离预览运行。交易验收见[收款与退款操作手册](payments.md)。
 
-浏览器和媒体流程会写入订单、D1 和 R2。仅在已迁移和初始化的隔离预览中运行。交易验收另见[收款与退款操作手册](payments.md)。
+本地套件按 [Vitest 配置](../vitest.config.mts)自动发现集成和包内测试。台账外的 H1 至 H5 覆盖订单授权、OpenNext 补丁、密码哈希、分成快照和补偿监控。
 
 ## 扩大检查范围
 
-本地套件使用模拟对象、内存 SQLite 或临时绑定。新增测试先核对数据来源。`test:local` 排除以下两组持久化测试。
+先定数据来源，再选命令。本地套件用模拟对象、内存 SQLite 或临时绑定，看不到持久化路径。
 
-[创作测试](../tests/int/creator.int.spec.ts)中，完整创作流程要设 `OKB_LOCAL=1` 并写入已迁移的 D1，未开启时会跳过。[媒体测试](../tests/int/media.int.spec.ts)会按文件名清理探测数据。两者都应在独立副本中运行。按[本地运行](../README.md#本地运行)设置环境并完成迁移和初始化后，可在该副本运行 `pnpm run test:int`，检查是否有跳过项。
+`test:local` 排除两组持久化测试，只在独立副本运行：
 
-需要跨页面、数据库或打包验收时，项目提供以下入口。它们从 Mac 经 [wf-ubuntu.sh](../scripts/wf-ubuntu.sh) 上传白名单内的工作区快照，包含未提交和未跟踪的源码、测试及维护测试读取的 Markdown。先核对目标主机、上传范围和授权。保留输出的 `Source SHA-256`、`Ubuntu workspace` 和最终退出码。
+- [创作测试](../tests/int/creator.int.spec.ts)：完整创作流程写入已迁移的 D1，需要 `OKB_LOCAL=1`。未开启时跳过，跳过即未验证。
+- [媒体测试](../tests/int/media.int.spec.ts)：按文件名清理探测数据。
 
-- `bash scripts/wf-ubuntu.sh check` 生成类型和后台导入表，迁移并初始化临时数据，运行 `pnpm lint`、`pnpm typecheck` 和 `pnpm test:int`。
-- `bash scripts/wf-ubuntu.sh ci` 继续构建和启动 Next.js，等待就绪，执行 [HTTP 检查](../scripts/verify-preview.mjs)和 [Playwright 浏览器测试](../playwright.config.ts)。单独运行 `pnpm test` 时，先启动已初始化的服务，准备可用的 Chromium，让 `PLAYWRIGHT_BASE_URL` 与站点地址一致。运行测试的终端也要设置 `OKB_LOCAL=1`、`OKB_SANDBOX=1` 和初始化时的 `OKB_SEED_PASSWORD`，供[登录步骤](../tests/helpers/login.ts)使用。浏览器测试会改订单等数据。
-- `bash scripts/wf-ubuntu.sh worker` 另走 [Worker 检查](../scripts/wf-worker.sh)，用 OpenNext 打包，在本地 Worker 中检查登录、文件、阅读和重启。模拟支付关闭，阅读授权由脚本写入测试库。此命令跳过上面的静态检查和集成套件。
+按[本地运行](../README.md#本地运行)设好环境，完成迁移和初始化后，在副本运行 `pnpm run test:int`。完成标准：两组均实际运行，跳过项逐个说明。
 
-[容器脚本](../scripts/wf-run.sh)准备依赖时可联网，以上三种模式的应用容器断开外网。[执行脚本](../scripts/wf-check.sh)定义具体顺序。`pnpm deploy` 先执行[生产准入检查](operations.md#版本准入与回滚)，通过后会迁移远程库再发布应用，[发布脚本](../scripts/release-cloudflare.sh)也会改远端。日常验收无需发布。
+需要跨页面、数据库或打包验收时经 [wf-ubuntu.sh](../scripts/wf-ubuntu.sh) 上传白名单快照，含未提交和未跟踪的源码、测试及维护测试读取的 Markdown。动手前核对目标主机、上传范围和授权。保留输出的 `Source SHA-256`、`Ubuntu workspace` 和最终退出码。完成标准：最终退出码为 0，报告与快照摘要对应同一批文件。
+
+- `bash scripts/wf-ubuntu.sh check`：生成类型和后台导入表，迁移并初始化临时数据，跑 `pnpm lint`、`pnpm typecheck`、`pnpm test:int`。
+- `bash scripts/wf-ubuntu.sh ci`：在 check 基础上构建并启动 Next.js，等待就绪后跑 [HTTP 检查](../scripts/verify-preview.mjs)和 [Playwright 浏览器测试](../playwright.config.ts)。单独跑 `pnpm test` 时，先启动已初始化的服务，备好 Chromium，让 `PLAYWRIGHT_BASE_URL` 与站点地址一致；运行终端设 `OKB_LOCAL=1`、`OKB_SANDBOX=1` 和初始化时的 `OKB_SEED_PASSWORD`，供[登录步骤](../tests/helpers/login.ts)使用。浏览器测试会改订单等数据，只在隔离预览跑。
+- `bash scripts/wf-ubuntu.sh worker`：另走 [Worker 检查](../scripts/wf-worker.sh)。OpenNext 打包后在本地 Worker 查登录、文件、阅读和重启。模拟支付关闭，阅读授权由脚本写入测试库。此命令跳过静态检查和集成套件。
+
+[容器脚本](../scripts/wf-run.sh)准备依赖时可联网，三种模式的应用容器断开外网；具体顺序以[执行脚本](../scripts/wf-check.sh)为准。`pnpm deploy` 先执行[生产准入检查](operations.md#版本准入与回滚)，通过后再迁移远程库并发布应用，[发布脚本](../scripts/release-cloudflare.sh)同样会改远端。日常验收不发布。
 
 ## 失败恢复
 
-1. 记下首个失败的命令、输入、预期、实际结果和退出码。去掉个人信息和密钥。对比改动前的结果，区分环境故障、已有失败和本次引入的错误。
-2. `/api/health/ready` 返回 503 时，核对当前副本的 D1 绑定、环境和[迁移清单](../src/migrations/index.ts)。[isReady](../src/packages/health/server.ts)只查询核心表的部分列，空库完成迁移也能返回 200。评论、子站、样例内容和 R2 要各自验证。
-3. 写入超时或中断时，先用已有订单号、记录编号或子站操作键查结果。已保存就继续核对后续状态。无法判断是否写入时，暂停重复提交。迁移中断时核对实际表结构和迁移记录。保留原数据，优先在隔离副本复现。
+1. 记下首个失败：命令、输入、预期、实际结果、退出码。去掉个人信息和密钥。对比改动前结果，分清环境故障、已有失败和本次引入的错误。完成标准：失败能由一条命令复现，或已确认是环境问题。
+2. `/api/health/ready` 返回 503 时，核对当前副本的 D1 绑定、环境和[迁移清单](../src/migrations/index.ts)。[isReady](../src/packages/health/server.ts)只查核心表的部分列，空库完成迁移也能返回 200。完成标准：探针通过之外，评论、子站、样例内容和 R2 各自验证过。
+3. 写入超时或中断时，先用订单号、记录编号或子站操作键查结果。查到已保存就核对后续状态；查不到或无法判断时暂停重复提交。迁移中断时核对实际表结构和迁移记录。完成标准：结果确定后才继续，保留原数据，优先在隔离副本复现。
 
 ### 初始化失败
 
-`pnpm migrate` 输出 `Done.` 只说明迁移命令结束。即使迁移日志提到 `.env`，[初始化脚本](../scripts/seed.ts)仍要从自己的进程环境读取三个值。脚本在连接数据库前依次检查它们。
+迁移输出 `Done.` 只说明迁移命令结束。[初始化脚本](../scripts/seed.ts)从自己的进程环境读取三个值，在连数据库前依次检查。逐项补齐：
 
-1. `OKB_LOCAL` 必须为 `1`。先确认当前目录是要写入的本地开发副本。
-2. 提示「请先设置 PAYLOAD_SECRET」时，在运行 `pnpm seed` 的终端导出非空的 `PAYLOAD_SECRET`。首次初始化可用[本地运行](../README.md#本地运行)中的生成命令。已有环境用原来的值。
-3. `OKB_SEED_PASSWORD` 去掉两端空白后至少要有 12 个字符。已有样例账号时使用原密码。不要把这两个值写进日志。
+1. `OKB_LOCAL` 为 `1`，且当前目录是要写入的本地开发副本。
+2. `PAYLOAD_SECRET` 非空。提示缺少时在运行 `pnpm seed` 的同一终端导出。首次初始化用[本地运行](../README.md#本地运行)里的生成命令；已有环境用原来的值。
+3. `OKB_SEED_PASSWORD` 去掉两端空白后至少 12 个字符。已有样例账号用原密码。两个值都不写进日志。
 
-如果迁移已成功，且失败发生在这三项检查中，补齐后运行 `pnpm seed && pnpm dev` 即可。若报错涉及已有账号、草稿或审核版本，先核对已有数据，保留原副本。用新的开发副本重新走首次初始化流程。
+完成标准：迁移已成功且只失败在这三项时，补齐后运行 `pnpm seed && pnpm dev`。报错涉及已有账号、草稿或审核版本时，先核对已有数据并保留原副本，换新副本重新走首次初始化。
 
 ## 登录修复
 
-2026-12-14 的提交 `2e042e1` 修正了 Payload 在并发登录失败时清理会话的写入范围。用 `git show 2e042e1` 查看原始改动。把整行旧数据写回有可能覆盖数据库刚更新的失败次数和锁定时间。[补丁](../patches/payload@3.96.0.patch)只让清理步骤写入 `sessions` 和 `updatedAt`。
+触发：改动登录失败处理，或升级 Payload。先看这一节的护栏再动手。
 
-升级 Payload 时核对 [pnpm 补丁登记](../pnpm-workspace.yaml)，在安装依赖后运行 `pnpm run test:int tests/int/loginAttempts.int.spec.ts`。[三个用例](../tests/int/loginAttempts.int.spec.ts)调用安装后的 `incrementLoginAttempts`，用内存数据模拟并发和单次失败，检查锁定状态、会话与写入字段。上游提供同等修复时，在隔离副本验证去掉补丁后仍能通过，再决定是否移除。这里没有重放线上流量。
+1. 看清根因：用 `git show 2e042e1` 看 2026-12-14 的原改动。整行写回旧数据会覆盖数据库刚更新的失败次数和锁定时间；[补丁](../patches/payload@3.96.0.patch)只让清理步骤写 `sessions` 和 `updatedAt`。
+2. 跑护栏：升级时核对 [pnpm 补丁登记](../pnpm-workspace.yaml)，装好依赖后运行 `pnpm run test:int tests/int/loginAttempts.int.spec.ts`。完成标准：[三个用例](../tests/int/loginAttempts.int.spec.ts)用内存数据模拟并发和单次失败，锁定状态、会话和写入字段都对。
+3. 移除补丁前置条件：上游提供同等修复时，在隔离副本验证去掉补丁后用例仍通过，再决定。这里没有重放线上流量。
 
 ## 会员笔记反例
 
-`POST /api/v1/write` 的回执与保存的阅读范围分别来自请求和写入数据。只看成功回执，可能漏掉把会员笔记存成公开笔记的错误。详见[写入接口](api.md#子站与脚本)。
+触发：改写入接口，或判断只看回执。原理：`POST /api/v1/write` 的回执来自请求，保存的阅读范围来自写入数据。只看成功回执会漏掉把会员笔记存成公开笔记。详见[写入接口](api.md#子站与脚本)。
 
-[写入测试](../tests/int/write-api.int.spec.ts)中的 `preserves the members audience in storage and reports the current base visibility` 调用真实 `POST`。知识库正常、受限、无生效版本时，预期均返回 201，`visibility` 依次为 `members`、`restricted`、`unpublished`。按返回的编号查内存表，三次都必须保留 `members`、指定的公开摘要和 `published`。测试替代了 Payload 的存储调用。实际阅读判断另见[阅读测试](../tests/int/access.int.spec.ts)。
-
-运行 `pnpm prove:write`。[脚本](../scripts/prove-guards.ts)在临时副本先跑原测试，再只改[写入实现](../src/packages/ingest/server.ts)的存储值，核对只有目标用例因公开范围失败，恢复后重跑。副本不含 Markdown。
+1. 跑写入测试：[写入测试](../tests/int/write-api.int.spec.ts)中的对应案例调用真实 `POST`。完成标准：正常、受限、无生效版本三种状态都返回 201，`visibility` 依次为 `members`、`restricted`、`unpublished`；按返回编号查内存表，三次都保留 `members`、指定公开摘要和 `published`。测试替代了 Payload 存储调用；实际阅读判断另见[阅读测试](../tests/int/access.int.spec.ts)。
+2. 跑故障注入：`pnpm prove:write` 在临时副本先跑原测试，再只改[写入实现](../src/packages/ingest/server.ts)的存储值。完成标准：只有目标用例因公开范围失败，恢复后全绿。副本不含 Markdown。
 
 ## 经验台账
 

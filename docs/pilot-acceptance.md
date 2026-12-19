@@ -4,7 +4,7 @@
 
 ## 本地复查
 
-在仓库根目录安装好依赖后运行。第一组检查只用内存数据和替代响应。命令清空继承的环境变量，给测试启动脚本指定空的配置文件。
+装好依赖后在仓库根目录运行。完成标准：退出码为 0，核对文件名、用例数和跳过项。第一组只用内存数据和替代响应；命令清空继承的环境变量，并给测试启动脚本指定空配置文件。
 
 ```sh
 env -i PATH="$PATH" HOME="$PWD/tmp" DOTENV_CONFIG_PATH=/dev/null NODE_OPTIONS=--no-deprecation \
@@ -14,24 +14,11 @@ env -i PATH="$PATH" HOME="$PWD/tmp" DOTENV_CONFIG_PATH=/dev/null NODE_OPTIONS=--
 node_modules/.bin/eslint tests/int/pilot-acceptance.int.spec.ts
 ```
 
-检查退出码、文件名、用例数和跳过项。历史版本在 `ef092fc` 加当时工作区改动上，用 Node.js 24.23.0 和 Vitest 4.0.18 跑过原短信与 Stripe 测试。5 个文件共 63 项通过，其中[独立验收](../tests/int/pilot-acceptance.int.spec.ts)有 8 项。该次测试文件的 Git 对象编号为 `01888e8efcd74bd769c8ee88b6766d7d71c65f62`，交易服务为 `297b215da643248446c56842694833406926eb5e`。应用和浏览器验证见[完整记录](verification.md#2026-12-17-邀请制试运营)。
+覆盖范围：[独立验收](../tests/int/pilot-acceptance.int.spec.ts)按[迁移清单](../src/migrations/index.ts)在内存 SQLite 建库，用事务模拟 D1 批处理，替换当前用户和渠道响应，通知从验签后的[交易处理](../src/packages/payments/process.ts)进入，核对升级、跨读者隔离、分成快照、异步乱序、补偿停滞、退款重试和账单恢复（金额与比例仅用于测试）；[邮箱与旧账户测试](../tests/int/phone.int.spec.ts)核对注册、找回和验证码失效；[适配器测试](../tests/int/airwallex.int.spec.ts)核对签名、环境和参数；[支付页面测试](../tests/int/payment-pages.int.spec.ts)检查回跳和不确定结果；[账单测试](../tests/int/reconciliation.int.spec.ts)检查漏单、重复、币种和分页。
 
-独立验收按[迁移清单](../src/migrations/index.ts)在内存 SQLite 建库。用事务模拟 D1 批处理，替换当前用户和渠道响应。通知从验签后的[交易处理](../src/packages/payments/process.ts)进入。下表的金额和比例均为样例。
+已知反例：异步失败曾漏报——未满 30 分钟的订单在人工核对时被清掉异常。异步支付乱序用例同时检查队列原因和重试时间，单跑加 `-t 'asynchronous failure'`。
 
-| 场景 | 必须观察到的结果 |
-| --- | --- |
-| 旧版数据升级 | 交易迁移前就绪检查失败，迁移后通过。旧模拟订单保留原期限、撤权和退款审计。没有凭空生成商户流水或创作者收益。 |
-| 两名读者 | 甲下单，乙查单返回 401 且禁止缓存，不能触发支付查询或取消。付款后乙仍看不到甲的回执、知识库和退款记录。 |
-| 未登记分成 | 无约定不新建 Airwallex 订单。既有订单没有分成快照时，不发起收款。 |
-| 异步支付乱序 | 处理中不授权。失败后即使完成通知迟到、管理员再查，仍保留异常原因，自动重试停止。确认已付后只发一次，迟到的失败通知不撤权。 |
-| 已授权，通知回执写入中断 | 订单已付，事件编号未写入。恢复后同时重送、查单，原事件、授权和确认审计各一条。 |
-| 退款冲销写入中断 | 退款保持处理中，原授权可用。解除故障后两个并发补偿任务只完成一笔。重送不重退，授权撤销一次，销售和退款合计为零。 |
-| 超时后查到原退款 | 24 小时后按支付编号找到已成功的退款，不再发起退款。账单拉取失败保留失败记录，恢复后分别核对两个北京时间账单日。支付 990 分、手续费 20 分、净额 970 分，次日退款 990 分。 |
-| 超时后查不到原退款 | 超过 23 小时仍允许查询。查无原退款时停止重发，保留阅读权。迟到的退款确认只生效一次。按 75% 分成，创作者和平台原记录为 743 分和 247 分，退款逐项反向记账。 |
-
-曾复现异步失败漏报。交易服务 `737eacb` 在人工核对时查到 `complete` 和 `unpaid` 仍清除异常，未满 30 分钟的订单从队列消失。修复后，异步支付乱序用例同时检查队列原因和重试时间。单独复查可在 Vitest 命令后加 `-t 'asynchronous failure'`。
-
-[邮箱与旧账户测试](../tests/int/phone.int.spec.ts)核对注册、原读者找回和验证码失效。[适配器测试](../tests/int/airwallex.int.spec.ts)核对签名、环境和请求参数。[支付页面测试](../tests/int/payment-pages.int.spec.ts)检查回跳和不确定结果。[账单测试](../tests/int/reconciliation.int.spec.ts)检查漏单、重复、币种和分页。另按[验收与恢复](verification.md)在隔离副本跑 [D1 交易测试](../tests/int/commerce.int.spec.ts)和[浏览器购买流程](../tests/e2e/buyer-journey.e2e.spec.ts)。本页的本地结果不包含这两项。
+历史结果保留在[完整记录](verification.md#2026-12-17-邀请制试运营)：`ef092fc` 工作区上 5 个文件 63 项通过。另按[验收与恢复](verification.md#扩大检查范围)在隔离副本跑 [D1 交易测试](../tests/int/commerce.int.spec.ts)和[浏览器购买流程](../tests/e2e/buyer-journey.e2e.spec.ts)；本页本地结果不含这两项。
 
 ## P0 生产前预览和故障演练
 
