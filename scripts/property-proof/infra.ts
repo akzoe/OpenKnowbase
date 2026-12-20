@@ -15,7 +15,7 @@ export default [
     suite: 'infrastructure',
     tag: 'L8',
     file: 'scripts/wf-ubuntu.sh',
-    before: 'Dockerfile.wf|AGENTS.md|README.md|preferences.md|docs/*.md)',
+    before: 'Dockerfile.wf|AGENTS.md|README.md|project-context.md|preferences.md|docs/*.md)',
     after: 'Dockerfile.wf)',
     failure: 'maintenance snapshot paths: expected .*dependency-cruiser.* to deeply equal',
     kind: 'historical',

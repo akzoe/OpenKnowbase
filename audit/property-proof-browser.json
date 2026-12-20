@@ -219,8 +219,8 @@
           "faulty": "d15c35d7ff0f7c01d10d21c79e563a62f37a12e8c6e1c332fe3a522c6163016d"
         }
       ],
-      "path": "4",
-      "counterexample": "[326,250]",
+      "path": "2",
+      "counterexample": "[322,31]",
       "observed": "Payload account outside viewport",
       "testHash": "7227af68caea0a39731353dc78037f2f7c28a233cba23350c40be51ad74e51e1"
     }

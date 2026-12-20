@@ -372,7 +372,7 @@
       "edits": [
         {
           "file": "scripts/wf-ubuntu.sh",
-          "fixed": "a22cf2fb1ca5f106a6c811ff1c4c50d015481d6352d16c7fc69463b1aef4654c",
+          "fixed": "7ab7db2a2ac8d190fc0b40c46f293766a0a8ce6591531163cb308dd79cc797fc",
           "faulty": "eb2a5211b160894fe438bbeb3005da3e51e767669578a2cd6ad2c7ab0dbe514d"
         }
       ],
@@ -390,8 +390,8 @@
       "edits": [
         {
           "file": "scripts/wf-ubuntu.sh",
-          "fixed": "a22cf2fb1ca5f106a6c811ff1c4c50d015481d6352d16c7fc69463b1aef4654c",
-          "faulty": "cd9d6356704f3dd3d2278574dff8228712342a8ee2e2b3a7f6880004568b5767"
+          "fixed": "7ab7db2a2ac8d190fc0b40c46f293766a0a8ce6591531163cb308dd79cc797fc",
+          "faulty": "b75c2fb08275f095f23916ade3b780f3f75b98ab5c40dd0952c37408b67daf12"
         }
       ],
       "path": "0",
@@ -606,14 +606,14 @@
       "edits": [
         {
           "file": "src/app/(frontend)/payment/qr/page.tsx",
-          "fixed": "47f65f8030c85be829a88c59e60840de159be213217c77bbead9d79062a2e405",
-          "faulty": "221412a9f064f9d97a5e6d8c4f976d9945c8f625923b95b6f79fa9f54b2e8892"
+          "fixed": "e1d34e1c3212cf6893803da4e661876eacbef59f98a2c61b2bddb27c559a7fc6",
+          "faulty": "678f39f51c58da01d4dc6cc23460d07601835c7a4a658ffcbf2604b81dc858e4"
         }
       ],
       "path": "0",
       "counterexample": "[\"airwallex\",4759527,30,undefined]",
       "observed": "Pay with Airwallex ¥",
-      "testHash": "e72f191173f0a2b7a70f4fc0425c7b054f83b2dc6b13929874a8285bc86cfd86"
+      "testHash": "7f7aa60ee6ec067fe9bb78e9723877c7a1e4fa6466e03319f96e537821dbcf02"
     },
     {
       "test": "tests/int/pilot-acceptance.int.spec.ts",
@@ -624,8 +624,8 @@
       "edits": [
         {
           "file": "src/packages/payments/lib/checkout.ts",
-          "fixed": "dfa99eb35a043cd9adac73506aa44d56b394b6e18bc98e6655f16e9358907c36",
-          "faulty": "50c35a2a0c5b7e8cd92e6e9a7e0f54d22be31018249d5310b8cda7a9ca0c66ea"
+          "fixed": "31aba43042a82f5bbe7a12ed87c200d5d34391f0c4b7073222a53f80ffef34df",
+          "faulty": "4233d3e2512d5dba3132a128dd7707ccbdb2c9aceb8882c1d9cac4b858d79765"
         }
       ],
       "path": "0",
