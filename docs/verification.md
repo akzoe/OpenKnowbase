@@ -11,6 +11,8 @@
 
 本地套件按 [Vitest 配置](../vitest.config.mts)自动发现集成和包内测试。台账外的 H1 至 H5 覆盖订单授权、OpenNext 补丁、密码哈希、分成快照和补偿监控。
 
+连续改 TypeScript 时，在同一工作区开一次 `pnpm typecheck:watch`。等首次检查结束。每次保存后确认出现新一轮结果，再看错误数。若没有新结果，请重新运行检查。它在内存里复用类型信息，不写入共享的 `tsconfig.tsbuildinfo`。路由或 Next 配置变更后重启以重新生成类型。结束时按 Ctrl+C。此命令不检查依赖边界，验收仍跑 `pnpm check:local`。
+
 ## 扩大检查范围
 
 先定数据来源，再选命令。本地套件用模拟对象、内存 SQLite 或临时绑定，看不到持久化路径。
@@ -29,6 +31,21 @@
 - `bash scripts/wf-ubuntu.sh worker`：另走 [Worker 检查](../scripts/wf-worker.sh)。OpenNext 打包后在本地 Worker 查登录、文件、阅读和重启。模拟支付关闭，阅读授权由脚本写入测试库。此命令跳过静态检查和集成套件。
 
 [容器脚本](../scripts/wf-run.sh)准备依赖时可联网，三种模式的应用容器断开外网；具体顺序以[执行脚本](../scripts/wf-check.sh)为准。`pnpm deploy` 先执行[生产准入检查](operations.md#版本准入与回滚)，通过后再迁移远程库并发布应用，[发布脚本](../scripts/release-cloudflare.sh)同样会改远端。日常验收不发布。
+
+## 等待后台检查
+
+给每次检查创建独立目录。检查结束后，先写退出码，再用同目录的 `mv` 发布结果。下面的例子只启动一次本地检查。
+
+```bash
+mkdir -p tmp
+job=$(mktemp -d tmp/check-job.XXXXXXXX) || exit 1
+echo "$job"
+( code=0; pnpm check:local >"$job/log" 2>&1 || code=$?
+  echo "$code" >"$job/next" && mv "$job/next" "$job/result" ) &
+node scripts/wait-for-check.mjs "$job/result" 60
+```
+
+最后一行可单独重复，传入原路径。工具读到结果就返回相同的退出码。传 0 秒可立即查状态。提示 `No exit status yet` 并返回 124 时，原任务可能仍在运行，保留目录，别重复启动。若任务自身退出 124，工具会显示 `Check exited with 124`。仍需核对日志里的用例和跳过项。
 
 ## 失败恢复
 
@@ -53,6 +70,10 @@
 1. 看清根因：用 `git show 2e042e1` 看 2026-12-14 的原改动。整行写回旧数据会覆盖数据库刚更新的失败次数和锁定时间；[补丁](../patches/payload@3.96.0.patch)只让清理步骤写 `sessions` 和 `updatedAt`。
 2. 跑护栏：升级时核对 [pnpm 补丁登记](../pnpm-workspace.yaml)，装好依赖后运行 `pnpm run test:int tests/int/loginAttempts.int.spec.ts`。完成标准：[三个用例](../tests/int/loginAttempts.int.spec.ts)用内存数据模拟并发和单次失败，锁定状态、会话和写入字段都对。
 3. 移除补丁前置条件：上游提供同等修复时，在隔离副本验证去掉补丁后用例仍通过，再决定。这里没有重放线上流量。
+
+## 单组守护调试
+
+用 `pnpm prove:guards --suite hono` 只调试一组。组名来自 `tests/int/<组名>.int.spec.ts`，可选组见[故障清单](../scripts/prove-guards.ts)。工具先跑整组，再逐一注入本组故障，恢复后重跑整组。未知组名会失败。全量验收仍用 `pnpm prove:guards`。
 
 ## 会员笔记反例
 

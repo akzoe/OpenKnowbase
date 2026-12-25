@@ -16,7 +16,7 @@ export function relationId(value: number | { id: number }) {
   return typeof value === 'number' ? value : value.id
 }
 
-export function listedBaseQuery() {
+export function listedBaseQuery(creatorId?: number) {
   return {
     collection: 'knowledge-bases' as const,
     depth: 0,
@@ -26,6 +26,7 @@ export function listedBaseQuery() {
       restricted: { equals: false },
       saleStatus: { equals: 'active' },
       saleBlocked: { equals: false },
+      ...(creatorId === undefined ? {} : { creator: { equals: creatorId } }),
       'creator.disabled': { equals: false },
       'creator.role': { equals: 'creator' },
     },
@@ -33,9 +34,9 @@ export function listedBaseQuery() {
   }
 }
 
-export async function listBases(): Promise<KnowledgeBase[]> {
+export async function listBases(creatorId?: number): Promise<KnowledgeBase[]> {
   const payload = await cms()
-  const { docs } = await payload.find({ ...listedBaseQuery(), select: { draft: false } })
+  const { docs } = await payload.find({ ...listedBaseQuery(creatorId), select: { draft: false } })
   return docs
 }
 
