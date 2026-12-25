@@ -20,16 +20,26 @@ async function localOrders(db: D1Database, range: NonNullable<ReturnType<typeof 
     if (entry.reference) keys.add(entry.reference)
     if (entry.kind === 'refund' && entry.sourceId) keys.add(entry.sourceId)
   }
-  const query = await db.prepare(`WITH ids AS (SELECT value FROM json_each(?)),
-      dates AS (SELECT ? AS first, ? AS last)
+  // UNION deduplicates overlapping matches. Keep candidates and ids on the outer side of
+  // CROSS JOINs so SQLite looks up each key instead of scanning the transaction history;
+  // the partial ledger indexes keep those lookups selective even when no row has a refund.
+  const query = await db.prepare(`WITH ids AS (SELECT value FROM json_each(?1)),
+    candidates(reference) AS (
+      SELECT reference FROM orders WHERE paid_at>=?2 AND paid_at<?3
+      UNION SELECT reference FROM orders WHERE status='refunded' AND updated_at>=?2 AND updated_at<?3
+      UNION SELECT l.reference FROM payment_ledger l JOIN orders o ON o.reference=l.reference
+        WHERE l.refund_status='succeeded' AND l.updated_at>=?2 AND l.updated_at<?3 AND o.status IS NOT 'refunded'
+      UNION SELECT value FROM ids
+      UNION SELECT reference FROM ids CROSS JOIN payment_ledger ON payment_intent=ids.value
+      UNION SELECT reference FROM ids CROSS JOIN payment_ledger ON refund_id=ids.value
+    )
     SELECT o.reference,o.amount,o.status,o.paid_at AS paidAt,
       CASE WHEN o.status='refunded' THEN o.updated_at
         WHEN l.refund_status='succeeded' THEN l.updated_at END AS refundedAt,
       l.payment_intent AS intent,l.refund_id AS refundId,l.refund_status AS refundStatus
-    FROM orders o JOIN payment_ledger l ON l.reference=o.reference CROSS JOIN dates
-    WHERE o.provider='airwallex' AND l.channel_scope=? AND (
-      (o.paid_at>=first AND o.paid_at<last) OR (refundedAt>=first AND refundedAt<last)
-      OR o.reference IN ids OR l.payment_intent IN ids OR l.refund_id IN ids)
+    FROM candidates c CROSS JOIN orders o ON o.reference=c.reference
+      CROSS JOIN payment_ledger l ON l.reference=c.reference
+    WHERE o.provider='airwallex' AND l.channel_scope=?4
     ORDER BY o.id`).bind(JSON.stringify([...keys]), new Date(range.start * 1000).toISOString(),
     new Date(range.end * 1000).toISOString(), scope).all<NonNullable<Comparison['order']>>()
   return query.results
