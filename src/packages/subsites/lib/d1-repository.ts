@@ -231,11 +231,12 @@ export function createD1SubsiteRepository(db: D1Database): SubsiteRepository {
           new Date().toISOString()).run()
     },
     async analytics(id, since) {
-      const byDay = await db.prepare(`SELECT substr(viewed_at, 1, 10) AS day, COUNT(*) AS count FROM subsite_views
-        WHERE subsite_id = ? AND viewed_at >= ? GROUP BY day ORDER BY day`)
-        .bind(id, since).all<{ day: string; count: number }>()
-      const byPage = await db.prepare(`SELECT page_id AS pageId, COUNT(*) AS count FROM subsite_views
-        WHERE subsite_id = ? AND viewed_at >= ? AND page_id IS NOT NULL GROUP BY page_id`).bind(id, since).all()
+      const [byDay, byPage] = await db.batch([
+        db.prepare(`SELECT substr(viewed_at, 1, 10) AS day, COUNT(*) AS count FROM subsite_views
+          WHERE subsite_id = ? AND viewed_at >= ? GROUP BY day ORDER BY day`).bind(id, since),
+        db.prepare(`SELECT page_id AS pageId, COUNT(*) AS count FROM subsite_views
+          WHERE subsite_id = ? AND viewed_at >= ? AND page_id IS NOT NULL GROUP BY page_id`).bind(id, since),
+      ]) as [D1Result<{ day: string; count: number }>, D1Result<{ pageId: string; count: number }>]
       const orders = await db.prepare(`SELECT COUNT(*) AS attributed, COUNT(CASE WHEN o.status = 'paid' THEN 1 END) AS paid
         FROM subsite_orders a JOIN orders o ON o.reference = a.order_number
         WHERE a.subsite_id = ? AND a.attributed_at >= ?`).bind(id, since).first()
