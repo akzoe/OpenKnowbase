@@ -199,7 +199,7 @@
       "path": "0",
       "counterexample": "[50,1,\"latest\"]",
       "observed": "Showing 300",
-      "testHash": "47b25b87ca6d4d9df2f9b55644e1352af9557a15ecad77ab6369adafe473e383"
+      "testHash": "a6f9f640434c9cfb776ed04f8b3b226966427b45898cbd3bdc8a7dba29da5893"
     },
     {
       "test": "tests/int/discovery.int.spec.ts",
@@ -217,7 +217,7 @@
       "path": "0",
       "counterexample": "[\"creator\",9,\"\",false]",
       "observed": "creator-dashboard",
-      "testHash": "47b25b87ca6d4d9df2f9b55644e1352af9557a15ecad77ab6369adafe473e383"
+      "testHash": "a6f9f640434c9cfb776ed04f8b3b226966427b45898cbd3bdc8a7dba29da5893"
     },
     {
       "test": "tests/int/discovery.int.spec.ts",
@@ -235,7 +235,7 @@
       "path": "0",
       "counterexample": "[\"caller\",\"no results\"]",
       "observed": "This category is unavailable",
-      "testHash": "47b25b87ca6d4d9df2f9b55644e1352af9557a15ecad77ab6369adafe473e383"
+      "testHash": "a6f9f640434c9cfb776ed04f8b3b226966427b45898cbd3bdc8a7dba29da5893"
     },
     {
       "test": "tests/int/discovery.int.spec.ts",
@@ -253,7 +253,7 @@
       "path": "0",
       "counterexample": "[\"caller\",\"?[C`1^2\",\"popular\",41]",
       "observed": "retry query after failed discovery",
-      "testHash": "47b25b87ca6d4d9df2f9b55644e1352af9557a15ecad77ab6369adafe473e383"
+      "testHash": "a6f9f640434c9cfb776ed04f8b3b226966427b45898cbd3bdc8a7dba29da5893"
     },
     {
       "test": "tests/int/earnings.int.spec.ts",
@@ -732,14 +732,14 @@
       "edits": [
         {
           "file": "src/packages/reconciliation/report.ts",
-          "fixed": "3830165c115c7431293ccb9491bc922eaadd45d4a2da38e294962b90b982cbc1",
-          "faulty": "68f077d48527656844ce188fb90c1c1373d52688a04778bc61178c9b3af797ed"
+          "fixed": "fd7ca6dc429d73b8e4ed7fd7bf6b5d93b449dba285d6e32bf61e9594e5a5398d",
+          "faulty": "97302a41195a154f3f7d02bb9a3735b86a069a444bec8a289bc63bd271973096"
         }
       ],
       "path": "0",
       "counterexample": "[12,[\"refund\",\"payment\"]]",
       "observed": "statement import must preserve transaction rows",
-      "testHash": "097aff2392477a0c31bbf99992530c822df04f873498abdf71040b3e9578c6d8"
+      "testHash": "2047570dc99d61b7ac443389bfb1d545db190dfc59c18af2d3f7259e43ed263a"
     },
     {
       "test": "tests/int/theme.int.spec.ts",
