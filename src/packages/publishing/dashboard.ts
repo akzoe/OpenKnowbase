@@ -24,6 +24,16 @@ type NoteSummary = Pick<Note, 'id' | 'title' | 'audience' | 'updatedAt' | 'statu
   hasDraft: number
 }
 
+async function dashboardNotes(creatorId: number) {
+  const db = await database()
+  const { results } = await db.prepare(`SELECT n.id, n.base_id AS knowledgeBaseId, n.title,
+    n.audience, n.status, n.updated_at AS updatedAt, n.draft IS NOT NULL AS hasDraft
+    FROM notes n JOIN knowledge_bases b ON n.base_id = b.id
+    WHERE b.creator_id = ? AND b.archived_at IS NULL AND n.restricted = 0 AND b.restricted = 0 AND n.status <> 'withdrawn'
+    ORDER BY n.updated_at DESC`).bind(creatorId).all<NoteSummary>()
+  return results
+}
+
 function progress(bases: KnowledgeBase[], notes: NoteSummary[]) {
   const previews = new Set<number>()
   const members = new Set<number>()
@@ -72,12 +82,7 @@ export async function GET(request: Request) {
         product: base ? { ...describeProduct(base), draft: productDraft(base) } : null,
       })
     }
-    const db = await database()
-    const { results: notes } = await db.prepare(`SELECT n.id, n.base_id AS knowledgeBaseId, n.title,
-      n.audience, n.status, n.updated_at AS updatedAt, n.draft IS NOT NULL AS hasDraft
-      FROM notes n JOIN knowledge_bases b ON n.base_id = b.id
-      WHERE b.creator_id = ? AND b.archived_at IS NULL AND n.restricted = 0 AND b.restricted = 0 AND n.status <> 'withdrawn'
-      ORDER BY n.updated_at DESC`).bind(user.id).all<NoteSummary>()
+    const notes = bases.some(base => !base.restricted) ? await dashboardNotes(user.id) : []
     return v1Response(request, {
       knowledgeBases: bases.map(describeBase), products: bases.map(describeProduct),
       draftNotes: notes.filter(note => note.status === 'draft' || note.hasDraft)
