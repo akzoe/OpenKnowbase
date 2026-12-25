@@ -18,6 +18,7 @@ import * as sections from './20261218_060000_kb_sections'
 import * as library from './20261226_010000_reader_library'
 import * as reconciliationLookup from './20261226_020000_reconciliation'
 import * as publicSamples from './20261226_030000_public_samples'
+import * as usersEmailNocase from './20261226_040000_users_email_nocase'
 
 export const migrations = [
   {
@@ -60,4 +61,5 @@ export const migrations = [
   { up: library.up, down: library.down, name: '20261226_010000_reader_library' },
   { up: reconciliationLookup.up, down: reconciliationLookup.down, name: '20261226_020000_reconciliation' },
   { up: publicSamples.up, down: publicSamples.down, name: '20261226_030000_public_samples' },
+  { up: usersEmailNocase.up, down: usersEmailNocase.down, name: '20261226_040000_users_email_nocase' },
 ]
