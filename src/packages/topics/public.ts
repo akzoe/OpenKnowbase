@@ -13,6 +13,7 @@ type Topic = {
 export const categoryKey = (name: string) => name.replace(/[A-Z]/g, (letter) => letter.toLowerCase())
 
 export async function publicCategories(bases: KnowledgeBase[]) {
+  if (bases.length === 0) return []
   const db = await database()
   const { results } = await db.prepare(`
     SELECT name, slug, description, icon, color, is_active FROM categories ORDER BY sort_order, name
