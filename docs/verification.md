@@ -128,7 +128,7 @@ node scripts/wait-for-check.mjs "$job/result" 60
 | L31 | 2026-12-18 | 接口漏检 | 只测内部路由，Next 缺少方法导出仍通过。 | 对照实际 HTTP 入口与接口目录。 | `tests/int/hono.int.spec.ts`「lists live method/path pairs once and serves the same legal version as registration」 | 路由注册方式改变时替换。 | [反例](#2026-12-18-维护指令审计) |
 | L32 | 2026-12-18 | 业务漏检 | 默认首篇、加载失败、跨期冲销、重复对账的旧断言漏过错误。 | 分别核对目标、重试参数、结算余额和原始流水。 | `tests/int/access.int.spec.ts`「仅指定本库目录中的笔记时显示继续阅读」、`tests/int/discovery.int.spec.ts`「区分空目录和加载失败，重试保留原筛选条件」、`tests/int/earnings.int.spec.ts`「按分四舍五入，结算后退款由后续销售抵扣，余额转正后才能再次结算」、`tests/int/reconciliation.int.spec.ts`「keeps repeat runs separate, closes an actual discrepancy once and preserves the original snapshot」 | 阅读、筛选或账务规则变更时逐项复核。 | [反例](#2026-12-18-维护指令审计) |
 
-L19、L20 随一次性预生产导入工具退役。保留提交 `93cf76b` 的本地仓库可用 `pnpm test:history` 在内存中复查[历史性质](../tests/history/staging.int.spec.ts)。远程开发代理曾挂起，文件导入进度也曾干扰 JSON 解析。保留[原始记录](#2026-12-17-预生产账户)。重建环境按[恢复流程](operations.md#恢复到空资源)核对。若再引入导入工具，复测批内空库检查、失败回滚和写入后的独立查询。
+L19、L20 随一次性预生产导入工具退役，不再保留历史代码回放测试。远程开发代理曾挂起，文件导入进度也曾干扰 JSON 解析。保留[原始记录](#2026-12-17-预生产账户)。重建环境按[恢复流程](operations.md#恢复到空资源)核对。若再引入导入工具，复测批内空库检查、失败回滚和写入后的独立查询。
 
 ## 维护记录
 

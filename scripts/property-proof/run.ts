@@ -8,7 +8,6 @@ import ts from 'typescript'
 import { withScratch } from '../with-scratch'
 import auth from './auth'
 import forms from './forms'
-import history from './history'
 import infra from './infra'
 import misc from './misc'
 import opennext from './opennext'
@@ -24,7 +23,6 @@ const faults: Fault[] = [
   ...infra,
   ...opennext,
   ...auth,
-  ...history,
   ...payments,
   ...reading,
 ]
@@ -37,7 +35,7 @@ if (browser) {
 }
 const read = (file: string) => readFileSync(file, 'utf8')
 const digest = (text: string) => createHash('sha256').update(text).digest('hex')
-const specs = globSync('tests/{int,history,e2e}/**/*.spec.ts')
+const specs = globSync('tests/{int,e2e}/**/*.spec.ts')
   .sort()
   .flatMap((file) => {
     const source = read(file)
@@ -158,7 +156,7 @@ withScratch((root) => {
           'run',
           file,
           '--config',
-          file.includes('/history/') ? 'tests/history/vitest.config.mts' : 'vitest.config.mts',
+          'vitest.config.mts',
           '-t',
           pattern,
           '--reporter=json',

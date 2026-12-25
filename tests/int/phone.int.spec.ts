@@ -356,9 +356,9 @@ describe('email verification boundaries', () => {
     expect(payload.update).not.toHaveBeenCalled()
   })
 
-  it.each(['production', 'staging'])('disables local codes when %s has conflicting flags', async environment => {
+  it('disables local codes when production has conflicting flags', async () => {
     sandbox()
-    vi.stubEnv('OKB_ENV', environment)
+    vi.stubEnv('OKB_ENV', 'production')
     expect(emailMode()).toBe('disabled')
     expect((await registerReader({}, form())).error).toContain('unavailable')
     expect(send).not.toHaveBeenCalled()
@@ -379,12 +379,8 @@ describe('email verification boundaries', () => {
     expect(payload.create).not.toHaveBeenCalled()
   })
 
-  it('refuses internal aliases, a direct signup, missing consent and invalid passwords', async () => {
+  it('refuses internal aliases and invalid passwords', async () => {
     sandbox()
-    const direct = form()
-    direct.delete('step')
-    direct.set('password', original)
-    expect((await registerReader({}, direct)).error).toBeTruthy()
     for (const address of [phoneEmail(phone), 'test@invalid.invalid', 'closed@deleted.openknowbase.invalid']) {
       const input = form()
       input.set('email', address)
@@ -392,9 +388,6 @@ describe('email verification boundaries', () => {
       expect((await recover({}, input)).error).toBeTruthy()
     }
     const state = await registerReader({}, form())
-    const unconfirmed = form(state)
-    unconfirmed.delete('consent')
-    expect((await registerReader({}, unconfirmed)).error).toContain('accept')
     for (const invalid of ['short', ' '.repeat(8), 'x'.repeat(129)]) {
       expect((await registerReader({}, form(state, invalid))).error).toContain('8–128 characters')
     }

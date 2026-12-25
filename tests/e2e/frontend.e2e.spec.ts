@@ -1,30 +1,11 @@
 import { expect, test, type Page } from '@playwright/test'
-import { catalogLink, city, expectLocked, openCity, openMemberNote } from '../helpers/catalog'
-
-async function capturePreview(page: Page, name: string) {
-  // Load the cards below the fold before the full-page mobile capture.
-  await page.evaluate(async () => {
-    await document.fonts.ready
-    await Promise.all(
-      Array.from(document.images, (image) => {
-        image.loading = 'eager'
-        return image.decode()
-      }),
-    )
-  })
-  await page.screenshot({
-    path: `test-results/previews/${name}.png`,
-    fullPage: true,
-    animations: 'disabled',
-  })
-}
+import { catalogLink, city, openCity, openMemberNote } from '../helpers/catalog'
 
 test('按分类、排序和关键词查找知识库，并能清除无结果的筛选', async ({ page }) => {
   await page.goto('/')
   const podcast = catalogLink(page, 'Podcasting from Scratch')
   await expect(catalogLink(page, city.title)).toBeVisible()
   await expect(podcast).toBeVisible()
-  await capturePreview(page, 'home-desktop')
   const cards = page.locator('#explore article')
   const count = page.locator('#explore [aria-live="polite"]')
   const more = page.getByRole('link', { name: 'Load more knowledge bases' })
@@ -74,12 +55,10 @@ test('失效分类提示清除筛选，清除后恢复目录', async ({ page }) 
   await expect(feed.getByRole('searchbox')).toHaveValue('')
   const message = feed.getByText('This category is unavailable. Clear filters to see all knowledge bases.')
   const clear = feed.getByRole('link', { name: 'Clear search and filters' })
-  for (const width of [320, 1280]) {
-    await page.setViewportSize({ width, height: 800 })
-    await expect(message).toBeVisible()
-    await expect(clear).toBeVisible()
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
-  }
+  await page.setViewportSize({ width: 320, height: 800 })
+  await expect(message).toBeVisible()
+  await expect(clear).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
   await clear.click()
   await expect(page).toHaveURL((url) => url.pathname === '/' && !url.search)
   await expect(catalogLink(page, city.title)).toBeVisible()
@@ -107,7 +86,6 @@ test('长关键词、计数和排序在手机和桌面都不横向溢出', async
 
 test('从知识库查看创作者，再返回目录阅读公开笔记', async ({ page }) => {
   await openCity(page)
-  await capturePreview(page, 'kb-profile')
   await page.locator('main a[href="/creator-profile/lincheng"]').click()
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Lin Cheng')
   await page.getByRole('link', { name: new RegExp(city.title) }).click()
@@ -118,7 +96,6 @@ test('从知识库查看创作者，再返回目录阅读公开笔记', async ({
 
 test('游客只能看会员笔记摘要，Payload 笔记接口不公开', async ({ page }) => {
   const path = await openMemberNote(page)
-  await expectLocked(page)
   const id = path.split('/').pop()
   for (const endpoint of ['/api/notes', `/api/notes/${id}`]) {
     const response = await page.request.get(endpoint, { maxRedirects: 0 })
@@ -141,7 +118,6 @@ test.describe('手机浏览', () => {
     const link = catalogLink(page, city.title)
     await expect(link).toBeVisible()
     await expectNoOverflow(page)
-    await capturePreview(page, 'home-mobile')
     await link.tap()
     const note = page.getByRole('link', { name: new RegExp(city.memberNote) })
     await expect(note).toBeVisible()

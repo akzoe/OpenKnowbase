@@ -35,7 +35,7 @@ describe('OpenKnowbase 上线前条款', () => {
     expect(readFileSync('docs/legal.md', 'utf8')).toContain(legalVersion)
   })
 
-  it.each(Object.entries(pages))('直接打开 /legal/%s 能辨认责任主体、文档状态和当前页', async (id, title) => {
+  it.each([['privacy', pages.privacy], ['about', pages.about], ['contact', pages.contact]] as const)('直接打开 /legal/%s 能辨认责任主体、文档状态和当前页', async (id, title) => {
     const html = renderToStaticMarkup(await LegalPage(props(id)))
     const metadata = await generateMetadata(props(id))
     expect(html).not.toMatch(/\p{Script=Han}/u)

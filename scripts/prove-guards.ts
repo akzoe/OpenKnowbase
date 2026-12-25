@@ -77,7 +77,7 @@ const faults: Fault[] = [
     'scripts/ops-release.mjs',
     'processed: count.max(4)',
     'processed: count.max(5)',
-    /四单中有待处理项/,
+    /\[H5\]/,
   ],
 ]
 

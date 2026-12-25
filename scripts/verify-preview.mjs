@@ -89,19 +89,6 @@ for (const [source, target] of [
   assert.equal(location.pathname, target)
   assert.equal(location.searchParams.get('from'), 'preview')
 }
-// Exercise every former HTTP method on the 21 permanently retired endpoints.
-// Run against the isolated, seeded CI server only.
-const retiredMethods = {
-  'GET POST': ['posts', 'v1/posts', 'comments', 'messages'],
-  'GET PATCH DELETE': ['posts/1', 'v1/posts/1'],
-  'PATCH DELETE': ['comments/1', 'messages/1'],
-  POST: ['likes', 'follows'],
-  'GET PATCH POST': ['notifications'],
-  DELETE: ['notifications/1', 'admin/posts/1'],
-  PATCH: ['admin/posts/1/pin'],
-  'GET PATCH': ['admin/withdrawals'],
-  GET: ['admin/posts', 'admin/earnings', 'categories', 'search', 'payments/status', 'knowledge-base-products/orders/payment-intent'],
-}
 assert.equal(origin.origin, 'http://127.0.0.1:3451')
 assert.equal(process.env.OKB_LOCAL, '1')
 assert.equal(process.env.OKB_SANDBOX, '1')
@@ -207,18 +194,4 @@ for (const [role, phone] of [['reader', '13800000003'], ['creator', '13800000002
 }
 
 await api('/auth/logout', 200, buyer, {})
-
-for (const [methods, paths] of Object.entries(retiredMethods)) {
-  for (const path of paths) {
-    for (const method of methods.split(' ')) {
-      const retired = await request(`/api/${path}`, 410, method)
-      assert.ok((await retired.json()).error)
-    }
-  }
-}
-for (const path of ['/learn/retired', '/feed', '/account/inbox', '/admin/analytics', '/creator-post/1']) {
-  const retired = await request(path, 410)
-  const lang = path.startsWith('/admin/') ? 'zh-CN' : 'en'
-  assert.ok((await retired.text()).includes(`<html lang="${lang}">`), path)
-}
 console.log(`${checks} preview HTTP requests passed`)

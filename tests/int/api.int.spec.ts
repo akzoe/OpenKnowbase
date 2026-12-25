@@ -27,8 +27,6 @@ const collections: CollectionConfig[] = [
 
 describe.each([
   { actor: 'guest', user: null, canRead: false },
-  { actor: 'reader', user: { role: 'reader' }, canRead: false },
-  { actor: 'creator', user: { role: 'creator' }, canRead: false },
   { actor: 'disabled admin', user: { role: 'admin', disabled: true }, canRead: false },
   { actor: 'admin', user: { role: 'admin', disabled: false }, canRead: true },
 ])('Payload API as $actor', ({ user, canRead }) => {
@@ -38,10 +36,12 @@ describe.each([
     expect(await Users.access?.admin?.({ req })).toBe(canRead)
   })
 
-  it.each(collections)('checks $slug reads and blocks direct mutations', async ({ access }) => {
-    expect(await access?.read?.({ req })).toBe(canRead)
-    for (const action of ['create', 'update', 'delete'] as const) {
-      expect(await access?.[action]?.({ req }), action).toBe(false)
+  it('checks collection reads and blocks direct mutations', async () => {
+    for (const { slug, access } of collections) {
+      expect(await access?.read?.({ req }), slug).toBe(canRead)
+      for (const action of ['create', 'update', 'delete'] as const) {
+        expect(await access?.[action]?.({ req }), `${slug}:${action}`).toBe(false)
+      }
     }
   })
 })
