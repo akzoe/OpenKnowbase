@@ -1,7 +1,7 @@
 import { Hono } from 'hono'
-import { coverPath } from '@/packages/discovery/search'
+import { coverPath, loadError } from '@/packages/discovery/search'
 import { publicCreator } from '@/packages/discovery/creator'
-import { GET as discover } from '@/packages/discovery/results'
+import { discoveryData } from '@/packages/discovery/results'
 import { POST as recordEvent } from '@/packages/discovery/events'
 import { GET as ready } from '@/packages/health/http'
 import { legalSections } from '@/packages/legal/documents'
@@ -23,7 +23,13 @@ catalog.get('/legal/:section', c => {
   const section = legalSections.find(item => item.id === c.req.param('section'))
   return found(c, section && { legalVersion, ...section })
 })
-catalog.get('/discovery', c => adapt(c, discover(c.req.raw)))
+catalog.get('/discovery', async c => {
+  try {
+    return ok(c, await discoveryData(c.req.raw))
+  } catch {
+    return fail(c, 500, loadError)
+  }
+})
 catalog.post('/discovery/events', c => adapt(c, recordEvent(c.req.raw)))
 catalog.get('/creators/:username', async c => {
   const result = await publicCreator(c.req.param('username'))
