@@ -180,17 +180,9 @@ withScratch((root) => {
       { cwd: root, encoding: 'utf8', maxBuffer: 8e6, timeout: 240000 },
     )
     if (result.error) throw result.error
-    assert.equal(
-      result.status,
-      title ? 1 : 0,
-      file +
-        ' ' +
-        (title ?? 'baseline') +
-        ' ' +
-        result.stderr.slice(-350) +
-        ' ' +
-        result.stdout.slice(-500),
-    )
+    const context = file + ' ' + (title ?? 'baseline')
+    const diagnostics = [context, result.stderr.slice(-350), result.stdout.slice(-500)].join('\n')
+    assert(result.stdout.trim(), diagnostics)
     const data = JSON.parse(result.stdout)
     const rows: Result[] = browser
       ? flatten(data)
@@ -205,6 +197,10 @@ withScratch((root) => {
             })),
         )
     const active = rows.filter((r) => ['passed', 'failed'].includes(r.status))
+    const failures = active
+      .filter((r) => r.status === 'failed')
+      .map((r) => r.title + ': ' + stripVTControlCharacters(r.message).slice(0, 600))
+    assert.equal(result.status, title ? 1 : 0, [diagnostics, ...failures].join('\n'))
     assert.deepEqual(
       active.map((r) => r.title).sort(),
       title
