@@ -16,13 +16,11 @@ export function relationId(value: number | { id: number }) {
   return typeof value === 'number' ? value : value.id
 }
 
-export async function listBases(creatorId?: number): Promise<KnowledgeBase[]> {
-  const payload = await cms()
-  const { docs } = await payload.find({
-    collection: 'knowledge-bases',
+export function listedBaseQuery(creatorId?: number) {
+  return {
+    collection: 'knowledge-bases' as const,
     depth: 0,
     pagination: false,
-    select: { draft: false },
     where: {
       effectiveVersion: { exists: true },
       restricted: { equals: false },
@@ -33,7 +31,12 @@ export async function listBases(creatorId?: number): Promise<KnowledgeBase[]> {
       'creator.role': { equals: 'creator' },
     },
     sort: ['-updatedAt', '-id'],
-  })
+  }
+}
+
+export async function listBases(creatorId?: number): Promise<KnowledgeBase[]> {
+  const payload = await cms()
+  const { docs } = await payload.find({ ...listedBaseQuery(creatorId), select: { draft: false } })
   return docs
 }
 

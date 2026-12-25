@@ -1,10 +1,13 @@
-import { listBases } from '@/packages/reading/catalog'
+import { listedBaseQuery } from '@/packages/reading/catalog'
 import { cms } from '@/packages/storage/server'
 
 export async function indexableResources() {
   const pages: { path: string; lastModified?: string }[] = []
-  const bases = await listBases()
   const payload = await cms()
+  const { docs: bases } = await payload.find({
+    ...listedBaseQuery(),
+    select: { creator: true, updatedAt: true },
+  })
   const creators = new Set<string>()
 
   // Keep each IN query below D1's bound parameter limit.
