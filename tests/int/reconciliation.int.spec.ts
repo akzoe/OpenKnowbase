@@ -210,7 +210,13 @@ describe('Airwallex daily reconciliation', () => {
     expect(indexed.items?.map(row => [row.order?.reference, row.kind])).toEqual([
       [reference, 'payment'], [reference, 'refund'], ['ledger', 'refund'], ['confirmed', 'refund'], ['final', 'payment'],
     ])
+    const lookupIndexes = () => db.prepare(`SELECT name FROM sqlite_schema WHERE name IN
+      ('orders_paid_at_idx','ledger_payment_intent_idx','ledger_refund_id_idx') ORDER BY name`).all()
+    expect(lookupIndexes()).toEqual([
+      { name: 'ledger_payment_intent_idx' }, { name: 'ledger_refund_id_idx' }, { name: 'orders_paid_at_idx' },
+    ])
     await lookup.down(migration())
+    expect(lookupIndexes()).toEqual([])
     list([])
     const rolledBack = await run()
     expect(rolledBack.run.summary).toEqual(indexed.run.summary)

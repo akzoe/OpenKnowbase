@@ -21,7 +21,8 @@ async function localOrders(db: D1Database, range: NonNullable<ReturnType<typeof 
     if (entry.kind === 'refund' && entry.sourceId) keys.add(entry.sourceId)
   }
   // UNION deduplicates overlapping matches. Keep candidates and ids on the outer side of
-  // CROSS JOINs so SQLite looks up each key instead of scanning the transaction history.
+  // CROSS JOINs so SQLite looks up each key instead of scanning the transaction history;
+  // the partial ledger indexes keep those lookups selective even when no row has a refund.
   const query = await db.prepare(`WITH ids AS (SELECT value FROM json_each(?1)),
     candidates(reference) AS (
       SELECT reference FROM orders WHERE paid_at>=?2 AND paid_at<?3
