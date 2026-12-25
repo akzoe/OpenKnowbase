@@ -321,6 +321,19 @@
   scroll-margin-block-start: 5.5rem;
 }
 
+/* Defer offscreen cards on small touch screens only. Keep actual heights
+   for desktop keyboard scrolling, fragment jumps and print. */
+@media screen and (max-width: 44rem) and (pointer: coarse) {
+  .books:not(:has(> :target)) > .book:has([data-state='active']) {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 15rem;
+
+    &:has([aria-describedby]) { contain-intrinsic-block-size: auto 23rem; }
+    &:has(> .cover) { contain-intrinsic-block-size: auto 26rem; }
+    &:has(> .cover):has([aria-describedby]) { contain-intrinsic-block-size: auto 34rem; }
+  }
+}
+
 .book:target {
   border-color: var(--foreground-primary);
   box-shadow: inset 0 0 0 1px var(--foreground-primary);
