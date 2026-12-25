@@ -1,12 +1,10 @@
-import fs from 'fs'
 import path from 'path'
 import { sqliteD1Adapter } from '@payloadcms/db-d1-sqlite'
 import { buildConfig, type Config } from 'payload'
 import { fileURLToPath } from 'url'
-import { type CloudflareContext, getCloudflareContext } from '@opennextjs/cloudflare'
-import type { GetPlatformProxyOptions } from 'wrangler'
 import { r2Storage } from '@payloadcms/storage-r2'
 
+import { storageBindings } from './packages/storage/bindings'
 import { Users } from './collections/Users'
 import { Media } from './collections/Media'
 import {
@@ -21,37 +19,14 @@ import {
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
-const realpath = (value: string) => {
-  try {
-    return fs.existsSync(value) ? fs.realpathSync(value) : undefined
-  } catch {
-    return undefined
-  }
-}
-
 const isProduction = process.env.NODE_ENV === 'production'
-const isLocal = process.env.OKB_LOCAL === '1'
-const remoteMigration =
-  !isLocal &&
-  isProduction &&
-  process.env.OKB_REMOTE_MIGRATE === '1' &&
-  realpath(process.argv[1])?.endsWith(path.join('payload', 'bin.js')) &&
-  process.argv[2] === 'migrate'
 
 const cloudflareLogger: Config['logger'] = {
   options: { level: process.env.PAYLOAD_LOG_LEVEL || 'info', base: null },
   destination: { write: (line: string) => console.log(line.trimEnd()) },
 }
 
-// Only the deployed Worker uses its native bindings. Node builds, preview servers,
-// generators and ordinary migrations share the local Wrangler database.
-const cloudflare =
-  !isLocal && globalThis.navigator?.userAgent === 'Cloudflare-Workers'
-    ? getCloudflareContext()
-    : await getCloudflareContextFromWrangler()
-
-export const d1 = cloudflare.env.D1
-export const r2 = cloudflare.env.R2
+export const { D1: d1, R2: r2 } = await storageBindings()
 
 export default buildConfig({
   admin: {
@@ -111,21 +86,3 @@ export default buildConfig({
     }),
   ],
 })
-
-// Adapted from https://github.com/opennextjs/opennextjs-cloudflare/blob/d00b3a13e42e65aad76fba41774815726422cc39/packages/cloudflare/src/api/cloudflare-context.ts#L328C36-L328C46
-function getCloudflareContextFromWrangler(): Promise<CloudflareContext> {
-  if (remoteMigration) return createContext()
-  // Next can load this config in multiple bundles. A second local workerd can lock the same SQLite file.
-  const local = globalThis as typeof globalThis & { openKnowbaseLocalContext?: Promise<CloudflareContext> }
-  return local.openKnowbaseLocalContext ??= createContext()
-}
-
-function createContext(): Promise<CloudflareContext> {
-  return import(/* webpackIgnore: true */ `${'__wrangler'.replaceAll('_', '')}`).then(
-    ({ getPlatformProxy }) =>
-      getPlatformProxy({
-        environment: remoteMigration ? 'migrations' : undefined,
-        remoteBindings: remoteMigration === true,
-      } satisfies GetPlatformProxyOptions),
-  )
-}
