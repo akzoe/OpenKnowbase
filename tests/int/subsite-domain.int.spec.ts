@@ -190,6 +190,47 @@ describe('D1 subsite commands', () => {
     }
   })
 
+  it('reads only site metadata and individual roles for editor and public lookups', async () => {
+    const { subsiteId, input, run, addPage } = await create('metadata')
+    const homePageId = await addPage()
+    data(await run('add_member', { userId: editor.userId, role: 'editor' }))
+
+    // Observe rows returned by D1, before the repository can discard draft content.
+    const rows: unknown[] = []
+    const reads = openSubsite({
+      prepare: (sql: string) => ({
+        bind: (...args: unknown[]) => ({
+          async first() {
+            const row = await db.prepare(sql).bind(...args).first()
+            rows.push(row)
+            return row
+          },
+        }),
+      }),
+    } as unknown as D1Database)
+    const { subsite, role } = data(await reads.loadContext(editor, subsiteId))
+    expect(role).toBe('editor')
+    expect(subsite).toMatchObject({ id: subsiteId, slug: input.slug, settings: { homePageId } })
+    expect(await reads.readPublic(input.slug)).toMatchObject({ ok: false, code: 'NOT_FOUND' })
+    const site = JSON.stringify(subsite)
+    expect(rows).toEqual([{ site }, { role: 'reader' }, { role: 'editor' }, { site }])
+  })
+
+  it('scopes roles to the requested site and observes changes and removal immediately', async () => {
+    const { subsiteId, run } = await create('role-changes')
+    const other = await create('role-other')
+    const context = () => service.loadContext(editor, subsiteId)
+    data(await run('add_member', { userId: editor.userId, role: 'editor' }))
+    expect(data(await context()).role).toBe('editor')
+    expect(await service.loadContext(editor, other.subsiteId)).toMatchObject({ ok: false, code: 'NOT_FOUND' })
+    data(await run('update_member_role', { userId: editor.userId, role: 'analyst' }))
+    expect(data(await context()).role).toBe('analyst')
+    data(await run('remove_member', { userId: editor.userId }))
+    expect(await context()).toMatchObject({ ok: false, code: 'NOT_FOUND' })
+    expect(await service.loadContext(editor, crypto.randomUUID())).toMatchObject({ ok: false, code: 'NOT_FOUND' })
+    expect(await service.readPublic('missing-site')).toMatchObject({ ok: false, code: 'NOT_FOUND' })
+  })
+
   it('commits one publication when two requests use the same revision', async () => {
     const { subsiteId, run, addPage } = await create('parallel-publish')
     await addPage()
