@@ -7,7 +7,7 @@ export async function productWorkspace(id: number) {
   const where = { base: { equals: base.id } }
   const [versions, notes] = await Promise.all([
     payload.find({
-      collection: 'product-versions', where, depth: 0, sort: '-id', limit: 5,
+      collection: 'product-versions', where, depth: 0, sort: '-id', limit: 5, pagination: false,
       select: { description: true, category: true, status: true, reason: true, createdAt: true, title: true, price30: true, price365: true },
     }),
     payload.find({
