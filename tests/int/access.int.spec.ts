@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { GET } from '@/app/(frontend)/api/knowledge-notes/[id]/route'
 import { recordOpening } from '@/app/(frontend)/kb-note/[id]/actions'
 import ProductPage from '@/app/(frontend)/kb-profile/[id]/page'
+import { creatorCards } from '@/packages/discovery/creator'
 import { activeGrant, getBase, getCreator, listBases, listNotes } from '@/packages/reading/catalog'
 import { readerLibrary } from '@/packages/reading/library'
 import { noteMetadata, publicNoteOffer, readNote } from '@/packages/reading/note'
@@ -174,6 +175,31 @@ describe('public catalog and audience-safe reads', () => {
     expect(await getBase(2)).toBeNull()
     expect(await listNotes(2)).toEqual([])
     expect(await readNote(10)).toBeNull()
+  })
+
+  it('scopes creator cards in the catalog query without changing public visibility or order', async () => {
+    db.exec(`ALTER TABLE users ADD COLUMN display_name TEXT;
+      INSERT INTO users VALUES (9, 0, 'creator', 'other', NULL);
+      INSERT INTO knowledge_bases (id, creator_id, effective_version_id, sale_status, restricted, sale_blocked)
+        VALUES (3, 9, 7, 'active', 0, 0), (4, 8, 8, 'active', 0, 0)`)
+    const bases = [{ ...base, id: 4, effectiveVersion: 8 }, { ...base, id: 3, creator: 9, effectiveVersion: 7 }, base]
+    find.mockImplementation(({ where }) => ({
+      docs: where.creator ? bases.filter(row => row.creator === where.creator.equals) : bases,
+    }))
+    const visibility = {
+      effectiveVersion: { exists: true }, restricted: { equals: false },
+      saleStatus: { equals: 'active' }, saleBlocked: { equals: false },
+      'creator.disabled': { equals: false }, 'creator.role': { equals: 'creator' },
+    }
+    const query = {
+      collection: 'knowledge-bases', depth: 0, pagination: false,
+      select: { draft: false }, sort: ['-updatedAt', '-id'],
+    }
+    expect(await creatorCards(8)).toMatchObject([{ id: '4' }, { id: '2', noteCount: 3 }])
+    expect(find).toHaveBeenCalledWith({ ...query, where: { ...visibility, creator: { equals: 8 } } })
+    expect(await creatorCards(10)).toEqual([])
+    expect(await listBases()).toEqual(bases)
+    expect(find).toHaveBeenLastCalledWith({ ...query, where: visibility })
   })
 
   it('按栏目顺序翻页，未分栏排在末尾，目录不含正文', async () => {
