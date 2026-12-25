@@ -5,10 +5,11 @@ import { legalVersion } from '@/packages/legal/version'
 import { POST as start } from '@/app/api/auth/social/start/route'
 import { POST as receive } from '@/app/api/auth/social/[provider]/callback/route'
 import { GET as complete } from '@/app/api/auth/social/complete/route'
-import { linkedProviders } from '@/packages/social/accounts'
+import { acceptIdentity, linkedProviders } from '@/packages/social/accounts'
 import { feedbackCookie } from '@/packages/social/login'
 import { digest, randomToken, type Provider } from '@/packages/social/provider'
 import { down, up } from '@/migrations/20261218_020000_social'
+import * as emailIndex from '@/migrations/20261226_040000_users_email_nocase'
 
 const { viewer, signIn, create, jar, set } = vi.hoisted(() => ({
   viewer: vi.fn(), signIn: vi.fn(), create: vi.fn(), jar: new Map<string, string>(), set: vi.fn(),
@@ -264,6 +265,30 @@ describe('Google and Apple authorization code flows', () => {
     await post('google', params)
     await respond('google', params, claims, 'signature' in claims)
     expect(['failed', 'email']).toContain(status())
+    expect(create).not.toHaveBeenCalled()
+    expect(signIn).not.toHaveBeenCalled()
+  })
+
+  it('indexes existing email variants without changing ownership or uniqueness across rollback', async () => {
+    const insert = db.prepare("INSERT INTO users (email, role) VALUES (?, 'reader')")
+    insert.run(email)
+    insert.run(email.toUpperCase())
+    const identity = { email: 'Reader@example.org', subjectHash: subject }
+    const lookup = () => acceptIdentity('apple', identity, null)
+    const plan = () => db.prepare('EXPLAIN QUERY PLAN SELECT id FROM users WHERE email = ? COLLATE NOCASE')
+      .get(identity.email)?.detail
+
+    expect(await lookup()).toBe('existing')
+    await emailIndex.up(migration as never)
+    expect(plan()).toMatch(/SEARCH users .*users_email_nocase_idx/)
+    expect(await lookup()).toBe('existing')
+    expect(() => insert.run(email)).toThrow(/UNIQUE/)
+
+    await emailIndex.down(migration as never)
+    expect(plan()).not.toContain('users_email_nocase_idx')
+    expect(await lookup()).toBe('existing')
+    expect(db.prepare('SELECT email FROM users ORDER BY id').all()).toEqual([{ email }, { email: email.toUpperCase() }])
+    expect(() => insert.run(email)).toThrow(/UNIQUE/)
     expect(create).not.toHaveBeenCalled()
     expect(signIn).not.toHaveBeenCalled()
   })

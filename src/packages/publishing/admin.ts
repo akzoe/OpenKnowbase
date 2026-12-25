@@ -1,7 +1,7 @@
 import { database } from '@/packages/storage/server'
 import * as store from './lib/admin'
 
-export { adminBase, adminSections, adminNotes, adminNote } from './lib/admin'
+export { adminBase, adminSections, adminSectionOptions, adminNotes, adminNote } from './lib/admin'
 
 export async function availableCreators() {
   const db = await database()

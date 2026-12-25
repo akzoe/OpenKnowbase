@@ -9,6 +9,7 @@ vi.mock('@/packages/storage/server', () => ({ cms, database }))
 
 const key = `test-key-${'x'.repeat(32)}`
 let db: DatabaseSync
+let payload: ReturnType<typeof fakePayload>
 
 type Row = Record<string, unknown>
 
@@ -33,6 +34,7 @@ function fakePayload() {
         return row
           ? {
               id,
+              archivedAt: row.archived_at,
               effectiveVersion: row.effective_version_id ? { id: row.effective_version_id } : null,
               restricted: Boolean(row.restricted),
             }
@@ -119,7 +121,7 @@ beforeEach(() => {
       email TEXT, disabled INTEGER DEFAULT 0, creator_requested INTEGER DEFAULT 0
     );
     CREATE TABLE knowledge_bases (
-      id INTEGER PRIMARY KEY, effective_version_id INTEGER, restricted INTEGER DEFAULT 0
+      id INTEGER PRIMARY KEY, effective_version_id INTEGER, restricted INTEGER DEFAULT 0, archived_at TEXT
     );
     CREATE TABLE notes (
       id INTEGER PRIMARY KEY, base_id INTEGER NOT NULL, title TEXT, summary TEXT, body TEXT,
@@ -130,13 +132,14 @@ beforeEach(() => {
       author_name TEXT NOT NULL, body TEXT NOT NULL,
       created_at TEXT DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
     );
-    INSERT INTO knowledge_bases VALUES (1, 10, 0);
+    INSERT INTO knowledge_bases (id, effective_version_id) VALUES (1, 10);
     INSERT INTO notes (id, base_id, title, audience, status, position)
       VALUES (1, 1, '已有笔记', 'public', 'published', 1);
     INSERT INTO users (id, role, phone, display_name, email)
       VALUES (3, 'reader', '+8613800000003', '读者三', 'x@phone.openknowbase.invalid');
   `)
-  cms.mockResolvedValue(fakePayload())
+  payload = fakePayload()
+  cms.mockResolvedValue(payload)
   database.mockResolvedValue(fakeDatabase())
 })
 
@@ -175,6 +178,42 @@ describe('write API', () => {
       password: crypto.randomUUID(),
     })
     expect(response.status).toBe(409)
+  })
+
+  it('rejects archived bases before looking up a position or writing', async () => {
+    db.exec("UPDATE knowledge_bases SET archived_at = '2026-01-01T00:00:00Z' WHERE id = 1")
+    const response = await call('POST', { type: 'note', knowledgeBaseId: 1, title: '新笔记', body: '正文' })
+    expect(response.status).toBe(404)
+    expect(payload.find).not.toHaveBeenCalled()
+    expect(payload.create).not.toHaveBeenCalled()
+  })
+
+  it('requests only visibility, archive and position fields and starts an empty base at 1', async () => {
+    db.exec('INSERT INTO knowledge_bases (id) VALUES (2)')
+    const response = await call('POST', { type: 'note', knowledgeBaseId: 2, title: '首篇', body: '正文' })
+    expect(response.status).toBe(201)
+    expect(payload.findByID).toHaveBeenCalledExactlyOnceWith({
+      collection: 'knowledge-bases', id: 2, depth: 0, disableErrors: true,
+      select: { archivedAt: true, effectiveVersion: true, restricted: true },
+    })
+    expect(payload.find).toHaveBeenCalledExactlyOnceWith({
+      collection: 'notes', depth: 0, limit: 1, pagination: false, sort: '-position',
+      select: { position: true }, where: { base: { equals: 2 } },
+    })
+    expect(db.prepare('SELECT position FROM notes WHERE base_id = 2').get()).toEqual({ position: 1 })
+  })
+
+  it.each(['draft', 'withdrawn', 'published'])('appends after a restricted %s note in the same base', async (status) => {
+    db.exec(`
+      INSERT INTO knowledge_bases (id) VALUES (2);
+      INSERT INTO notes (base_id, status, position) VALUES (2, 'published', 99);
+    `)
+    db.prepare('INSERT INTO notes (base_id, status, position, restricted) VALUES (1, ?, 7, 1)').run(status)
+    const response = await call('POST', { type: 'note', knowledgeBaseId: 1, title: '新笔记', body: '正文' })
+    expect(response.status).toBe(201)
+    const { id } = await response.json() as { id: number }
+    expect(db.prepare('SELECT base_id, position FROM notes WHERE id = ?').get(id))
+      .toEqual({ base_id: 1, position: 8 })
   })
 
   it('preserves the members audience in storage and reports the current base visibility', async () => {
