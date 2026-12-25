@@ -141,7 +141,7 @@ export async function saveProduct(id: number, input: ProductDraft, submit: boole
   const draft = productFields(input)
   const payload = await cms()
   const [latest] = (await payload.find({
-    collection: 'product-versions', where: { base: { equals: id } }, sort: '-id', depth: 0, limit: 1,
+    collection: 'product-versions', where: { base: { equals: id } }, sort: '-id', depth: 0, limit: 1, pagination: false,
   })).docs
   check(latest?.status !== 'pending', 'A version is already under review. Wait for the result.')
   if (submit) {
