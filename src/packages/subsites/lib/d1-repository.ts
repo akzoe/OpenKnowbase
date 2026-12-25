@@ -173,22 +173,22 @@ export function createD1SubsiteRepository(db: D1Database): SubsiteRepository {
     const where = userId !== undefined ? `WHERE EXISTS (SELECT 1 FROM json_each(state, '$.members') m
       WHERE json_extract(m.value, '$.userId') = ?)` : ''
     const args = userId !== undefined ? [userId] : []
-    const { results } = await db.prepare(`SELECT json_extract(state, '$.site') AS site FROM subsites
+    const rows = db.prepare(`SELECT json_extract(state, '$.site') AS site FROM subsites
       ${where} ORDER BY json_extract(state, '$.site.updatedAt') DESC, id LIMIT ? OFFSET ?`)
-      .bind(...args, limit, (page - 1) * limit).all<{ site: string }>()
-    const count = await db.prepare(`SELECT COUNT(*) AS total FROM subsites ${where}`)
-      .bind(...args).first<{ total: number }>()
-    return { rows: results.map(({ site }) => JSON.parse(site) as Subsite), total: count!.total }
+      .bind(...args, limit, (page - 1) * limit)
+    const count = db.prepare(`SELECT COUNT(*) AS total FROM subsites ${where}`).bind(...args)
+    const [sites, totals] = await db.batch([rows, count]) as [D1Result<{ site: string }>, D1Result<{ total: number }>]
+    return { rows: sites.results.map(({ site }) => JSON.parse(site) as Subsite), total: totals.results[0].total }
   }
 
   async function listChanges(id: string, { page, limit }: Pagination, versions: boolean) {
     const where = `WHERE subsite_id = ?${versions ? ' AND version_no IS NOT NULL' : ''}`
     const columns = versions ? 'audit, version_no, snapshot' : 'audit'
-    const { results } = await db.prepare(`SELECT ${columns} FROM subsite_changes ${where}
-      ORDER BY revision DESC LIMIT ? OFFSET ?`).bind(id, limit, (page - 1) * limit).all<Change>()
-    const count = await db.prepare(`SELECT COUNT(*) AS total FROM subsite_changes ${where}`)
-      .bind(id).first<{ total: number }>()
-    return { results, total: count!.total }
+    const rows = db.prepare(`SELECT ${columns} FROM subsite_changes ${where}
+      ORDER BY revision DESC LIMIT ? OFFSET ?`).bind(id, limit, (page - 1) * limit)
+    const count = db.prepare(`SELECT COUNT(*) AS total FROM subsite_changes ${where}`).bind(id)
+    const [changes, totals] = await db.batch([rows, count]) as [D1Result<Change>, D1Result<{ total: number }>]
+    return { results: changes.results, total: totals.results[0].total }
   }
 
   const orderQuery = `SELECT order_number AS orderNumber, subsite_id AS subsiteId,
