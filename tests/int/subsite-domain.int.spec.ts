@@ -1,3 +1,4 @@
+import * as fc from 'fast-check'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { getPlatformProxy } from 'wrangler'
 import { openSubsite, type ServiceResult, type SubsiteService, type Action } from '@/packages/subsites/create'
@@ -57,6 +58,78 @@ async function create(slug: string) {
   }
   return { subsiteId, run, addPage, input }
 }
+
+describe('draft navigation validation', () => {
+  // Commands reject cycles. Seed the stored graph directly to exercise validation of bad drafts.
+  async function validateNavigation(slug: string, navigation: unknown[]) {
+    const { subsiteId, addPage } = await create(slug)
+    await addPage()
+    await db.prepare("UPDATE subsites SET state = json_set(state, '$.navigation', json(?)) WHERE id = ?")
+      .bind(JSON.stringify(navigation), subsiteId).run()
+    return data(await service.validateDraft(owner, subsiteId))
+  }
+
+  const target = { kind: 'group' }
+
+  it('interleaves target and parent issues with cycles, including tails but not descendants of missing parents', async () => {
+    const { issues } = await validateNavigation('mixed-navigation', [
+      { id: 'tail', parentId: 'a', target: { kind: 'page', pageId: 'absent' } },
+      { id: 'orphan', parentId: 'gone', target: { kind: 'placement', placementId: 'missing' } },
+      { id: 'a', parentId: 'b', target },
+      { id: 'child', parentId: 'orphan', target },
+      { id: 'b', parentId: 'a', target },
+      { id: 'self', parentId: 'self', target },
+      { id: 'other', parentId: 'tail', target },
+    ])
+    expect(issues).toEqual([
+      { code: 'MISSING_PAGE', sourceId: 'tail', targetId: 'absent' },
+      { code: 'NAVIGATION_CYCLE', itemId: 'tail' },
+      { code: 'MISSING_PLACEMENT', sourceId: 'orphan', targetId: 'missing' },
+      { code: 'MISSING_NAVIGATION_PARENT', itemId: 'orphan' },
+      { code: 'NAVIGATION_CYCLE', itemId: 'a' },
+      { code: 'NAVIGATION_CYCLE', itemId: 'b' },
+      { code: 'NAVIGATION_CYCLE', itemId: 'self' },
+      { code: 'NAVIGATION_CYCLE', itemId: 'other' },
+    ])
+  })
+
+  it('matches per-row ancestor walks on random small graphs, including duplicate IDs', async () => {
+    // Batch disjoint graphs into one draft to avoid a D1 round trip per sample.
+    const edge = fc.record({
+      id: fc.integer({ min: 0, max: 7 }),
+      parent: fc.option(fc.integer({ min: 0, max: 8 })),
+    })
+    const graphs = await fc.sample(fc.array(edge, { minLength: 1, maxLength: 16 }), {
+      seed: 4722, numRuns: 256,
+    })
+    const navigation = graphs.flatMap((graph, i) => graph.map(({ id, parent }) => ({
+      id: `${i}:${id}`, parentId: parent === null ? null : `${i}:${parent}`, target,
+    })))
+    const parents = new Map(navigation.map(({ id, parentId }) => [id, parentId]))
+    const expected = []
+    for (const { id, parentId } of navigation) {
+      if (parentId !== null && !parents.has(parentId)) {
+        expected.push({ code: 'MISSING_NAVIGATION_PARENT', itemId: id })
+      }
+      const seen = new Set([id])
+      let next = parentId
+      while (next !== null && !seen.has(next)) {
+        seen.add(next)
+        next = parents.get(next) ?? null
+      }
+      if (next !== null) expected.push({ code: 'NAVIGATION_CYCLE', itemId: id })
+    }
+    expect((await validateNavigation('random-navigation', navigation)).issues).toEqual(expected)
+  })
+
+  it('validates a deep child-first chain without recursion', async () => {
+    const size = 20_000
+    const chain = Array.from({ length: size }, (_, i) => ({
+      id: String(i), parentId: i + 1 === size ? null : String(i + 1), target,
+    }))
+    expect(await validateNavigation('deep-navigation', chain)).toEqual({ valid: true, issues: [] })
+  })
+})
 
 describe('D1 subsite commands', () => {
   it('rejects mismatched command data before advancing the revision', async () => {
