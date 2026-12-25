@@ -230,10 +230,13 @@ export function relationId(value: number | { id: number }) {
   return typeof value === 'number' ? value : value.id
 }
 
+const workspaceTime = new Intl.DateTimeFormat('zh-CN', {
+  timeZone: 'Asia/Shanghai', dateStyle: 'medium', timeStyle: 'short',
+})
+
 export function time(value: string) {
-  return new Date(value).toLocaleString('zh-CN', {
-    timeZone: 'Asia/Shanghai', dateStyle: 'medium', timeStyle: 'short',
-  })
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? 'Invalid Date' : workspaceTime.format(date)
 }
 
 export function price(fen: number) {
