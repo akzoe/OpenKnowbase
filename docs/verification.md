@@ -71,6 +71,10 @@ node scripts/wait-for-check.mjs "$job/result" 60
 2. 跑护栏：升级时核对 [pnpm 补丁登记](../pnpm-workspace.yaml)，装好依赖后运行 `pnpm run test:int tests/int/loginAttempts.int.spec.ts`。完成标准：[三个用例](../tests/int/loginAttempts.int.spec.ts)用内存数据模拟并发和单次失败，锁定状态、会话和写入字段都对。
 3. 移除补丁前置条件：上游提供同等修复时，在隔离副本验证去掉补丁后用例仍通过，再决定。这里没有重放线上流量。
 
+## 单组守护调试
+
+用 `pnpm prove:guards --suite hono` 只调试一组。组名来自 `tests/int/<组名>.int.spec.ts`，可选组见[故障清单](../scripts/prove-guards.ts)。工具先跑整组，再逐一注入本组故障，恢复后重跑整组。未知组名会失败。全量验收仍用 `pnpm prove:guards`。
+
 ## 会员笔记反例
 
 触发：改写入接口，或判断只看回执。原理：`POST /api/v1/write` 的回执来自请求，保存的阅读范围来自写入数据。只看成功回执会漏掉把会员笔记存成公开笔记。详见[写入接口](api.md#子站与脚本)。

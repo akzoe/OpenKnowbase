@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { cpSync, globSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
+import { parseArgs } from 'node:util'
 import { withScratch } from './with-scratch'
 
 type Fault = [suite: string, file: string, before: string, after: string, expected: RegExp]
@@ -81,9 +82,14 @@ const faults: Fault[] = [
 ]
 
 type Case = { title: string; status: string; failureMessages: string[] }
-const selected = process.argv.includes('--write')
-  ? faults.filter(([name]) => name === 'write-api')
-  : faults
+const { values } = parseArgs({
+  options: { write: { type: 'boolean' }, suite: { type: 'string' } },
+})
+assert(!values.write || values.suite === undefined, 'Choose --write or --suite')
+const suite = values.write ? 'write-api' : values.suite
+const selected = faults.filter(([name]) => suite === undefined || name === suite)
+assert(selected.length, `Unknown guard suite: ${suite}`)
+if (suite !== undefined) console.log('Focused guard check:', suite, selected.length, 'faults')
 const suites = [...new Set(selected.map(([name]) => name))]
 const testPath = (name: string) => `tests/int/${name}.int.spec.ts`
 
