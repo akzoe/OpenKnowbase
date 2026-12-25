@@ -57,7 +57,10 @@ export async function listNotes(list: Filter) {
   if (list.q) where.title = { contains: list.q }
   if (list.view === 'limited') where.restricted = { equals: true }
   where['base.archivedAt'] = { exists: false }
-  return payload.find({ collection: 'notes', ...options, where })
+  return payload.find({
+    collection: 'notes', ...options, where,
+    select: { base: true, title: true, summary: true, body: true, audience: true, status: true, restricted: true },
+  })
 }
 
 export async function listBases(list: Filter) {
@@ -69,7 +72,10 @@ export async function listBases(list: Filter) {
   if (list.view === 'restricted' || list.view === 'limited') where.restricted = { equals: true }
 
   where.archivedAt = { exists: list.view === 'archived' }
-  return payload.find({ collection: 'knowledge-bases', ...options, where })
+  return payload.find({
+    collection: 'knowledge-bases', ...options, where,
+    select: { creator: true, title: true, category: true, archivedAt: true, saleBlocked: true, saleStatus: true, restricted: true },
+  })
 }
 
 export async function reviewPage(input: { page: number; q: string; status: 'pending' | 'approved' | 'rejected' }) {
