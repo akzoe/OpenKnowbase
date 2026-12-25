@@ -8,6 +8,7 @@ import { reconciliationReport, reviewDifference, runReconciliation } from '@/pac
 import { period } from '@/packages/reconciliation/report'
 import { up } from '@/migrations/20261217_030000_reconciliation'
 import { down, up as addProvider } from '@/migrations/20261218_050000_reconciliation'
+import * as lookup from '@/migrations/20261226_020000_reconciliation'
 
 const { requireRole, database } = vi.hoisted(() => ({ requireRole: vi.fn(), database: vi.fn() }))
 vi.mock('@/packages/identity/session', () => ({ requireRole }))
@@ -18,6 +19,7 @@ vi.mock('next/navigation', () => ({ redirect: (path: string) => { throw new Erro
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
 
 let db: DatabaseSync
+const readRows = vi.fn((sql: string, args: SQLInputValue[]) => db.prepare(sql).all(...args))
 const send = vi.fn<typeof fetch>()
 const day = '2024-02-29'
 const start = '2024-02-28T16:00:00.000Z'
@@ -87,8 +89,10 @@ beforeEach(async () => {
   db = new DatabaseSync(':memory:')
   db.exec(`CREATE TABLE users(id INTEGER PRIMARY KEY, role TEXT, disabled INTEGER);
     INSERT INTO users VALUES (7,'admin',0);
-    CREATE TABLE orders(id INTEGER PRIMARY KEY,reference TEXT,amount INTEGER,status TEXT,provider TEXT,paid_at TEXT,updated_at TEXT);
-    CREATE TABLE payment_ledger(reference TEXT,payment_intent TEXT,refund_id TEXT,refund_status TEXT,updated_at TEXT,channel_scope TEXT);
+    CREATE TABLE orders(id INTEGER PRIMARY KEY,reference TEXT UNIQUE,amount INTEGER,status TEXT,provider TEXT,paid_at TEXT,updated_at TEXT);
+    CREATE INDEX orders_updated_at_idx ON orders(updated_at);
+    CREATE TABLE payment_ledger(reference TEXT PRIMARY KEY,payment_intent TEXT UNIQUE,refund_id TEXT UNIQUE,refund_status TEXT,updated_at TEXT,channel_scope TEXT);
+    CREATE INDEX ledger_queue ON payment_ledger(refund_status,updated_at);
     INSERT INTO orders VALUES (1,'${reference}',990,'refunded','airwallex','${start}','${last}'),
       (2,'sandbox',99,'paid','sandbox','${start}','${start}'),(3,'later',88,'paid','airwallex','${end}','${end}'),
       (4,'stripe',77,'paid','stripe','${start}','${start}'),(5,'other',66,'paid','airwallex','${start}','${start}'),
@@ -99,10 +103,11 @@ beforeEach(async () => {
       ('sandbox','fake',NULL,NULL,NULL,'demo:acct_test');`)
   await up(migration())
   await addProvider(migration())
+  await lookup.up(migration())
   database.mockResolvedValue({
     prepare: (sql: string) => ({ bind: (...args: SQLInputValue[]) => ({
       run: () => ({ meta: db.prepare(sql).run(...args) }),
-      all: () => ({ results: db.prepare(sql).all(...args) }),
+      all: () => ({ results: readRows(sql, args) }),
       first: () => db.prepare(sql).get(...args),
     }) }),
     batch(statements: { run: () => unknown }[]) {
@@ -177,6 +182,83 @@ describe('Airwallex daily reconciliation', () => {
     expect(items?.[3].issues).toEqual(expect.arrayContaining(['毛额扣除手续费和税费后与净额不符', '支付编号缺失或不符',
       '原交易币种与人民币不符', '原交易金额与订单不符', '结算币种不同，需核实换汇']))
     expect(items?.[4].issues).toEqual(['当日结算未见本地退款'])
+  })
+
+  it('selects exactly the half-open payment and effective refund dates in order ID order, even after index rollback', async () => {
+    db.exec(`INSERT INTO orders VALUES
+      (7,'ledger',10,'paid','airwallex',NULL,'${end}'),
+      (8,'confirmed',20,'refunded','airwallex','${end}','${start}'),
+      (9,'shadowed',30,'refunded','airwallex','${end}','${end}'),
+      (10,'final',40,'paid','airwallex','${last}','${last}'),
+      (11,'outside',50,'paid','airwallex','2024-02-28T15:59:59.999Z','${start}');
+      INSERT INTO payment_ledger VALUES
+      ('ledger',NULL,NULL,'succeeded','${start}','demo:acct_test'),
+      ('confirmed',NULL,NULL,'failed','${end}','demo:acct_test'),
+      ('shadowed',NULL,NULL,'succeeded','${last}','demo:acct_test'),
+      ('final',NULL,NULL,NULL,NULL,'demo:acct_test'),
+      ('outside',NULL,NULL,'succeeded','${end}','demo:acct_test')`)
+    list([])
+    const indexed = await run()
+    // The comparison also filters dates, so check for extra rows before that filter.
+    expect(readRows).toHaveReturnedWith([
+      expect.objectContaining({ reference, refundedAt: last }),
+      expect.objectContaining({ reference: 'ledger', refundedAt: start }),
+      expect.objectContaining({ reference: 'confirmed', refundedAt: start }),
+      expect.objectContaining({ reference: 'final', refundedAt: null }),
+    ])
+    expect(indexed.run.summary?.local).toEqual({ count: 5, payments: 1030, refunds: -1020 })
+    expect(indexed.items?.map(row => [row.order?.reference, row.kind])).toEqual([
+      [reference, 'payment'], [reference, 'refund'], ['ledger', 'refund'], ['confirmed', 'refund'], ['final', 'payment'],
+    ])
+    await lookup.down(migration())
+    list([])
+    const rolledBack = await run()
+    expect(rolledBack.run.summary).toEqual(indexed.run.summary)
+    const snapshots = (id: string) => db.prepare('SELECT difference,snapshot FROM reconciliation_items WHERE run_id=? ORDER BY id').all(id)
+    expect(snapshots(rolledBack.run.id)).toEqual(snapshots(indexed.run.id))
+    await lookup.up(migration())
+  })
+
+  it('matches each cross-day key independently, deduplicates overlaps and scopes every match to the provider and merchant', async () => {
+    const both = 'b'.repeat(32)
+    db.exec(`UPDATE orders SET paid_at='${end}',updated_at='${end}' WHERE id=1;
+      INSERT INTO orders VALUES (7,'refund-only',990,'refunded','airwallex','${end}','${end}'),
+        (8,'${both}',990,'refunded','airwallex','${start}','${last}');
+      INSERT INTO payment_ledger VALUES ('refund-only',NULL,'rfd_only','succeeded','${end}','demo:acct_test'),
+        ('${both}','int_b','rfd_b','succeeded','${last}','demo:acct_test')`)
+    batch([
+      { ...payment, payment_intent_id: null },
+      ...['int_4', 'int_2', 'int_3', 'pi_5'].map(id => ({ ...payment, transaction_id: `ftx_${id}`, order_id: null, payment_intent_id: id })),
+      { ...refund, order_id: null, payment_intent_id: null, source_id: 'rfd_only' },
+      { ...payment, transaction_id: 'ftx_b', order_id: both, payment_intent_id: 'int_b', source_id: 'att_b' },
+      { ...refund, transaction_id: 'ftx_r', order_id: both, payment_intent_id: 'int_b', source_id: 'rfd_b' },
+    ], 37.2)
+    const result = await run()
+    expect(result.run.summary).toMatchObject({ count: 8, differences: 6, local: { payments: 990, refunds: -990, count: 2 } })
+    expect(result.items?.map(item => item.order?.reference)).toEqual([
+      reference, 'later', undefined, undefined, undefined, 'refund-only', both, both,
+    ])
+  })
+
+  it('waits for the last page before reading orders and persists no partial results on a dropped connection', async () => {
+    list([{ ...settlement, amount: -0.4 }])
+    list([payment], true, 'next')
+    let reply!: (response: Response) => void
+    send.mockReturnValueOnce(new Promise(resolve => { reply = resolve }))
+    const pending = run()
+    await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(3))
+    expect(readRows).not.toHaveBeenCalled()
+    expect(db.prepare('SELECT id FROM reconciliation_runs').all()).toEqual([])
+    reply(Response.json({ items: [refund], has_more: false }))
+    const complete = await pending
+    expect(complete.run.summary).toMatchObject({ count: 2, differences: 0 })
+    list([{ ...settlement, amount: -0.4 }])
+    list([payment], true, 'next')
+    send.mockRejectedValueOnce(new TypeError('connection reset'))
+    const failed = await run()
+    expect(failed.run).toMatchObject({ pages: 0, summary: null })
+    expect(failed.items).toEqual([])
+    expect((await reconciliationReport(complete.run.id, 1, false))?.items).toEqual(complete.items)
   })
 
   it('checks the refund ID, source, sign and original payment across settlement days', async () => {
