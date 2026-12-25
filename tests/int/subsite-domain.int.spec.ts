@@ -56,7 +56,9 @@ async function create(slug: string) {
     data(await run('set_home_page', { pageId }))
     return pageId
   }
-  return { subsiteId, run, addPage, input }
+  const addGroup = async (label: string, parentId: string | null = null) =>
+    String(data(await run('create_navigation_item', { label, parentId, target: { kind: 'group' } })).extra.id)
+  return { subsiteId, run, addPage, addGroup, input }
 }
 
 describe('draft navigation validation', () => {
@@ -230,13 +232,72 @@ describe('D1 subsite commands', () => {
     expect(await read()).toMatchObject({ ok: false })
   })
 
-  it('rejects indirect navigation cycles, incomplete reorders and dangling targets', async () => {
-    const { subsiteId, run, addPage } = await create('navigation')
+  it('removes a reordered subtree including every sibling branch without renumbering survivors', async () => {
+    const { subsiteId, run, addGroup } = await create('navigation-delete')
+    const root = await addGroup('root')
+    const branch = await addGroup('branch', root)
+    const keep = await addGroup('keep', root)
+    const children = []
+    for (let i = 0; i < 6; i++) children.push(await addGroup(`child-${i}`, branch))
+    const first = await addGroup('first', children[0])
+    const last = await addGroup('last', children[5])
+    const ids = [last, keep, ...children, root, branch, first]
+    data(await run('reorder_navigation', { ids }))
+    data(await run('delete_navigation_item', { itemId: branch }))
+    const rows = async () => data(await service.listNavigation(owner, subsiteId, pagination)).rows
+    expect(await rows()).toMatchObject([
+      { id: keep, parentId: root, sortNo: 1 }, { id: root, parentId: null, sortNo: 8 },
+    ])
+    data(await run('delete_navigation_item', { itemId: keep }))
+    expect(await rows()).toMatchObject([{ id: root }])
+  })
+
+  it('reports cycles and missing navigation IDs without committing failed edits', async () => {
+    const { subsiteId, run, addGroup } = await create('navigation-errors')
+    const root = await addGroup('root')
+    const child = await addGroup('child', root)
+    const leaf = await addGroup('leaf', child)
+    const missing = crypto.randomUUID()
+    for (const parentId of [root, child, leaf]) {
+      expect(await run('update_navigation_item', { itemId: root, parentId })).toMatchObject({
+        ok: false, code: 'CONFLICT', details: { reason: 'NAVIGATION_CYCLE' },
+      })
+    }
+    for (const action of ['update_navigation_item', 'delete_navigation_item'] as const) {
+      expect(await run(action, { itemId: missing })).toMatchObject({
+        ok: false, code: 'NOT_FOUND', details: { reason: 'ITEM_NOT_FOUND' },
+      })
+    }
+    expect(await run('update_navigation_item', { itemId: leaf, parentId: missing })).toMatchObject({
+      ok: false, code: 'NOT_FOUND', details: { reason: 'PARENT_NOT_FOUND' },
+    })
+    expect(data(await service.getNavigationItem(owner, subsiteId, root)).parentId).toBeNull()
+    data(await run('update_navigation_item', { itemId: leaf, label: 'edited' }))
+    expect(data(await service.getNavigationItem(owner, subsiteId, leaf)).parentId).toBe(child)
+  })
+
+  it('checks the entire existing ancestor path even on a label-only edit', async () => {
+    const { subsiteId, run, addGroup } = await create('navigation-ancestors')
+    const root = await addGroup('root')
+    const child = await addGroup('child', root)
+    const leaf = await addGroup('leaf', child)
+    // Simulate a stored draft with a broken ancestor, then a loop not involving the edited item.
+    for (const [parent, reason] of [[crypto.randomUUID(), 'PARENT_NOT_FOUND'], [child, 'NAVIGATION_CYCLE']]) {
+      await db.prepare("UPDATE subsites SET state = json_set(state, '$.navigation[0].parentId', ?) WHERE id = ?")
+        .bind(parent, subsiteId).run()
+      expect(await run('update_navigation_item', { itemId: leaf, label: 'edited' })).toMatchObject({
+        ok: false, details: { reason },
+      })
+    }
+    data(await run('delete_navigation_item', { itemId: root }))
+    expect(data(await service.listNavigation(owner, subsiteId, pagination)).total).toBe(0)
+  })
+
+  it('rejects incomplete reorders and dangling targets', async () => {
+    const { subsiteId, run, addPage, addGroup } = await create('navigation')
     await addPage()
-    const target = { kind: 'group' }
-    const parentId = data(await run('create_navigation_item', { label: '街区', target })).extra.id
-    const child = data(await run('create_navigation_item', { label: '路口', target, parentId })).extra.id
-    expect(await run('update_navigation_item', { itemId: parentId, parentId: child })).toMatchObject({ ok: false })
+    const parentId = await addGroup('街区')
+    const child = await addGroup('路口', parentId)
     expect(await run('reorder_navigation', { ids: [child, child] })).toMatchObject({ ok: false })
     data(await run('reorder_navigation', { ids: [child, parentId] }))
     data(await run('delete_navigation_item', { itemId: parentId }))

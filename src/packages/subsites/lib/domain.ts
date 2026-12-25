@@ -90,6 +90,24 @@ function changed(type: string, id: string, extra: Record<string, unknown> = {}):
   return { status: 'changed', type, id, extra: type === 'subsite' ? extra : { targetId: id, ...extra } }
 }
 
+function navigationSubtree(navigation: SubsiteNavigationItem[], rootId: string) {
+  const removed = new Set([rootId])
+  if (!navigation.some((item) => item.parentId === rootId)) return removed
+
+  const children = new Map<string, string[]>()
+  for (const { id, parentId } of navigation) {
+    if (parentId === null) continue
+    const siblings = children.get(parentId)
+    if (siblings) siblings.push(id)
+    else children.set(parentId, [id])
+  }
+  // Set iteration visits newly added descendants once, even after a reorder or a cycle.
+  for (const id of removed) {
+    for (const child of children.get(id) ?? []) removed.add(child)
+  }
+  return removed
+}
+
 // Apply to a freshly loaded, isolated copy. Nothing is durable until the revision check commits.
 export function applyCommand(
   state: SiteState,
@@ -188,13 +206,16 @@ export function applyCommand(
       if (!item) return missing('ITEM_NOT_FOUND')
       if (data.parentId !== undefined) item.parentId = data.parentId
       let ancestor = item.parentId
+      let byId: Map<string, SubsiteNavigationItem> | undefined
       const visited = new Set<string>([item.id])
       while (ancestor) {
         if (visited.has(ancestor)) return rejected('NAVIGATION_CYCLE')
         visited.add(ancestor)
-        const parent = navigation.find((n) => n.id === ancestor)
+        const parent = byId ? byId.get(ancestor) : navigation.find((n) => n.id === ancestor)
         if (!parent) return missing('PARENT_NOT_FOUND')
         ancestor = parent.parentId
+        // A direct child of a root needs just one lookup. Index only longer paths.
+        if (ancestor && !byId) byId = new Map(navigation.map((n) => [n.id, n]))
       }
       item.label = data.label ?? item.label
       item.target = data.target ?? item.target
@@ -205,10 +226,7 @@ export function applyCommand(
     }
     case 'delete_navigation_item': {
       if (!navigation.some((n) => n.id === data.itemId)) return missing('ITEM_NOT_FOUND')
-      const removed = new Set([data.itemId])
-      for (const id of removed) {
-        for (const item of navigation) if (item.parentId === id) removed.add(item.id)
-      }
+      const removed = navigationSubtree(navigation, data.itemId)
       state.navigation = navigation.filter((n) => !removed.has(n.id))
       return changed('navigation_item', data.itemId)
     }
