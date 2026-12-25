@@ -73,7 +73,7 @@
       "path": "0",
       "counterexample": "[[96402,13,68692],\"$|s\"]",
       "observed": "Start reading",
-      "testHash": "05f2ec76ddbf831877736c89e5995f1d014fc274ee3b5adcb242fd8555bdf171"
+      "testHash": "d933eeb541f80fd7efa538246149605d4664336bf0f52682d4cf6fc5704c2dc9"
     },
     {
       "test": "tests/int/access.int.spec.ts",
@@ -91,7 +91,7 @@
       "path": "0",
       "counterexample": "[[{\"position\":0,\"notes\":[{\"position\":0,\"audience\":\"members\"}]},{\"position\":1,\"notes\":[{\"position\":0,\"audience\":\"members\"}]}],[{\"position\":0,\"audience\":\"members\"}]]",
       "observed": "next note in section order",
-      "testHash": "05f2ec76ddbf831877736c89e5995f1d014fc274ee3b5adcb242fd8555bdf171"
+      "testHash": "d933eeb541f80fd7efa538246149605d4664336bf0f52682d4cf6fc5704c2dc9"
     },
     {
       "test": "tests/int/access.int.spec.ts",
@@ -109,7 +109,7 @@
       "path": "0",
       "counterexample": "[[96402,13,68692],\"$|s\"]",
       "observed": "Continue reading",
-      "testHash": "05f2ec76ddbf831877736c89e5995f1d014fc274ee3b5adcb242fd8555bdf171"
+      "testHash": "d933eeb541f80fd7efa538246149605d4664336bf0f52682d4cf6fc5704c2dc9"
     },
     {
       "test": "tests/int/account.int.spec.ts",
