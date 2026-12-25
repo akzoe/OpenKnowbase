@@ -27,7 +27,10 @@ export async function readRasterUpload(request: Request, maxBytes: number, field
   if (Number(request.headers.get('content-length')) > maxBody) return 'oversize'
   // Bound chunked requests as well, before allowing the multipart parser to buffer them.
   const reader = request.body.getReader()
-  const chunks: Uint8Array[] = []
+  // Keep one part per 64 KiB, not one per read (which may be tiny or empty).
+  const blocks: Uint8Array[] = []
+  let block = new Uint8Array(Math.min(64 * 1024, maxBody))
+  let used = 0
   let size = 0
   while (true) {
     const { done, value } = await reader.read()
@@ -37,9 +40,28 @@ export async function readRasterUpload(request: Request, maxBytes: number, field
       await reader.cancel()
       return 'oversize'
     }
-    chunks.push(value)
+    let offset = 0
+    while (offset < value.byteLength) {
+      if (used === block.length) {
+        blocks.push(block)
+        block = new Uint8Array(block.length)
+        used = 0
+      }
+      const count = Math.min(block.length - used, value.byteLength - offset)
+      block.set(count === value.byteLength ? value : value.subarray(offset, offset + count), used)
+      used += count
+      offset += count
+    }
   }
-  const body = new Response(new Blob(chunks), { headers: { 'content-type': type } })
+  if (used) blocks.push(block.subarray(0, used))
+  // Pass the bounded blocks to the multipart parser without another Blob copy.
+  const stream = new ReadableStream<Uint8Array>({
+    start(controller) {
+      for (const bytes of blocks) controller.enqueue(bytes)
+      controller.close()
+    },
+  })
+  const body = new Response(stream, { headers: { 'content-type': type } })
   const form = await body.formData().catch(() => null)
   if (!form || Array.from(form.keys()).length !== 1) return null
   const file = form.get(field)
