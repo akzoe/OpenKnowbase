@@ -79,6 +79,21 @@ async function createUser(data: Extract<WriteInput, { type: 'user' }>) {
   return reply({ ok: true, type: 'user', id: user.id }, 201)
 }
 
+function noteSummary(body: string) {
+  const limit = 160
+  let summary = ''
+  while (body) {
+    const chunk = body.slice(0, limit - summary.length)
+    summary += chunk.replace(/\s+/g, ' ')
+    if (summary.length === limit || chunk.length === body.length) break
+
+    body = body.slice(chunk.length)
+    // A whitespace run crossing the chunk boundary already contributed its space.
+    if (summary.endsWith(' ')) body = body.replace(/^\s+/, '')
+  }
+  return summary
+}
+
 async function createNote(data: Extract<WriteInput, { type: 'note' }>) {
   const payload = await cms()
   const base = await payload.findByID({
@@ -103,7 +118,7 @@ async function createNote(data: Extract<WriteInput, { type: 'note' }>) {
     data: {
       base: base.id,
       title: data.title,
-      summary: data.summary ?? data.body.replace(/\s+/g, ' ').slice(0, 160),
+      summary: data.summary ?? noteSummary(data.body),
       body: data.body,
       audience: data.audience,
       status: 'published',
