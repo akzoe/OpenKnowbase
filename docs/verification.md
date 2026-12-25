@@ -30,6 +30,21 @@
 
 [容器脚本](../scripts/wf-run.sh)准备依赖时可联网，三种模式的应用容器断开外网；具体顺序以[执行脚本](../scripts/wf-check.sh)为准。`pnpm deploy` 先执行[生产准入检查](operations.md#版本准入与回滚)，通过后再迁移远程库并发布应用，[发布脚本](../scripts/release-cloudflare.sh)同样会改远端。日常验收不发布。
 
+## 等待后台检查
+
+给每次检查创建独立目录。检查结束后，先写退出码，再用同目录的 `mv` 发布结果。下面的例子只启动一次本地检查。
+
+```bash
+mkdir -p tmp
+job=$(mktemp -d tmp/check-job.XXXXXXXX) || exit 1
+echo "$job"
+( code=0; pnpm check:local >"$job/log" 2>&1 || code=$?
+  echo "$code" >"$job/next" && mv "$job/next" "$job/result" ) &
+node scripts/wait-for-check.mjs "$job/result" 60
+```
+
+最后一行可单独重复，传入原路径。工具读到结果就返回相同的退出码。传 0 秒可立即查状态。提示 `No exit status yet` 并返回 124 时，原任务可能仍在运行，保留目录，别重复启动。若任务自身退出 124，工具会显示 `Check exited with 124`。仍需核对日志里的用例和跳过项。
+
 ## 失败恢复
 
 1. 记下首个失败：命令、输入、预期、实际结果、退出码。去掉个人信息和密钥。对比改动前结果，分清环境故障、已有失败和本次引入的错误。完成标准：失败能由一条命令复现，或已确认是环境问题。
