@@ -1,7 +1,14 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { requireRole } from '@/packages/identity/session'
-import { availableCreators, adminBase, adminSections, adminNotes, adminNote } from '@/packages/publishing/admin'
+import {
+  availableCreators,
+  adminBase,
+  adminSections,
+  adminSectionOptions,
+  adminNotes,
+  adminNote,
+} from '@/packages/publishing/admin'
 import { cn } from '@/lib/cn'
 import { AdminNav, type PageProps } from '../../workspace'
 import workspace from '../../workspace.module.css'
@@ -198,15 +205,8 @@ function SectionForm({ base, section }: { base: number; section?: Sections[numbe
   )
 }
 
-async function Notes({
-  base,
-  sections,
-  selected,
-}: {
-  base: number
-  sections: Sections
-  selected?: string | string[]
-}) {
+async function Notes({ base, selected }: { base: number; selected?: string | string[] }) {
+  const sections = await adminSectionOptions(base)
   const next = home + '/' + base + '?tab=notes'
   const path = '/' + base + '/notes'
   if (!selected) {
@@ -332,8 +332,6 @@ export default async function ManagePage({
   const base = id === 'new' ? null : await adminBase(key(id))
   if (!base && id !== 'new') notFound()
   const tab = query.note ? 'notes' : query.tab === 'sections' || query.tab === 'notes' ? query.tab : 'settings'
-  const sections =
-    base && !base.archivedAt && !base.restricted && tab !== 'settings' ? await adminSections(base.id) : []
   return (
     <main className={cn('wrap page', workspace.workspace)}>
       <AdminNav section="kbs" />
@@ -395,12 +393,12 @@ export default async function ManagePage({
                   按排序从小到大显示。同序按创建先后排列，未分栏笔记排在最后。空栏目不在前台显示。
                 </p>
                 <SectionForm base={base.id} />
-                {sections.map((section) => (
+                {(await adminSections(base.id)).map((section) => (
                   <SectionForm key={section.id} base={base.id} section={section} />
                 ))}
               </>
             ) : (
-              <Notes base={base.id} sections={sections} selected={query.note} />
+              <Notes base={base.id} selected={query.note} />
             )}
           </>
         )}

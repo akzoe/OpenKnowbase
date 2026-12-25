@@ -1,6 +1,8 @@
 // @vitest-environment node
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite'
 import * as fc from 'fast-check'
+import { renderToReadableStream } from 'react-dom/server'
+import ManagePage from '@/app/(frontend)/admin/kbs/[id]/page'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { api } from '@/packages/http'
 import { migrations } from '@/migrations'
@@ -241,6 +243,39 @@ describe('管理员知识库管理', () => {
     expect(await call(path)).toMatchObject({ archivedAt: null, version: approved.version, saleStatus: 'stopped' })
     expect(events()[0]).toMatchObject({ actor_id: 1, target: 'knowledge-base:1' })
     expect(events().at(-2)).toMatchObject({ action: 'admin.knowledge-base.archive', reason: '重复记录' })
+  })
+
+  it('仅栏目页统计篇数，内容列表和编辑器按栏目排序和编号读取本库的编号与标题', async () => {
+    await create()
+    await create()
+    db.exec(`INSERT INTO kb_sections(base_id,title,position,updated_at) VALUES
+      (1,'Last',2,'t'),(1,'Start',1,'t'),(1,'Empty',1,'t'),(2,'Other',0,'t')`)
+    await call('/1/notes', 'POST', { ...fields, sectionId: 2 }, 201)
+    const prepare = vi.fn(statement)
+    database.mockResolvedValue({ prepare })
+    async function render(query: Record<string, string>) {
+      prepare.mockClear()
+      const page = await ManagePage({ params: Promise.resolve({ id: '1' }), searchParams: Promise.resolve(query) })
+      return new Response(await renderToReadableStream(page)).text()
+    }
+    const sectionQueries = () =>
+      prepare.mock.calls.map(([sql]) => sql).filter((sql) => /FROM\s+kb_sections\b/i.test(sql))
+    expect(await render({ tab: 'sections' })).toContain('Start · 1 篇')
+    expect(await render({ tab: 'notes' })).toContain('Start')
+    const queries = sectionQueries()
+    const editor = await render({ tab: 'sections', note: '1' })
+    expect(editor).toContain('<option value="2" selected="">Start</option>')
+    expect(editor).not.toContain('Other')
+    expect(queries).toHaveLength(1)
+    expect(sectionQueries()).toEqual(queries)
+    expect(queries[0]).not.toMatch(/\bnotes\b/i)
+    expect(db.prepare(queries[0]).all(1)).toEqual([
+      { id: 2, title: 'Start' },
+      { id: 3, title: 'Empty' },
+      { id: 1, title: 'Last' },
+    ])
+    await render({ tab: 'settings' })
+    expect(sectionQueries()).toEqual([])
   })
 
   it('修改栏目、跨栏移动和发布笔记，拒绝跨库、旧表单、删除非空栏目和公开会员正文', async () => {
