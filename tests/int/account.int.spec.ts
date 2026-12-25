@@ -23,6 +23,9 @@ const site = 'https://reader.example'
 const now = Date.parse('2026-12-14T00:00:00.000Z')
 const day = (offset: number) => new Date(now + offset * 86_400_000).toISOString()
 let db: DatabaseSync
+const batch = vi.fn((statements: { sql: string }[]) =>
+  statements.map(({ sql }) => ({ success: true, results: db.prepare(sql).all() })),
+)
 
 beforeEach(() => {
   vi.resetAllMocks()
@@ -61,8 +64,9 @@ beforeEach(() => {
     INSERT INTO product_versions VALUES(10, 1, 'approved', '第一册', 990, 0), (20, 2, 'approved', '第二册', 100, 1200);
   `)
   database.mockResolvedValue({
+    batch,
     prepare: (sql: string) => ({
-      first: () => db.prepare(sql).get(),
+      sql,
       bind: (...values: SQLInputValue[]) => ({ all: () => ({ results: db.prepare(sql).all(...values) }) }),
     }),
   })
@@ -122,6 +126,27 @@ describe('reader library', () => {
 })
 
 describe('account APIs', () => {
+  it('checks both schema probes in one batch on an empty database', async () => {
+    db.exec('DELETE FROM users; DELETE FROM knowledge_bases; DELETE FROM product_versions')
+    const response = await ready()
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({ status: 'ready' })
+    expect(batch).toHaveBeenCalledTimes(1)
+    const [probes] = batch.mock.calls[0]
+    expect(probes).toHaveLength(2)
+    for (const { sql } of probes) expect(sql).toMatch(/^SELECT [\s\S]+ LIMIT 0$/)
+  })
+
+  it('fails closed when the binding is unavailable or a probe result is missing or unsuccessful', async () => {
+    database.mockRejectedValueOnce(new Error('missing binding'))
+    expect((await ready()).status).toBe(503)
+    const ok = { success: true, results: [] }
+    batch.mockReturnValueOnce([ok])
+    expect((await ready()).status).toBe(503)
+    batch.mockReturnValueOnce([ok, { success: false, results: [] }])
+    expect((await ready()).status).toBe(503)
+  })
+
   it('returns only public health fields even if the domain migration is missing', async () => {
     expect(await live().json()).toEqual({ status: 'alive' })
     expect(database).not.toHaveBeenCalled()

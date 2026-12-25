@@ -51,7 +51,7 @@ function batch(statements: ReturnType<typeof prepare>[]) {
   try {
     const results = statements.map(statement => {
       const rows = statement.all()
-      return { ...rows, meta: db.prepare('SELECT changes() AS changes').get() }
+      return { success: true, ...rows, meta: db.prepare('SELECT changes() AS changes').get() }
     })
     db.exec('COMMIT')
     return results
