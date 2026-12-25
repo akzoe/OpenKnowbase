@@ -35,7 +35,8 @@
     "test:properties": "pnpm run test:local -t '\\[(L|H)[0-9]+\\]'",
     "test:int": "cross-env NODE_OPTIONS=--no-deprecation vitest run --config ./vitest.config.mts",
     "lint:boundaries": "depcruise -c .dependency-cruiser.cjs -T err src tests scripts *.config.* vitest.setup.ts",
-    "typecheck": "pnpm run lint:boundaries && next typegen && tsc --noEmit"
+    "typecheck": "pnpm run lint:boundaries && next typegen && tsc --noEmit",
+    "typecheck:watch": "next typegen && tsc --noEmit --incremental false --watch --preserveWatchOutput"
   },
   "dependencies": {
     "@opennextjs/cloudflare": "1.20.1",
