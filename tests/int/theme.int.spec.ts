@@ -71,7 +71,7 @@ it('主题使用方只引用当前入口提供的变量', async () => {
     expect(missing(text, [...base, ...inherited, ...declarations(rules)]), file).toEqual([])
   }
 
-  const html = new DOMParser().parseFromString(await GET(new Request('https://example.com/learn/retired')).text(), 'text/html')
+  const html = new DOMParser().parseFromString(await GET(new Request('https://example.com/learn/unknown-page')).text(), 'text/html')
   expect(html.querySelector('link[rel="stylesheet"][href="/theme.css"]')).not.toBeNull()
   const inline = Array.from(html.querySelectorAll('style'), style => style.textContent).join('\n')
   expect(inline).toContain('var(')

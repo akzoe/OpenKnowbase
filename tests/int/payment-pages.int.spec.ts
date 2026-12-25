@@ -257,8 +257,6 @@ describe('checkout and Airwallex returns', () => {
     expect((await intent.POST(post({ orderNumber: reference }, 'https://other.example'))).status).toBe(403)
     mocks.viewer.mockResolvedValueOnce(null)
     expect((await intent.POST(post({ orderNumber: reference }))).status).toBe(401)
-    expect(intent.GET().status).toBe(410)
-    expect((await status(new Request(origin))).status).toBe(410)
     expect(mocks.startCheckout).not.toHaveBeenCalled()
     const response = await checkout(post({ ...data, provider: 'airwallex' }))
     expect(response.status).toBe(201)

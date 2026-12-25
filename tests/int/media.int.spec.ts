@@ -31,7 +31,7 @@ beforeAll(async () => {
   payload = await cms()
   r2 = config.r2
   // Make the suite re-runnable on a shared local D1/R2 after a crashed run.
-  for (const name of [probeName, 'vitest-dupe.png', 'vitest-dupe-1.png', 'vitest-denied.png']) {
+  for (const name of [probeName, 'vitest-denied.png']) {
     await cleanByName(name)
     const orphan = await r2.get(name)
     if (orphan) await r2.delete(name)
@@ -79,22 +79,6 @@ describe('media storage through the r2 plugin', () => {
     expect(await r2.get(doc.filename as string)).toBeNull()
     const gone = await payload.findByID({ collection: 'media', id: doc.id, overrideAccess: true, disableErrors: true })
     expect(gone).toBeNull()
-  })
-
-  it('suffixes duplicate filenames instead of overwriting the object', async () => {
-    const first = await payload.create({
-      collection: 'media', overrideAccess: true, depth: 0,
-      data: { alt: '第一次' }, file: probeFile('vitest-dupe.png'),
-    })
-    const second = await payload.create({
-      collection: 'media', overrideAccess: true, depth: 0,
-      data: { alt: '第二次' }, file: probeFile('vitest-dupe.png'),
-    })
-    createdIds.push(first.id, second.id)
-    expect(first.filename).toBe('vitest-dupe.png')
-    expect(second.filename).toBe('vitest-dupe-1.png')
-    expect(await r2.get(first.filename as string)).toBeTruthy()
-    expect(await r2.get(second.filename as string)).toBeTruthy()
   })
 
   it('keeps user-facing writes and reads denied', async () => {

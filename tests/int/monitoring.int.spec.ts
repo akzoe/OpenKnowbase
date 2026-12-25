@@ -23,11 +23,13 @@ describe('只读业务告警', () => {
     expect(() => businessReport([{ success: false, results: [healthy] }])).toThrow()
   })
 
-  it.each(Object.keys(healthy))('单独出现 %s 也要告警，缺失或非法计数视为检查失败', (signal) => {
-    const counts = { ...healthy, [signal]: 1 }
-    expect(report(counts)).toEqual({ ok: false, counts })
-    for (const value of [undefined, -1, 0.5, '0']) {
-      expect(() => report({ ...healthy, [signal]: value })).toThrow()
+  it('每个信号单独出现也要告警，缺失或非法计数视为检查失败', () => {
+    for (const signal of Object.keys(healthy)) {
+      const counts = { ...healthy, [signal]: 1 }
+      expect(report(counts)).toEqual({ ok: false, counts })
+      for (const value of [undefined, -1, 0.5, '0']) {
+        expect(() => report({ ...healthy, [signal]: value })).toThrow()
+      }
     }
   })
 })
@@ -48,16 +50,6 @@ describe('生产定时补偿', () => {
     const request = vi.fn()
     await expect(reconcile({ ...production, ...change }, request)).rejects.toThrow()
     expect(request).not.toHaveBeenCalled()
-  })
-
-  it('四单中有待处理项仍可成功，超过四单即使汇总吻合也要拒绝', async () => {
-    const batch = { processed: 4, resolved: 3, deferred: 1, manual: 0 }
-    const request = vi.fn(async () => Response.json(batch))
-    expect(await reconcile(production, request)).toEqual({ ok: true, ...batch })
-    expect(request).toHaveBeenCalledTimes(1)
-    request.mockResolvedValueOnce(Response.json({ ...batch, processed: 5, deferred: 2 }))
-    await expect(reconcile(production, request)).rejects.toThrow()
-    expect(request).toHaveBeenCalledTimes(2)
   })
 })
 

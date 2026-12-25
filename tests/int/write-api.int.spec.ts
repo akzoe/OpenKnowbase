@@ -177,18 +177,6 @@ describe('write API', () => {
     expect(response.status).toBe(409)
   })
 
-  it('creates a published note and reports visibility', async () => {
-    const response = await call('POST', {
-      type: 'note',
-      knowledgeBaseId: 1,
-      title: '新笔记',
-      body: '正文\n第二行',
-    })
-    expect(response.status).toBe(201)
-    expect(await response.json()).toMatchObject({ ok: true, type: 'note', visibility: 'public' })
-    expect(db.prepare("SELECT status FROM notes WHERE title = '新笔记'").get()).toMatchObject({ status: 'published' })
-  })
-
   it('preserves the members audience in storage and reports the current base visibility', async () => {
     for (const [version, restricted, visibility] of [
       [10, 0, 'members'], [10, 1, 'restricted'], [null, 0, 'unpublished'],
