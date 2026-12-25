@@ -1,4 +1,4 @@
-import { cardsFor, creatorId } from '@/packages/discovery/search'
+import { cardsFor } from '@/packages/discovery/search'
 import { getCreatorByUsername, listBases } from '@/packages/reading/catalog'
 
 export async function publicCreator(username: string) {
@@ -20,5 +20,5 @@ export async function publicCreator(username: string) {
 }
 
 export async function creatorCards(id: number) {
-  return cardsFor((await listBases()).filter(base => creatorId(base) === id))
+  return cardsFor(await listBases(id))
 }

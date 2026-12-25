@@ -8,10 +8,14 @@ export type Query = Record<string, string | string[] | undefined>
 
 export const money = (fen: number) => `¥${(fen / 100).toFixed(2)}`
 
+const dateOptions: Intl.DateTimeFormatOptions = {
+  dateStyle: 'long', timeStyle: 'short', timeZone: 'Asia/Shanghai',
+}
+const customerDate = new Intl.DateTimeFormat('en-US', dateOptions)
+const adminDate = new Intl.DateTimeFormat('zh-CN', dateOptions)
+
 export function localDate(date: string, admin = false) {
-  return new Intl.DateTimeFormat(admin ? 'zh-CN' : 'en-US', {
-    dateStyle: 'long', timeStyle: 'short', timeZone: 'Asia/Shanghai',
-  }).format(new Date(date))
+  return (admin ? adminDate : customerDate).format(new Date(date))
 }
 
 const steps = ['Confirm order', 'Payment', 'Complete']
