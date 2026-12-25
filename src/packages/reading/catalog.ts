@@ -85,6 +85,7 @@ async function findCreator(where: Where) {
     collection: 'users',
     depth: 0,
     limit: 1,
+    pagination: false,
     where: { ...where, role: { equals: 'creator' }, disabled: { equals: false } },
     select: { username: true, displayName: true, bio: true },
   })
