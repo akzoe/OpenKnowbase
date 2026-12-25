@@ -8,10 +8,12 @@ import HomePage from '@/app/(frontend)/page'
 import { GET } from '@/app/(frontend)/api/discovery/route'
 import { POST } from '@/app/(frontend)/api/discovery/events/route'
 
-const { listBases, viewer } = vi.hoisted(() => ({ listBases: vi.fn(), viewer: vi.fn() }))
+const { database, listBases, viewer } = vi.hoisted(() => ({
+  database: vi.fn(), listBases: vi.fn(), viewer: vi.fn(),
+}))
 vi.mock('@/packages/identity/session', () => ({ viewer }))
 vi.mock('@/packages/reading/catalog', () => ({ listBases, relationId: (id: number) => id }))
-vi.mock('@/packages/storage/server', () => ({ database: async () => db }))
+vi.mock('@/packages/storage/server', () => ({ database }))
 
 const site = 'https://catalog.example'
 const journeyId = crypto.randomUUID()
@@ -52,6 +54,7 @@ beforeAll(async () => {
 }, 30000)
 
 beforeEach(async () => {
+  database.mockReset().mockResolvedValue(db)
   viewer.mockReset().mockResolvedValue(null)
   vi.stubEnv('OKB_SITE_URL', site)
   await db.batch([db.prepare('DELETE FROM categories'), db.prepare('DELETE FROM discovery_events')])
@@ -251,6 +254,27 @@ describe('catalog pagination', () => {
     expect(Object.keys(feed).sort()).toEqual(['categories', 'hasMore', 'knowledgeBases'])
     expect(feed).toHaveProperty('hasMore', false)
     expect(feed.knowledgeBases).toHaveLength(300)
+  })
+})
+
+describe('empty discovery results', () => {
+  it('skips category and card lookups for an empty catalog', async () => {
+    listBases.mockResolvedValueOnce([])
+    expect(await discover(optionsFor({}))).toEqual({
+      categories: [], knowledgeBases: [], selectedCategory: null, hasMore: false, hasUndisplayedMatches: false,
+    })
+    expect(database).not.toHaveBeenCalled()
+    expect(viewer).not.toHaveBeenCalled()
+  })
+
+  it('still loads category metadata but skips cards when no bases match', async () => {
+    await db.prepare(`INSERT INTO categories VALUES ('DESIGN','art',NULL,NULL,NULL,1,1)`).run()
+    const result = await discover(optionsFor({ category: 'art', q: '不存在' }))
+    expect(result.knowledgeBases).toEqual([])
+    expect(result.selectedCategory).toMatchObject({ name: 'DESIGN', slug: 'art', kbCount: 2 })
+    expect(result.categories).toContainEqual(result.selectedCategory)
+    expect(database).toHaveBeenCalledTimes(1)
+    expect(viewer).not.toHaveBeenCalled()
   })
 })
 

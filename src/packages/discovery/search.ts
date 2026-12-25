@@ -65,6 +65,7 @@ type Badge = {
 
 // Bind the whole page once to stay below D1's parameter limit, including on long feeds.
 export async function cardsFor(bases: KnowledgeBase[]) {
+  if (bases.length === 0) return []
   const [reader, db] = await Promise.all([viewer(), database()])
   const now = new Date().toISOString()
   const { results } = await db.prepare(`
