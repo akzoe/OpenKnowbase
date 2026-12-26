@@ -124,10 +124,12 @@ set -euo pipefail
 umask 077
 node scripts/ops-recovery.mjs drill > "$EVIDENCE/restoreDrill"
 pnpm exec wrangler deployments status --config wrangler.jsonc --json | node -e 'const {versions}=JSON.parse(require("node:fs").readFileSync(0)); console.log(JSON.stringify({versions}))' > "$EVIDENCE/prod.json"
-(cd "$EVIDENCE" && shasum -a 256 ci worker previewSmoke backupManifest restoreDrill vaultReceipt)
+(cd "$EVIDENCE" && shasum -a 256 ci worker previewSmoke backupManifest restoreDrill)
 ```
 
-2. 按[准入校验](../scripts/release-evidence.mjs)和[正反例](../tests/int/operations.int.spec.ts)填写 release 记录：实际复核时间、正式来源、回退版本、兼容性和告警结论、批准记录、各文件摘要。字段以准入脚本当前格式为准。保留脱敏的 Ubuntu 报告和沙盒实测结果；独立备份账号完成对象与控制文件校验后，把备份编号、清单摘要和对象校验文件摘要记入回执。未执行的检查不填通过。
+2. 按[准入校验](../scripts/release-evidence.mjs)和[正反例](../tests/int/operations.int.spec.ts)填写 format 2 发布记录，包含实际复核时间、正式来源、回退版本、兼容性和告警结论、批准记录与五份证据摘要。独立备份回执另存，未执行的检查不填通过。
+   - `ci` 和 `worker` 均保存为 JSON。两份报告的 `commit` 必须与候选提交一致，`command` 分别为 `bash scripts/wf-ubuntu.sh ci` 和 `bash scripts/wf-ubuntu.sh worker`。
+   - `environment` 填 `wf-ubuntu Docker offline`，`workspace` 和 `sourceSha256` 取自各自运行的输出。`checks` 是非空的脱敏检查结果字符串数组，`exitCode` 必须为数字 0。
 3. 运行准入：`node scripts/ops-release.mjs gate "$EVIDENCE/release.json" "$EVIDENCE/prod.json"`。准入只验记录与证据的一致性，验不了审批人身份、日志真伪和远端备份是否可读。生产终端导出 `EVIDENCE`、`OKB_ENV=production` 和不带结尾斜线的 `OKB_SITE_URL`，清除 `CLOUDFLARE_ENV`、本地和模拟开关，再运行 `node scripts/ops-release.mjs production` 核对来源。`pnpm deploy` 和[上传脚本](../scripts/release-cloudflare.sh)都执行这道检查。
 
 准入通过后按序发布：

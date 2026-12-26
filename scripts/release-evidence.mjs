@@ -41,7 +41,14 @@ const backup = z.object({
 })
 
 export function verifyEvidence(directory, record) {
+  const run = mode => z.strictObject({
+    commit: z.literal(record.commit), command: z.literal('bash scripts/wf-ubuntu.sh ' + mode),
+    environment: z.literal('wf-ubuntu Docker offline'), workspace: proof,
+    sourceSha256: digest, checks: z.array(proof).min(1), exitCode: z.literal(0),
+  })
   const reports = {
+    ci: run('ci'),
+    worker: run('worker'),
     previewSmoke: z.strictObject({
       commit: z.literal(record.commit), environment: z.literal('ubuntu-local'),
       ci: z.literal(record.ci), worker: z.literal(record.worker), payments: z.literal('sandbox'),
@@ -51,11 +58,11 @@ export function verifyEvidence(directory, record) {
     backupManifest: backup,
     restoreDrill: backup.extend({ ok: z.literal(true), local: z.literal(true), refundRevoked: z.literal(true), objects: z.literal(2) }),
   }
-  for (const name of ['ci', 'worker', ...Object.keys(reports)]) {
+  for (const [name, schema] of Object.entries(reports)) {
     const data = readFileSync(join(directory, name))
     if (!data.length || createHash('sha256').update(data).digest('hex') !== record[name]) {
       throw Error('发布证据缺失或内容变化。')
     }
-    if (reports[name]) reports[name].parse(JSON.parse(data.toString('utf8')))
+    schema.parse(JSON.parse(data.toString('utf8')))
   }
 }
