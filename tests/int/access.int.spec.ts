@@ -192,7 +192,7 @@ describe('public catalog and audience-safe reads', () => {
       'creator.disabled': { equals: false }, 'creator.role': { equals: 'creator' },
     }
     const query = {
-      collection: 'knowledge-bases', depth: 0, pagination: false,
+      collection: 'knowledge-bases', depth: 0, pagination: false, page: 1, limit: 100,
       select: { draft: false }, sort: ['-updatedAt', '-id'],
     }
     expect(await creatorCards(8)).toMatchObject([{ id: '4' }, { id: '2', noteCount: 3 }])

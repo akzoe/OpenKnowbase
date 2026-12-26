@@ -1,18 +1,19 @@
-import { listedBaseQuery } from '@/packages/reading/catalog'
+import { collectListedBases } from '@/packages/reading/catalog'
 import { cms } from '@/packages/storage/server'
 
 export async function indexableResources() {
   const pages: { path: string; lastModified?: string }[] = []
   const payload = await cms()
-  const { docs: bases } = await payload.find({
-    ...listedBaseQuery(),
+  const bases = await collectListedBases(query => payload.find({
+    ...query,
     select: { creator: true, updatedAt: true },
-  })
+  }))
   const creators = new Set<string>()
 
-  // Keep each IN query below D1's bound parameter limit.
-  for (let offset = 0; offset < bases.length; offset += 75) {
-    const batch = bases.slice(offset, offset + 75)
+  // Payload binds each relationship ID twice, plus three visibility filters.
+  const batchSize = 48
+  for (let offset = 0; offset < bases.length; offset += batchSize) {
+    const batch = bases.slice(offset, offset + batchSize)
     const creatorIds = batch.map(({ creator }) =>
       typeof creator === 'number' ? creator : creator.id,
     )

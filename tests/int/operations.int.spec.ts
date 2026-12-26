@@ -56,22 +56,44 @@ describe('Cloudflare operations', () => {
       expect(() => gate({ ...record, ...change }, current, record.commit)).toThrow()
     }
     expect(() => verifyEvidence(dir, record)).toThrow()
-    for (const name of ['ci', 'worker']) writeFileSync(join(dir, name), data)
     const backup = { format: 1, d1Bytes: 1, d1Sha256: digest, inventorySha256: digest, objects: 2 }
-    const smoke = { commit: record.commit, environment: 'ubuntu-local', payments: 'sandbox', ci: digest, worker: digest,
-      ready: true, purchase: true, refund: true, revoked: true, media: true }
-    const save = (name: 'previewSmoke' | 'backupManifest' | 'restoreDrill', value: object) => {
-      const json = JSON.stringify(value)
+    const save = (name: 'ci' | 'worker' | 'previewSmoke' | 'backupManifest' | 'restoreDrill', value: object | string) => {
+      const json = typeof value === 'string' ? value : JSON.stringify(value)
       writeFileSync(join(dir, name), json)
       record[name] = createHash('sha256').update(json).digest('hex')
     }
+    const report = (kind: string) => ({
+      commit: record.commit, command: 'bash scripts/wf-ubuntu.sh ' + kind, sourceSha256: digest,
+      environment: 'wf-ubuntu Docker offline', workspace: '/home/wf-ubuntu/openknowbase-20261214/run.abcdefgh',
+      checks: ['passed'], exitCode: 0,
+    })
+    save('ci', report('ci'))
+    save('worker', report('worker'))
+    const preview = () => ({
+      commit: record.commit, environment: 'ubuntu-local', payments: 'sandbox', ci: record.ci, worker: record.worker,
+      ready: true, purchase: true, refund: true, revoked: true, media: true,
+    })
     save('backupManifest', backup)
     save('restoreDrill', { ...backup, ok: true, local: true, refundRevoked: true })
+    const smoke = preview()
     for (const change of [{ revoked: false }, { environment: 'staging' }, { ci: 'a'.repeat(64) }, { commit: 'c'.repeat(40) }]) {
       save('previewSmoke', { ...smoke, ...change })
       expect(() => verifyEvidence(dir, record)).toThrow()
     }
     save('previewSmoke', smoke)
+    verifyEvidence(dir, record)
+    for (const kind of ['ci', 'worker'] as const) {
+      const valid = report(kind)
+      for (const invalid of ['run-123', { ...valid, exitCode: 1 }, { ...valid, exitCode: undefined },
+        { ...valid, commit: 'c'.repeat(40) }, { ...valid, checks: [] }, { ...valid, sourceSha256: 'bad' },
+        { ...valid, environment: 'other' }, report(kind === 'ci' ? 'worker' : 'ci')]) {
+        save(kind, invalid)
+        save('previewSmoke', preview())
+        expect.soft(() => verifyEvidence(dir, record)).toThrow()
+      }
+      save(kind, valid)
+      save('previewSmoke', preview())
+    }
     verifyEvidence(dir, record)
     writeFileSync(join(dir, 'worker'), 'changed')
     expect(() => verifyEvidence(dir, record)).toThrow()
