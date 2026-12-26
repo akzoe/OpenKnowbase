@@ -82,6 +82,15 @@ export async function adminSections(base: number, id?: number) {
   ).results
 }
 
+export async function adminSectionOptions(base: number) {
+  const db = await database()
+  const rows = await db
+    .prepare('SELECT id,title FROM kb_sections WHERE base_id=? ORDER BY position,id')
+    .bind(base)
+    .all<Pick<Section, 'id' | 'title'>>()
+  return rows.results
+}
+
 export async function adminNotes(base: number) {
   const db = await database()
   return (

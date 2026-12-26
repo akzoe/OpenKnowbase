@@ -86,6 +86,7 @@ async function createNote(data: Extract<WriteInput, { type: 'note' }>) {
     id: data.knowledgeBaseId,
     depth: 0,
     disableErrors: true,
+    select: { archivedAt: true, effectiveVersion: true, restricted: true },
   })
   if (!base || base.archivedAt) return fail(404, 'knowledge base not found')
 
@@ -93,6 +94,8 @@ async function createNote(data: Extract<WriteInput, { type: 'note' }>) {
     collection: 'notes',
     depth: 0,
     limit: 1,
+    pagination: false,
+    select: { position: true },
     sort: '-position',
     where: { base: { equals: base.id } },
   })

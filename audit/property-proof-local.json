@@ -163,7 +163,7 @@
       "path": "0",
       "counterexample": "[[0,2,1,2,1,0]]",
       "observed": "archive count after toggle",
-      "testHash": "56b5a81a4d3e9a4a5a162f83d284fd2767bca5fe50293e4de355382430ff8af8"
+      "testHash": "4da24ce0ab0729aa3ce06e99ac9c07df841cd0aa314c94ac6d089ba7a17fa624"
     },
     {
       "test": "tests/int/admin-kbs.int.spec.ts",
@@ -181,7 +181,7 @@
       "path": "0",
       "counterexample": "[[0,2,1,2,1,0]]",
       "observed": "public count after toggle",
-      "testHash": "56b5a81a4d3e9a4a5a162f83d284fd2767bca5fe50293e4de355382430ff8af8"
+      "testHash": "4da24ce0ab0729aa3ce06e99ac9c07df841cd0aa314c94ac6d089ba7a17fa624"
     },
     {
       "test": "tests/int/discovery.int.spec.ts",
@@ -786,14 +786,14 @@
       "edits": [
         {
           "file": "src/packages/ingest/server.ts",
-          "fixed": "49a6115502618ea6306b5f941237168ec908be308781ef7397a58e73358daffe",
-          "faulty": "bf6dc3bc3c944fb14f812bf4ce3b546597eff11ebeaf1a7ad4a61d4b1c17c83a"
+          "fixed": "465a589651afd1dc3a52296aedfaa55a2c58fe2e3e69ac089576e8f62f4b981c",
+          "faulty": "5f799268be2f134a1d6b7a2340e41c16a174916691a1e3d6ed876ceec062f239"
         }
       ],
       "path": "0",
       "counterexample": "[null,true,\"\"]",
       "observed": "persisted note audience",
-      "testHash": "ab31b179cbbba9cab6a58dfa9c3f61d9a4b6a9b5f47df9604126d1ec34dfd1d8"
+      "testHash": "8dd9e2b66c8ced92c31737f119f979bcc03bbccd8a2c7430a222f0c20a67a496"
     }
   ]
 }
