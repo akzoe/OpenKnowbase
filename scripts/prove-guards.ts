@@ -140,13 +140,15 @@ withScratch((root) => {
           assert.ok(property, `${name}: no generated test caught the regression`)
           assert.match(property.failureMessages.join('\n'), /seed:/)
         }
-        if (name !== 'hono' && name !== 'monitoring') {
-          assert.deepEqual(
-            failed.filter((item) => !item.title.startsWith('[L')),
-            [hit],
-          )
+        const examples = failed.filter((item) => !item.title.startsWith('[L'))
+        if (name === 'reconciliation') {
+          const rollback = examples.find((item) => item.title.startsWith('selects exactly the half-open payment and effective refund dates'))
+          assert.ok(rollback, 'Index rollback must also catch the ledger mutation')
+          assert.deepEqual(examples.map(item => item.title).sort(), [hit.title, rollback.title].sort())
+          for (const item of examples) assert.match(item.failureMessages.join('\n'), /deeply equal/)
+        } else if (name !== 'hono' && name !== 'monitoring') {
+          assert.deepEqual(examples, [hit])
         }
-        if (name === 'reconciliation') assert.match(hit.failureMessages.join('\n'), /deeply equal/)
         if (name === 'write-api') {
           assert.match(hit.failureMessages.join('\n'), /audience.*public[\s\S]*audience.*members/)
         }

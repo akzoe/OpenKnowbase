@@ -28,10 +28,22 @@ it('uses fresh catalog filters and ordering but only selects sitemap fields', as
   })
 })
 
-it('keeps 75-base batches in order and looks up a repeated creator again in the next batch', async () => {
+it.each([100, 101, 200, 201])('keeps all %i bases in order within D1’s parameter limit', async count => {
+  const bases = Array.from({ length: count }, (_, index) => ({ id: count - index, creator: 7 }))
+  find.mockImplementation(({ page, limit, where }) => {
+    expect(where.creator).toEqual({ equals: 7 })
+    expect(limit).toBe(100)
+    expect(page).toBeLessThanOrEqual(Math.floor(count / limit) + 1)
+    return { docs: bases.slice((page - 1) * limit, page * limit) }
+  })
+  expect(await listBases(7)).toEqual(bases)
+  expect(find).toHaveBeenCalledTimes(Math.floor(count / 100) + 1)
+})
+
+it('fits the note query in 100 bindings and looks up a repeated creator in the next batch', async () => {
   const updatedAt = '2026-01-01T00:00:00.000Z'
-  const bases = Array.from({ length: 76 }, (_, i) => ({
-    id: 76 - i, creator: i === 75 ? { id: 7 } : 7, updatedAt,
+  const bases = Array.from({ length: 49 }, (_, i) => ({
+    id: 49 - i, creator: i === 48 ? { id: 7 } : 7, updatedAt,
   }))
   const noteTime = '2026-02-01T00:00:00.000Z'
   find.mockResolvedValueOnce({ docs: bases })
@@ -42,12 +54,12 @@ it('keeps 75-base batches in order and looks up a repeated creator again in the 
 
   const profiles = bases.map(({ id }) => ({ path: `/kb-profile/${id}`, lastModified: updatedAt }))
   expect(await indexableResources()).toEqual([
-    ...profiles.slice(0, 75), { path: '/kb-note/81', lastModified: noteTime },
-    profiles[75], { path: '/kb-note/82', lastModified: noteTime },
+    ...profiles.slice(0, 48), { path: '/kb-note/81', lastModified: noteTime },
+    profiles[48], { path: '/kb-note/82', lastModified: noteTime },
     { path: '/creator-profile/first' }, { path: '/creator-profile/a%2Fb%20c' },
   ])
   expect(find).toHaveBeenCalledTimes(5)
-  for (const [index, batch] of [bases.slice(0, 75), bases.slice(75)].entries()) {
+  for (const [index, batch] of [bases.slice(0, 48), bases.slice(48)].entries()) {
     expect(find.mock.calls[1 + index * 2][0]).toMatchObject({
       collection: 'users', where: { id: { in: [7] }, role: { equals: 'creator' }, disabled: { equals: false } },
     })

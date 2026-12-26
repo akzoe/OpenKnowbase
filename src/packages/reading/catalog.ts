@@ -16,11 +16,15 @@ export function relationId(value: number | { id: number }) {
   return typeof value === 'number' ? value : value.id
 }
 
-export function listedBaseQuery(creatorId?: number) {
+const basePageSize = 100
+
+function listedBaseQuery(page: number, creatorId?: number) {
   return {
     collection: 'knowledge-bases' as const,
     depth: 0,
     pagination: false,
+    page,
+    limit: basePageSize,
     where: {
       effectiveVersion: { exists: true },
       restricted: { equals: false },
@@ -34,10 +38,21 @@ export function listedBaseQuery(creatorId?: number) {
   }
 }
 
+export async function collectListedBases<T>(
+  find: (query: ReturnType<typeof listedBaseQuery>) => Promise<{ docs: T[] }>,
+  creatorId?: number,
+) {
+  const bases: T[] = []
+  for (let page = 1; ; page++) {
+    const { docs } = await find(listedBaseQuery(page, creatorId))
+    bases.push(...docs)
+    if (docs.length < basePageSize) return bases
+  }
+}
+
 export async function listBases(creatorId?: number): Promise<KnowledgeBase[]> {
   const payload = await cms()
-  const { docs } = await payload.find({ ...listedBaseQuery(creatorId), select: { draft: false } })
-  return docs
+  return collectListedBases(query => payload.find({ ...query, select: { draft: false } }), creatorId)
 }
 
 // A sale stop removes the listing without invalidating the catalog or existing grants.
