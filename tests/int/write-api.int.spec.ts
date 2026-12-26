@@ -228,6 +228,34 @@ describe('write API', () => {
     expect(db.prepare("SELECT status FROM notes WHERE title = '新笔记'").get()).toMatchObject({ status: 'published' })
   })
 
+  it('collapses whitespace before cutting automatic summaries at 160 UTF-16 units', async () => {
+    const payload = fakePayload()
+    cms.mockResolvedValue(payload)
+    for (const body of [
+      '  第一行\n\t第二行\u00a0\u3000末尾  ',
+      `${'a '.repeat(99_999)}ab`,
+      `开${'\u3000'.repeat(199_998)}尾`,
+      '字\r\n\u2028'.repeat(200),
+      `${'a'.repeat(159)}\t\nend`,
+      `${'字'.repeat(159)}😀end`,
+      `${'a'.repeat(157)}\t\t😀end`,
+    ]) {
+      const response = await call('POST', { type: 'note', knowledgeBaseId: 1, title: '摘要', body })
+      expect(response.status).toBe(201)
+      // SQLite replaces lone surrogates, so check the value passed to Payload directly.
+      expect(payload.create.mock.lastCall?.[0].data).toMatchObject({
+        body: body.trim(), summary: body.trim().replace(/\s+/g, ' ').slice(0, 160),
+      })
+    }
+  })
+
+  it('keeps the full manual summary and its internal whitespace', async () => {
+    const summary = `  ${'摘要'.repeat(100)}\n\t结尾  `
+    const response = await call('POST', { type: 'note', knowledgeBaseId: 1, title: '手写', body: '正文', summary })
+    expect(response.status).toBe(201)
+    expect(db.prepare("SELECT summary FROM notes WHERE title = '手写'").get()).toEqual({ summary: summary.trim() })
+  })
+
   it('preserves the members audience in storage and reports the current base visibility', async () => {
     for (const [version, restricted, visibility] of [
       [10, 0, 'members'], [10, 1, 'restricted'], [null, 0, 'unpublished'],
