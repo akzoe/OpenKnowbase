@@ -215,7 +215,12 @@ export function applyCommand(
         if (!parent) return missing('PARENT_NOT_FOUND')
         ancestor = parent.parentId
         // A direct child of a root needs just one lookup. Index only longer paths.
-        if (ancestor && !byId) byId = new Map(navigation.map((n) => [n.id, n]))
+        if (ancestor && !byId) {
+          byId = new Map()
+          for (const navigationItem of navigation) {
+            if (!byId.has(navigationItem.id)) byId.set(navigationItem.id, navigationItem)
+          }
+        }
       }
       item.label = data.label ?? item.label
       item.target = data.target ?? item.target
