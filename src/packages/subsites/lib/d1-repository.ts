@@ -3,7 +3,7 @@ import {
 } from '@/packages/subsites/lib/domain'
 import type { Pagination, SubsiteCommandInput, SubsiteCommandResult, SubsiteRepository } from '@/packages/subsites/lib/repository'
 import { contentActions } from './actions'
-import type { Subsite, SubsiteAuditRecord, SubsiteOrderAttribution, SubsiteVersion } from '@/packages/subsites/lib/types'
+import type { Subsite, SubsiteAuditRecord, SubsiteMemberRole, SubsiteOrderAttribution, SubsiteVersion } from '@/packages/subsites/lib/types'
 
 function paginate<T>(rows: T[], { page, limit }: Pagination) {
   return { rows: rows.slice((page - 1) * limit, page * limit), total: rows.length }
@@ -29,10 +29,21 @@ function toVersion(row: Change): SubsiteVersion {
 }
 
 export function createD1SubsiteRepository(db: D1Database): SubsiteRepository {
-  async function load(value: string, column: 'slug' | 'id' = 'id'): Promise<SiteState | null> {
-    const row = await db.prepare(`SELECT state FROM subsites WHERE ${column} = ?`)
-      .bind(value).first<{ state: string }>()
+  async function load(id: string): Promise<SiteState | null> {
+    const row = await db.prepare('SELECT state FROM subsites WHERE id = ?')
+      .bind(id).first<{ state: string }>()
     return row && JSON.parse(row.state)
+  }
+
+  async function loadSite(column: 'id' | 'slug', value: string): Promise<Subsite | null> {
+    const row = await db.prepare(`SELECT json_extract(state, '$.site') AS site,
+      CASE WHEN (SELECT COUNT(*) FROM json_each(state) WHERE key = 'site') > 1
+        THEN state END AS duplicate_state
+      FROM subsites WHERE ${column} = ?`)
+      .bind(value).first<{ site: string | null; duplicate_state: string | null }>()
+    if (!row) return null
+    if (row.duplicate_state) return JSON.parse(row.duplicate_state).site ?? null
+    return row.site === null ? null : JSON.parse(row.site)
   }
 
   async function roleOf(userId: string) {
@@ -196,13 +207,21 @@ export function createD1SubsiteRepository(db: D1Database): SubsiteRepository {
   return {
     executeCommand,
     getVersion,
-    getSubsite: async (id) => (await load(id))?.site ?? null,
-    getSubsiteBySlug: async (slug) => (await load(slug, 'slug'))?.site ?? null,
+    getSubsite: (id) => loadSite('id', id),
+    getSubsiteBySlug: (slug) => loadSite('slug', slug),
     async isPlatformAdmin(id) {
       const role = await roleOf(id)
       return role === null ? null : role === 'admin'
     },
-    getMemberRole: async (id, user) => (await load(id))?.members.find((m) => m.userId === user)?.role ?? null,
+    async getMemberRole(id, userId) {
+      const row = await db.prepare(`SELECT json_extract(m.value, '$.role') AS role
+        FROM subsites s, json_each(s.state, '$.members') m
+        WHERE s.id = ? AND json_extract(
+          CASE WHEN m.type = 'object' THEN m.value ELSE '{}' END, '$.userId'
+        ) = ? LIMIT 1`)
+        .bind(id, userId).first<{ role: SubsiteMemberRole }>()
+      return row?.role ?? null
+    },
     listSubsitesForUser: (id, pagination) => listSites(pagination, id),
     listAllSubsites: (pagination) => listSites(pagination),
     listMembers: async (id, pagination) => paginate((await load(id))?.members ?? [], pagination),

@@ -2,6 +2,7 @@ import * as fc from 'fast-check'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { getPlatformProxy } from 'wrangler'
 import { openSubsite, type ServiceResult, type SubsiteService, type Action } from '@/packages/subsites/create'
+import { createD1SubsiteRepository } from '@/packages/subsites/lib/d1-repository'
 import { up } from '@/migrations/20261214_100001_subsites'
 
 // Execute the actual migration's static DDL on an isolated D1 binding, without Payload startup.
@@ -190,6 +191,77 @@ describe('D1 subsite commands', () => {
     } finally {
       await db.prepare('UPDATE users SET disabled = 0 WHERE id = 2').run()
     }
+  })
+
+  it('reads only site metadata and individual roles for editor and public lookups', async () => {
+    const { subsiteId, input, run, addPage } = await create('metadata')
+    const homePageId = await addPage()
+    data(await run('add_member', { userId: editor.userId, role: 'editor' }))
+
+    // Observe rows returned by D1, before the repository can discard draft content.
+    const rows: unknown[] = []
+    const reads = openSubsite({
+      prepare: (sql: string) => ({
+        bind: (...args: unknown[]) => ({
+          async first() {
+            const row = await db.prepare(sql).bind(...args).first()
+            rows.push(row)
+            return row
+          },
+        }),
+      }),
+    } as unknown as D1Database)
+    const { subsite, role } = data(await reads.loadContext(editor, subsiteId))
+    expect(role).toBe('editor')
+    expect(subsite).toMatchObject({ id: subsiteId, slug: input.slug, settings: { homePageId } })
+    expect(await reads.readPublic(input.slug)).toMatchObject({ ok: false, code: 'NOT_FOUND' })
+    const site = JSON.stringify(subsite)
+    expect(rows).toEqual([
+      { site, duplicate_state: null }, { role: 'reader' }, { role: 'editor' }, { site, duplicate_state: null },
+    ])
+  })
+
+  it('ignores non-object member entries while preserving matching roles', async () => {
+    const { subsiteId, run } = await create('legacy-members')
+    data(await run('add_member', { userId: editor.userId, role: 'editor' }))
+    const row = await db.prepare('SELECT state FROM subsites WHERE id = ?')
+      .bind(subsiteId).first<{ state: string }>()
+    const state = JSON.parse(row!.state)
+    state.members.unshift('legacy', 4, false, '{"userId":"2","role":"owner"}')
+    await db.prepare('UPDATE subsites SET state = ? WHERE id = ?')
+      .bind(JSON.stringify(state), subsiteId).run()
+
+    expect(data(await service.loadContext(editor, subsiteId)).role).toBe('editor')
+    expect(await createD1SubsiteRepository(db).getMemberRole(subsiteId, 'missing')).toBeNull()
+  })
+
+  it('uses the last duplicate site property like JSON.parse', async () => {
+    const { subsiteId, input } = await create('legacy-site')
+    const row = await db.prepare('SELECT state FROM subsites WHERE id = ?')
+      .bind(subsiteId).first<{ state: string }>()
+    const original = JSON.parse(row!.state).site
+    const earlier = { ...original, name: 'obsolete', slug: 'obsolete' }
+    const state = `{"site":${JSON.stringify(earlier)},${row!.state.slice(1)}`
+    await db.prepare('UPDATE subsites SET state = ? WHERE id = ?').bind(state, subsiteId).run()
+
+    const repository = createD1SubsiteRepository(db)
+    expect(await repository.getSubsite(subsiteId)).toEqual(original)
+    expect(await repository.getSubsiteBySlug(input.slug)).toEqual(original)
+  })
+
+  it('scopes roles to the requested site and observes changes and removal immediately', async () => {
+    const { subsiteId, run } = await create('role-changes')
+    const other = await create('role-other')
+    const context = () => service.loadContext(editor, subsiteId)
+    data(await run('add_member', { userId: editor.userId, role: 'editor' }))
+    expect(data(await context()).role).toBe('editor')
+    expect(await service.loadContext(editor, other.subsiteId)).toMatchObject({ ok: false, code: 'NOT_FOUND' })
+    data(await run('update_member_role', { userId: editor.userId, role: 'analyst' }))
+    expect(data(await context()).role).toBe('analyst')
+    data(await run('remove_member', { userId: editor.userId }))
+    expect(await context()).toMatchObject({ ok: false, code: 'NOT_FOUND' })
+    expect(await service.loadContext(editor, crypto.randomUUID())).toMatchObject({ ok: false, code: 'NOT_FOUND' })
+    expect(await service.readPublic('missing-site')).toMatchObject({ ok: false, code: 'NOT_FOUND' })
   })
 
   it('commits one publication when two requests use the same revision', async () => {
