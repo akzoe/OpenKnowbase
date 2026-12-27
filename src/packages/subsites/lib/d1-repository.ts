@@ -36,9 +36,14 @@ export function createD1SubsiteRepository(db: D1Database): SubsiteRepository {
   }
 
   async function loadSite(column: 'id' | 'slug', value: string): Promise<Subsite | null> {
-    const row = await db.prepare(`SELECT json_extract(state, '$.site') AS site FROM subsites WHERE ${column} = ?`)
-      .bind(value).first<{ site: string }>()
-    return row && JSON.parse(row.site)
+    const row = await db.prepare(`SELECT json_extract(state, '$.site') AS site,
+      CASE WHEN (SELECT COUNT(*) FROM json_each(state) WHERE key = 'site') > 1
+        THEN state END AS duplicate_state
+      FROM subsites WHERE ${column} = ?`)
+      .bind(value).first<{ site: string | null; duplicate_state: string | null }>()
+    if (!row) return null
+    if (row.duplicate_state) return JSON.parse(row.duplicate_state).site ?? null
+    return row.site === null ? null : JSON.parse(row.site)
   }
 
   async function roleOf(userId: string) {
@@ -211,7 +216,9 @@ export function createD1SubsiteRepository(db: D1Database): SubsiteRepository {
     async getMemberRole(id, userId) {
       const row = await db.prepare(`SELECT json_extract(m.value, '$.role') AS role
         FROM subsites s, json_each(s.state, '$.members') m
-        WHERE s.id = ? AND json_extract(m.value, '$.userId') = ? LIMIT 1`)
+        WHERE s.id = ? AND json_extract(
+          CASE WHEN m.type = 'object' THEN m.value ELSE '{}' END, '$.userId'
+        ) = ? LIMIT 1`)
         .bind(id, userId).first<{ role: SubsiteMemberRole }>()
       return row?.role ?? null
     },
