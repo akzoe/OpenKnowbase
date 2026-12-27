@@ -220,6 +220,24 @@ describe('D1 subsite commands', () => {
     expect(data(await service.listNavigation(owner, subsiteId, pagination)).total).toBe(0)
   })
 
+  it('uses the first duplicate navigation ID when checking ancestors', async () => {
+    const { subsiteId, run, addGroup } = await create('navigation-duplicates')
+    const root = await addGroup('root')
+    const child = await addGroup('child', root)
+    const leaf = await addGroup('leaf', child)
+    await db.prepare(`UPDATE subsites
+      SET state = json_insert(state, '$.navigation[#]', json_set(json_extract(state, '$.navigation[0]'), '$.parentId', ?))
+      WHERE id = ?`).bind(leaf, subsiteId).run()
+    data(await run('update_navigation_item', { itemId: leaf, label: 'edited' }))
+
+    await db.prepare(`UPDATE subsites
+      SET state = json_set(state, '$.navigation[0].parentId', ?, '$.navigation[3].parentId', NULL)
+      WHERE id = ?`).bind(leaf, subsiteId).run()
+    expect(await run('update_navigation_item', { itemId: leaf, label: 'edited again' })).toMatchObject({
+      ok: false, details: { reason: 'NAVIGATION_CYCLE' },
+    })
+  })
+
   it('rejects incomplete reorders and dangling targets', async () => {
     const { subsiteId, run, addPage, addGroup } = await create('navigation')
     await addPage()
