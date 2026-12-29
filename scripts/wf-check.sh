@@ -35,6 +35,8 @@ for ((i=2; i<=shards; i++)); do
   ln -s "$PWD/node_modules" "$scratch/$i/node_modules"
 done
 
+# Invoked indirectly by the background shard’s EXIT trap.
+# shellcheck disable=SC2317
 stop_server() {
   local group="-$1" attempt
   kill -TERM -- "$group" 2>/dev/null || true
