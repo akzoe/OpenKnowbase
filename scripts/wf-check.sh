@@ -13,14 +13,45 @@ pnpm seed
 if [[ $1 == worker ]]; then
   exec bash scripts/wf-worker.sh
 fi
+# Snapshot only after seed has closed D1. Keep Next's generated files and
+# integration writes out of the build that will serve the browser tests.
+check_copy() {
+  mkdir "$1"
+  tar --exclude=./node_modules -cf - . | tar -xf - -C "$1"
+  ln -s "$PWD/node_modules" "$1/node_modules"
+}
+
 if [[ $1 != preview ]]; then
-  pnpm lint
-  pnpm typecheck
-  pnpm test:int
+  scratch=$(mktemp -d)
+  for name in integration lint types; do check_copy "$scratch/$name"; done
+
+  declare -A jobs
+  (
+    cd "$scratch/integration"
+    pnpm test:int
+  ) &
+  jobs[integration]=$!
+  (cd "$scratch/lint" && pnpm lint) &
+  jobs[lint]=$!
+  (cd "$scratch/types" && pnpm typecheck) &
+  jobs[types]=$!
+  if [[ $1 == ci ]]; then
+    pnpm build &
+    jobs[build]=$!
+  fi
+
+  status=0
+  for name in "${!jobs[@]}"; do
+    wait "${jobs[$name]}" || {
+      status=$?
+      echo "$name failed (exit $status)" >&2
+    }
+  done
+  if [[ $status != 0 || $1 == check ]]; then exit "$status"; fi
 fi
-[[ $1 != check ]] || exit 0
-pnpm build
+
 if [[ $1 == preview ]]; then
+  pnpm build
   (umask 077; printf '%s\n' "$OKB_SEED_PASSWORD" > "$HOME/preview-login")
   unset OKB_SEED_PASSWORD
   exec pnpm start --hostname 0.0.0.0
