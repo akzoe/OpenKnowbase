@@ -39,13 +39,20 @@ check() {
         start=$(date +%s%N)
         code=0
         bash scripts/wf-check.sh ci || code=$?
-        printf "CI elapsed_ms=%d peak_mib=%d exit=%d\n" "$(( ($(date +%s%N) - start) / 1000000 ))" \
-          "$(( $(cat /sys/fs/cgroup/memory.peak) / 1048576 ))" "$code"
+        elapsed=$(( ($(date +%s%N) - start) / 1000000 ))
         if (( code == 0 )); then
           for name in home-desktop home-mobile kb-profile; do
-            test -s "test-results/previews/$name.png"
+            if [[ ! -s test-results/previews/$name.png ]]; then
+              echo "Missing or empty preview: $name.png" >&2
+              code=1
+            fi
           done
         fi
+        peak=unavailable
+        if read -r bytes 2>/dev/null < /sys/fs/cgroup/memory.peak && [[ $bytes =~ ^[0-9]+$ ]]; then
+          peak=$(( bytes / 1048576 ))
+        fi
+        printf "CI elapsed_ms=%d peak_mib=%s exit=%d\n" "$elapsed" "$peak" "$code"
         exit "$code"
       '
 }
