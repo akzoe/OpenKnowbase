@@ -35,7 +35,7 @@ export default [
   {
     suite: 'infrastructure',
     tag: 'L14',
-    file: 'src/payload.config.ts',
+    file: 'src/packages/storage/bindings.ts',
     before: `  if (remoteMigration) return createContext()
   // Next can load this config in multiple bundles. A second local workerd can lock the same SQLite file.
   const local = globalThis as typeof globalThis & { openKnowbaseLocalContext?: Promise<CloudflareContext> }
