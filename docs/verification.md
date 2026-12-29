@@ -26,8 +26,8 @@
 
 需要跨页面、数据库或打包验收时经 [wf-ubuntu.sh](../scripts/wf-ubuntu.sh) 上传白名单快照，含未提交和未跟踪的源码、测试及维护测试读取的 Markdown。动手前核对目标主机、上传范围和授权。保留输出的 `Source SHA-256`、`Ubuntu workspace` 和最终退出码。完成标准：最终退出码为 0，报告与快照摘要对应同一批文件。
 
-- `bash scripts/wf-ubuntu.sh check`：生成类型和后台导入表，迁移并初始化临时数据，跑 `pnpm lint`、`pnpm typecheck`、`pnpm test:int`。
-- `bash scripts/wf-ubuntu.sh ci`：在 check 基础上构建并启动 Next.js，等待就绪后跑 [HTTP 检查](../scripts/verify-preview.mjs)和 [Playwright 浏览器测试](../playwright.config.ts)。单独跑 `pnpm test` 时，先启动已初始化的服务，备好 Chromium，让 `PLAYWRIGHT_BASE_URL` 与站点地址一致；运行终端设 `OKB_LOCAL=1`、`OKB_SANDBOX=1` 和初始化时的 `OKB_SEED_PASSWORD`，供[登录步骤](../tests/helpers/login.ts)使用。浏览器测试会改订单等数据，只在隔离预览跑。
+- `bash scripts/wf-ubuntu.sh check`：生成类型和后台导入表，迁移并初始化临时数据，并行跑 `pnpm lint`、`pnpm typecheck`、`pnpm test:int`。集成测试独占数据副本。
+- `bash scripts/wf-ubuntu.sh ci`：初始化后并行执行上述检查与 Next.js 构建，分别使用独立副本。全部成功才启动服务，等待就绪后跑 [HTTP 检查](../scripts/verify-preview.mjs)和 [Playwright 浏览器测试](../playwright.config.ts)。单独跑 `pnpm test` 时，先启动已初始化的服务，备好 Chromium，让 `PLAYWRIGHT_BASE_URL` 与站点地址一致；运行终端设 `OKB_LOCAL=1`、`OKB_SANDBOX=1` 和初始化时的 `OKB_SEED_PASSWORD`，供[登录步骤](../tests/helpers/login.ts)使用。浏览器测试会改订单等数据，只在隔离预览跑。
 - `bash scripts/wf-ubuntu.sh worker`：另走 [Worker 检查](../scripts/wf-worker.sh)。OpenNext 打包后在本地 Worker 查登录、文件、阅读和重启。模拟支付关闭，阅读授权由脚本写入测试库。此命令跳过静态检查和集成套件。
 
 [容器脚本](../scripts/wf-run.sh)准备依赖时可联网，三种模式的应用容器断开外网；具体顺序以[执行脚本](../scripts/wf-check.sh)为准。`pnpm deploy` 先执行[生产准入检查](operations.md#版本准入与回滚)，通过后再迁移远程库并发布应用，[发布脚本](../scripts/release-cloudflare.sh)同样会改远端。日常验收不发布。
