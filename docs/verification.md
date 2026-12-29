@@ -24,7 +24,9 @@
 
 按[本地运行](../README.md#本地运行)设好环境，完成迁移和初始化后，在副本运行 `pnpm run test:int`。完成标准：两组均实际运行，跳过项逐个说明。
 
-需要跨页面、数据库或打包验收时经 [wf-ubuntu.sh](../scripts/wf-ubuntu.sh) 上传白名单快照，含未提交和未跟踪的源码、测试及维护测试读取的 Markdown。动手前核对目标主机、上传范围和授权。保留输出的 `Source SHA-256`、`Ubuntu workspace` 和最终退出码。完成标准：最终退出码为 0，报告与快照摘要对应同一批文件。
+GitHub Actions 的 `CI / Full CI` 在 PR、推送到 `main` 和手动运行时使用 GitHub 托管的 Ubuntu 24.04。PR 检查合并预览提交。同一 PR 更新后取消过时的运行。依赖准备可以联网，应用容器断网，执行 `bash scripts/wf-check.sh ci`，并核对三张预览图。核对运行对应的提交、用例数和退出码。日志中的 `elapsed_ms` 只计容器内 CI，不含排队、依赖准备及镜像构建。它不检查本机未提交的修改，也不执行 Worker 演练或发布。
+
+需要在提交前做跨页面、数据库或打包验收时，经 [wf-ubuntu.sh](../scripts/wf-ubuntu.sh) 上传白名单快照，含未提交和未跟踪的源码、测试及维护测试读取的 Markdown。动手前核对目标主机、上传范围和授权。保留输出的 `Source SHA-256`、`Ubuntu workspace` 和最终退出码。完成标准：最终退出码为 0，报告与快照摘要对应同一批文件。
 
 - `bash scripts/wf-ubuntu.sh check`：生成类型和后台导入表，迁移并初始化临时数据，跑 `pnpm lint`、`pnpm typecheck`、`pnpm test:int`。
 - `bash scripts/wf-ubuntu.sh ci`：在 check 基础上构建并启动 Next.js，等待就绪后跑 [HTTP 检查](../scripts/verify-preview.mjs)和 [Playwright 浏览器测试](../playwright.config.ts)。单独跑 `pnpm test` 时，先启动已初始化的服务，备好 Chromium，让 `PLAYWRIGHT_BASE_URL` 与站点地址一致；运行终端设 `OKB_LOCAL=1`、`OKB_SANDBOX=1` 和初始化时的 `OKB_SEED_PASSWORD`，供[登录步骤](../tests/helpers/login.ts)使用。浏览器测试会改订单等数据，只在隔离预览跑。
