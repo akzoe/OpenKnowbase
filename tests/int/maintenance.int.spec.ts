@@ -148,7 +148,9 @@ describe('maintenance documentation', () => {
       .split('\n')
       .map((line) => line.trim())
     expect(ci).toContain('pnpm test:int')
-    expect(ci).toContain('pnpm test:e2e')
+    expect(ci).toContain('shards=3')
+    expect(ci).toContain('run_shard "$i" &')
+    expect(ci).toContain('pnpm test:e2e --shard="$1/$shards"')
     const local = scripts['test:local'].split(/\s+/)
     expect(local.slice(0, 3)).toEqual(['pnpm', 'run', 'test:int'])
     expect(local.slice(3)).toEqual([
