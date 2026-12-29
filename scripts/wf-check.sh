@@ -35,13 +35,25 @@ for ((i=2; i<=shards; i++)); do
   ln -s "$PWD/node_modules" "$scratch/$i/node_modules"
 done
 
+stop_server() {
+  local group="-$1" attempt
+  kill -TERM -- "$group" 2>/dev/null || true
+  for ((attempt=0; attempt<50; attempt++)); do
+    kill -0 -- "$group" 2>/dev/null || break
+    sleep 0.1
+  done
+  kill -KILL -- "$group" 2>/dev/null || true
+  wait "$1" 2>/dev/null || true
+}
+
 run_shard() {
   if (( $1 > 1 )); then cd "$scratch/$1"; fi
   export PORT=$((3450 + $1))
   export PLAYWRIGHT_BASE_URL="http://127.0.0.1:$PORT" OKB_SITE_URL="http://127.0.0.1:$PORT"
-  node node_modules/next/dist/bin/next start --hostname 127.0.0.1 &
+  # Stop the whole pnpm process group, including the Next server.
+  setsid pnpm start --hostname 127.0.0.1 &
   server=$!
-  trap 'kill "$server" 2>/dev/null || true; wait "$server" || true' EXIT
+  trap 'stop_server "$server"' EXIT
   for ((attempt=0; attempt<60; attempt++)); do
     kill -0 "$server"
     if curl -fs --max-time 3 "$PLAYWRIGHT_BASE_URL/api/health/ready"; then
