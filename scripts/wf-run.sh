@@ -7,6 +7,11 @@ root=/home/wf-ubuntu/openknowbase-20261214
 mode=$1
 build_runtime() (
   flock 9
+  # The image already contains pnpm, node_modules and fonts. Keep explicit
+  # deps runs available to populate and verify the host-side build inputs.
+  if [[ $mode != deps ]] && docker image inspect "$image" >/dev/null 2>&1; then
+    return 0
+  fi
   local node='node:24-bookworm@sha256:9a870218441ce75f25e49dff2ab2a8eefd47004b77da810b4b51986adf4cffcc'
   local deps=$root/deps
   mkdir -p "$deps/fonts" "$deps/patches" "$root/tools"
