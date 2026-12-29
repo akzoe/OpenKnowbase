@@ -631,7 +631,7 @@
       "path": "0",
       "counterexample": "[false,365,[7500,5000]]",
       "observed": "promise resolved \"'https://checkout.airwallex.com/example'\" instead of rejecting",
-      "testHash": "ca4be4c519ba32bfb4782dcb4e63de2f0c28d2c4bede594b04cdb6907e05c4db"
+      "testHash": "6df38282b7cb62c113c7f7326ebc7fbfb9c6a30f543415e902838f04cb09dc69"
     },
     {
       "test": "tests/int/pilot-acceptance.int.spec.ts",
@@ -649,7 +649,7 @@
       "path": "0",
       "counterexample": "[\"BEFORE\",3,1]",
       "observed": "failed revocation must leave order paid",
-      "testHash": "ca4be4c519ba32bfb4782dcb4e63de2f0c28d2c4bede594b04cdb6907e05c4db"
+      "testHash": "6df38282b7cb62c113c7f7326ebc7fbfb9c6a30f543415e902838f04cb09dc69"
     },
     {
       "test": "tests/int/pilot-acceptance.int.spec.ts",
@@ -667,7 +667,7 @@
       "path": "0",
       "counterexample": "[[{\"status\":\"PENDING\",\"operation\":\"manual\"}],false]",
       "observed": "pending recheck must preserve the original issue",
-      "testHash": "ca4be4c519ba32bfb4782dcb4e63de2f0c28d2c4bede594b04cdb6907e05c4db"
+      "testHash": "6df38282b7cb62c113c7f7326ebc7fbfb9c6a30f543415e902838f04cb09dc69"
     },
     {
       "test": "tests/int/pilot-acceptance.int.spec.ts",
@@ -685,7 +685,7 @@
       "path": "0",
       "counterexample": "[31,5,true]",
       "observed": "payment queue must match retry state",
-      "testHash": "ca4be4c519ba32bfb4782dcb4e63de2f0c28d2c4bede594b04cdb6907e05c4db"
+      "testHash": "6df38282b7cb62c113c7f7326ebc7fbfb9c6a30f543415e902838f04cb09dc69"
     },
     {
       "test": "tests/int/pilot-acceptance.int.spec.ts",
@@ -703,7 +703,7 @@
       "path": "1",
       "counterexample": "[20,-11,true]",
       "observed": "payment queue must match retry state",
-      "testHash": "ca4be4c519ba32bfb4782dcb4e63de2f0c28d2c4bede594b04cdb6907e05c4db"
+      "testHash": "6df38282b7cb62c113c7f7326ebc7fbfb9c6a30f543415e902838f04cb09dc69"
     },
     {
       "test": "tests/int/pilot-acceptance.int.spec.ts",
@@ -721,7 +721,7 @@
       "path": "0",
       "counterexample": "[31,5,true]",
       "observed": "scheduled checkout must not trigger an overdue alert",
-      "testHash": "ca4be4c519ba32bfb4782dcb4e63de2f0c28d2c4bede594b04cdb6907e05c4db"
+      "testHash": "6df38282b7cb62c113c7f7326ebc7fbfb9c6a30f543415e902838f04cb09dc69"
     },
     {
       "test": "tests/int/reconciliation.int.spec.ts",
@@ -750,8 +750,8 @@
       "edits": [
         {
           "file": "tests/e2e/commerce.e2e.spec.ts",
-          "fixed": "84296cad2ea7dc2dc76723e6a7827368cff44036f85ca6cf4bcb9be518c3dabf",
-          "faulty": "3d78321c3b0e47eeb6879577aebb041e641a86fd48d3ca2fd4679001c3c9008e"
+          "fixed": "a18c50cbc559c6b23192e3fecd483ef2ab96b1c80da829410385deaa08be1917",
+          "faulty": "7c5d57aca3fefe5a0c1d62faec55bf69dd4671a37553bb7b004324871ac7f7bd"
         }
       ],
       "path": "0",
@@ -768,8 +768,8 @@
       "edits": [
         {
           "file": "tests/e2e/commerce.e2e.spec.ts",
-          "fixed": "84296cad2ea7dc2dc76723e6a7827368cff44036f85ca6cf4bcb9be518c3dabf",
-          "faulty": "a23bd8a96df97f07e46c1e780f24bf0763b5162e6e66c4e9eaddfabc916b7f46"
+          "fixed": "a18c50cbc559c6b23192e3fecd483ef2ab96b1c80da829410385deaa08be1917",
+          "faulty": "bd072c0a42ecd4f42da6c42695033f0439279940984c5645d9af1042effc1852"
         }
       ],
       "path": "0",

@@ -2,7 +2,6 @@ import * as fc from 'fast-check'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { getPlatformProxy } from 'wrangler'
 import { openSubsite, type ServiceResult, type SubsiteService, type Action } from '@/packages/subsites/create'
-import { createD1SubsiteRepository } from '@/packages/subsites/lib/d1-repository'
 import { up } from '@/migrations/20261214_100001_subsites'
 
 // Execute the actual migration's static DDL on an isolated D1 binding, without Payload startup.
@@ -232,11 +231,13 @@ describe('D1 subsite commands', () => {
       .bind(JSON.stringify(state), subsiteId).run()
 
     expect(data(await service.loadContext(editor, subsiteId)).role).toBe('editor')
-    expect(await createD1SubsiteRepository(db).getMemberRole(subsiteId, 'missing')).toBeNull()
+    expect(await service.loadContext(analyst, subsiteId)).toMatchObject({ ok: false, code: 'NOT_FOUND' })
   })
 
   it('uses the last duplicate site property like JSON.parse', async () => {
-    const { subsiteId, input } = await create('legacy-site')
+    const { subsiteId, input, run, addPage } = await create('legacy-site')
+    await addPage()
+    data(await run('publish'))
     const row = await db.prepare('SELECT state FROM subsites WHERE id = ?')
       .bind(subsiteId).first<{ state: string }>()
     const original = JSON.parse(row!.state).site
@@ -244,9 +245,10 @@ describe('D1 subsite commands', () => {
     const state = `{"site":${JSON.stringify(earlier)},${row!.state.slice(1)}`
     await db.prepare('UPDATE subsites SET state = ? WHERE id = ?').bind(state, subsiteId).run()
 
-    const repository = createD1SubsiteRepository(db)
-    expect(await repository.getSubsite(subsiteId)).toEqual(original)
-    expect(await repository.getSubsiteBySlug(input.slug)).toEqual(original)
+    expect(data(await service.loadContext(owner, subsiteId)).subsite).toEqual(original)
+    expect(data(await service.readPublic(input.slug))).toMatchObject({
+      subsite: { id: subsiteId, slug: input.slug, name: input.name }, versionNo: 1,
+    })
   })
 
   it('scopes roles to the requested site and observes changes and removal immediately', async () => {

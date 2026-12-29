@@ -33,7 +33,7 @@ function measuredService(calls: string[]) {
   return openSubsite({
     prepare(sql: string) {
       const query = db.prepare(sql)
-      if (!/LIMIT \? OFFSET \?|COUNT\(\*\)/.test(sql)) return query
+      if (!/LIMIT \? OFFSET \?|^\s*SELECT COUNT\(\*\)/.test(sql)) return query
       return {
         bind(...args: unknown[]) {
           const statement = query.bind(...args)

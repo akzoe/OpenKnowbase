@@ -47,16 +47,16 @@ function prepare(sql: string, values: SQLInputValue[] = []) {
 }
 
 function batch(statements: ReturnType<typeof prepare>[]) {
-  db.exec('BEGIN')
+  db.exec('SAVEPOINT batch')
   try {
     const results = statements.map(statement => {
       const rows = statement.all()
       return { ...rows, meta: db.prepare('SELECT changes() AS changes').get() }
     })
-    db.exec('COMMIT')
+    db.exec('RELEASE batch')
     return results
   } catch (error) {
-    db.exec('ROLLBACK')
+    db.exec('ROLLBACK TO batch; RELEASE batch')
     throw error
   }
 }
@@ -112,6 +112,10 @@ afterEach(() => {
 
 async function checkout() {
   await migrate()
+  await checkoutOnMigratedDatabase()
+}
+
+async function checkoutOnMigratedDatabase() {
   db.exec(`INSERT INTO creator_terms(creator_id,actor_id,share_bps,reason) VALUES (3,4,7500,'试运营')`)
   await createOrder({ reference, buyerId: buyer, baseId: 7, versionId: 11, termDays: 30, consent: true })
   await startCheckout(reference)
@@ -135,16 +139,14 @@ function counts() {
     (SELECT count(*) FROM audit_events WHERE action='order.refund') AS refunds`).get()
 }
 
-async function freshDatabase(run: () => Promise<void>) {
-  const original = db
-  db = new DatabaseSync(':memory:')
+async function isolatedSample(run: () => Promise<void>) {
   vi.clearAllMocks()
   vi.mocked(airwallex.getPaymentStatus).mockResolvedValue('SUCCEEDED')
+  db.exec('SAVEPOINT sample')
   try {
     await run()
   } finally {
-    db.close()
-    db = original
+    db.exec('ROLLBACK TO sample; RELEASE sample')
   }
 }
 
@@ -154,12 +156,12 @@ function metrics() {
 
 describe('pilot order recovery', () => {
   it('[H4] renewed terms never replace the original share snapshot when checkout is retried', async () => {
+    await migrate()
     await fc.assert(fc.asyncProperty(
       fc.boolean(),
       fc.constantFrom(30, 365),
       fc.array(fc.integer({ min: 0, max: 10000 }), { minLength: 2, maxLength: 5 }),
-      (captured, termDays, terms) => freshDatabase(async () => {
-        await migrate()
+      (captured, termDays, terms) => isolatedSample(async () => {
         const input = { reference, buyerId: buyer, baseId: 7, versionId: 11, termDays, consent: true }
         const addTerms = db.prepare("INSERT INTO creator_terms(creator_id,actor_id,share_bps,reason) VALUES (3,4,?,'试运营')")
         addTerms.run(terms[0])
@@ -185,12 +187,13 @@ describe('pilot order recovery', () => {
   })
 
   it('[L9] revocation faults roll back the refund until a single retry succeeds', async () => {
+    await migrate()
     await fc.assert(fc.asyncProperty(
       fc.constantFrom('BEFORE', 'AFTER'),
       fc.integer({ min: 1, max: 3 }),
       fc.integer({ min: 1, max: 4 }),
-      (timing, failures, workers) => freshDatabase(async () => {
-        await checkout()
+      (timing, failures, workers) => isolatedSample(async () => {
+        await checkoutOnMigratedDatabase()
         await notify('evt_paid')
         await approve()
         let attempts = 0
@@ -224,6 +227,7 @@ describe('pilot order recovery', () => {
   })
 
   it('[L10] unresolved asynchronous failures survive duplicate and delayed checks until paid once', async () => {
+    await migrate()
     const step = fc.record({
       status: fc.constantFrom('PENDING', 'PENDING_REVIEW', 'REQUIRES_CUSTOMER_ACTION', 'CANCELLED'),
       operation: fc.constantFrom('delayed', 'manual', 'duplicate'),
@@ -231,8 +235,8 @@ describe('pilot order recovery', () => {
     await fc.assert(fc.asyncProperty(
       fc.array(step, { minLength: 1, maxLength: 7 }),
       fc.boolean(),
-      (steps, manualSuccess) => freshDatabase(async () => {
-        await checkout()
+      (steps, manualSuccess) => isolatedSample(async () => {
+        await checkoutOnMigratedDatabase()
         vi.mocked(airwallex.getPaymentStatus).mockResolvedValue('PENDING')
         await notify('evt_failed', 'payment_intent.payment_failed')
         const [original] = await adminQueue()

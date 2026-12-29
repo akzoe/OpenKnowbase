@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { cpSync, globSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from 'node:fs'
 import { basename, join, resolve, sep } from 'node:path'
-import { stripVTControlCharacters } from 'node:util'
+import { parseArgs, stripVTControlCharacters } from 'node:util'
 import ts from 'typescript'
 import { withScratch } from '../with-scratch'
 import auth from './auth'
@@ -29,7 +29,11 @@ const faults: Fault[] = [
   ...reading,
 ]
 const seed = 42101
-const browser = process.argv.includes('--browser')
+const {
+  values: { browser, tag },
+} = parseArgs({
+  options: { browser: { type: 'boolean', default: false }, tag: { type: 'string' } },
+})
 if (browser) {
   assert.equal(process.env.OKB_SANDBOX, '1')
   assert.equal(process.env.OKB_LOCAL, '1')
@@ -76,6 +80,13 @@ for (const spec of specs) {
     )
   }
 }
+const selected = cases.filter(
+  ({ fault, spec }) =>
+    browser === spec.file.includes('/e2e/') && (tag === undefined || fault.tag === tag),
+)
+assert(selected.length, `No ${browser ? 'browser' : 'local'} faults matched ${tag ?? 'any tag'}`)
+const files = [...new Set(selected.map(({ spec }) => spec.file))].sort()
+
 type Result = { title: string; status: string; message: string }
 type Suite = {
   suites?: Suite[]
@@ -133,7 +144,7 @@ withScratch((root) => {
       )
     }
   }
-  for (const file of new Set(specs.map((s) => s.file))) {
+  for (const file of files) {
     const path = join(root, file)
     const marker = "import * as fc from 'fast-check'"
     assert(read(path).includes(marker))
@@ -169,17 +180,9 @@ withScratch((root) => {
       { cwd: root, encoding: 'utf8', maxBuffer: 8e6, timeout: 240000 },
     )
     if (result.error) throw result.error
-    assert.equal(
-      result.status,
-      title ? 1 : 0,
-      file +
-        ' ' +
-        (title ?? 'baseline') +
-        ' ' +
-        result.stderr.slice(-350) +
-        ' ' +
-        result.stdout.slice(-500),
-    )
+    const context = file + ' ' + (title ?? 'baseline')
+    const diagnostics = [context, result.stderr.slice(-350), result.stdout.slice(-500)].join('\n')
+    assert(result.stdout.trim(), diagnostics)
     const data = JSON.parse(result.stdout)
     const rows: Result[] = browser
       ? flatten(data)
@@ -194,6 +197,10 @@ withScratch((root) => {
             })),
         )
     const active = rows.filter((r) => ['passed', 'failed'].includes(r.status))
+    const failures = active
+      .filter((r) => r.status === 'failed')
+      .map((r) => r.title + ': ' + stripVTControlCharacters(r.message).slice(0, 600))
+    assert.equal(result.status, title ? 1 : 0, [diagnostics, ...failures].join('\n'))
     assert.deepEqual(
       active.map((r) => r.title).sort(),
       title
@@ -206,11 +213,10 @@ withScratch((root) => {
     assert(active.every((r) => r.status === (title ? 'failed' : 'passed')))
     return stripVTControlCharacters(active[0].message)
   }
-  for (const file of new Set(specs.map((s) => s.file))) {
-    if (browser !== file.includes('/e2e/')) continue
+  for (const file of files) {
     console.log(file)
     run(file)
-    for (const { fault, spec } of cases.filter((c) => c.spec.file === file)) {
+    for (const { fault, spec } of selected.filter((c) => c.spec.file === file)) {
       const originals = new Map<string, string>()
       try {
         const edits = [fault, ...(fault.edits ?? [])].map(({ file, before, after }) => {
@@ -261,9 +267,14 @@ withScratch((root) => {
   }
 })
 assert.equal(failed, 0)
-const output = 'audit/property-proof-' + (browser ? 'browser' : 'local') + '.json'
-writeFileSync(
-  output,
-  JSON.stringify({ seed, baseline: 'passed', restored: 'passed', records }, null, 2) + '\n',
-)
-console.log(records.length, 'verified', output)
+assert.equal(records.length, selected.length)
+if (tag !== undefined) {
+  console.log(records.length, 'verified for', tag, '(focused run, audit unchanged)')
+} else {
+  const output = 'audit/property-proof-' + (browser ? 'browser' : 'local') + '.json'
+  writeFileSync(
+    output,
+    JSON.stringify({ seed, baseline: 'passed', restored: 'passed', records }, null, 2) + '\n',
+  )
+  console.log(records.length, 'verified', output)
+}
