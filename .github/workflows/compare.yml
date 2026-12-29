@@ -1,0 +1,49 @@
+name: Compare full CI
+
+# One-off experiment on the author branch. Not a pull request gate.
+on:
+  push:
+    branches: [ci/win-github-hosted]
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    name: ${{ matrix.variant }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [baseline, checks, browser, combined]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Select immutable input
+        env:
+          VARIANT: ${{ matrix.variant }}
+        run: |
+          set -euo pipefail
+          cp .github/ci.sh "$RUNNER_TEMP/ci.sh"
+          base=b9c5bb351fbff959c1507dea98015f353d43535b
+          checks=65d690c592539536339e393d504e6c883efe2e29
+          browser=39402ebd2f6a797b2fa8a27334a42da0fe1906e0
+          case "$VARIANT" in
+            baseline) git checkout --detach "$base" ;;
+            checks) git checkout --detach "$checks" ;;
+            browser) git checkout --detach "$browser" ;;
+            combined)
+              git checkout --detach "$checks"
+              git -c user.name=CI -c user.email=ci@example.invalid merge --no-edit "$browser"
+              test "$(git rev-parse HEAD^{tree})" = f840f7126ca533c75d751afb73d64b2daba4aec3 ;;
+            *) exit 2 ;;
+          esac
+          git show -s --format='commit=%H tree=%T'
+          nproc
+      - name: Prepare pinned runtime
+        run: bash "$RUNNER_TEMP/ci.sh" prepare
+      - name: Offline checks, build, HTTP and Chromium
+        run: bash "$RUNNER_TEMP/ci.sh" test
