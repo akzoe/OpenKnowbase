@@ -4,11 +4,12 @@ import { redirect } from 'next/navigation'
 import { requireUser, viewer } from '@/packages/identity/session'
 import { emailFlow, type AuthState } from '@/packages/verification/email'
 import { normalizePhone, safeReturnTo } from '@/packages/identity/addresses'
-import { consentRequired, deleteReader, signIn, signOut, updateProfile } from '@/packages/identity/login'
+import { consentRequired, signIn } from './login'
+import { deleteReader, signOut, updateProfile } from './lib/account'
 import { guestReceipts } from '@/packages/guest-orders/lookup'
 
 export type { AuthState } from '@/packages/verification/email'
-export type LookupState = { error?: string; orders?: Awaited<ReturnType<typeof guestReceipts>> }
+type LookupState = { error?: string; orders?: Awaited<ReturnType<typeof guestReceipts>> }
 
 export async function lookupOrders(_: LookupState, form: FormData): Promise<LookupState> {
   if (await viewer()) redirect('/account/orders')

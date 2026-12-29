@@ -7,7 +7,7 @@ import { createSubsiteService, type SubsiteRepository } from '@/packages/subsite
 const { viewer, service } = vi.hoisted(() => ({ viewer: vi.fn(), service: vi.fn() }))
 vi.mock('@/packages/identity/session', () => ({ viewer }))
 vi.mock('@/packages/storage/server', () => ({ database: vi.fn() }))
-vi.mock('@/packages/subsites/create', () => ({ createApiSubsiteService: service }))
+vi.mock('@/packages/subsites/create', () => ({ openSubsite: service }))
 
 const origin = 'https://example.test'
 const siteId = 'b4f044cf-352e-4fd2-aea7-751ec73121be'
@@ -37,7 +37,7 @@ beforeEach(() => {
   repo.getSubsite.mockResolvedValue(site)
   repo.isPlatformAdmin.mockResolvedValue(false)
   repo.executeCommand.mockResolvedValue({ status: 'ok', revision: 2, extra: { id: pageId } })
-  service.mockResolvedValue(createSubsiteService(repo as unknown as SubsiteRepository))
+  service.mockReturnValue(createSubsiteService(repo as unknown as SubsiteRepository))
 })
 
 afterEach(() => { vi.unstubAllEnvs() })

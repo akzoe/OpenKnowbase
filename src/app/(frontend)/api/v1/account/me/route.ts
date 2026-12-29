@@ -1,1 +1,1 @@
-export { GET } from '@/packages/identity/me'
+export { GET } from '@/packages/identity/profile'

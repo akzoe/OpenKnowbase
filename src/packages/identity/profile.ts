@@ -1,10 +1,28 @@
-import { profileFields } from './me'
+import type { User } from '@/payload-types'
 import { v1Response } from '@/packages/http/responses'
 import { viewer } from '@/packages/identity/session'
-import { readBody, sameOrigin } from '@/packages/identity/http'
-import { deleteReader, updateProfile } from '@/packages/identity/login'
+import { sameOrigin } from '@/packages/http/origin'
+import { readBody } from './lib/body'
+import { deleteReader, updateProfile } from './lib/account'
 
-export { GET } from '@/packages/identity/me'
+export async function GET(request: Request) {
+  try {
+    const user = await viewer()
+    if (!user || user.disabled) {
+      return v1Response(request, null, 401, {
+        code: 'UNAUTHORIZED',
+        message: 'Authentication is required',
+      })
+    }
+    return v1Response(request, profileFields(user))
+  } catch {
+    return v1Response(request, null, 500, { code: 'INTERNAL_ERROR', message: 'Couldn’t load your account' })
+  }
+}
+
+function profileFields({ id, username, displayName, bio, role, createdAt }: Pick<User, 'id' | 'username' | 'displayName' | 'bio' | 'role' | 'createdAt'>) {
+  return { user: { id, username, displayName, bio, role, createdAt } }
+}
 
 async function change(request: Request, remove: boolean) {
   const fail = (status: number, message: string) => {

@@ -4,7 +4,7 @@ import { product, note } from '../draft'
 import 'server-only'
 import { z } from 'zod'
 import { database } from '@/packages/storage/server'
-import type { NoteDraft, ProductDraft } from '@/packages/publishing/author'
+import type { NoteDraft, ProductDraft } from './fields'
 
 const positive = z.int().positive()
 const position = z.int().nonnegative()

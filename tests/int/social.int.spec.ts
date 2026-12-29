@@ -1,3 +1,4 @@
+import { createHash, randomBytes } from 'node:crypto'
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite'
 import { exportJWK, exportPKCS8, generateKeyPair, jwtVerify, SignJWT } from 'jose'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -6,8 +7,7 @@ import { POST as start } from '@/app/api/auth/social/start/route'
 import { POST as receive } from '@/app/api/auth/social/[provider]/callback/route'
 import { GET as complete } from '@/app/api/auth/social/complete/route'
 import { acceptIdentity, linkedProviders } from '@/packages/social/accounts'
-import { feedbackCookie } from '@/packages/social/login'
-import { digest, randomToken, type Provider } from '@/packages/social/provider'
+import { feedbackCookie, type Provider } from '@/packages/social/login'
 import { down, up } from '@/migrations/20261218_020000_social'
 import * as emailIndex from '@/migrations/20261226_040000_users_email_nocase'
 
@@ -53,6 +53,7 @@ const jwk = { ...await exportJWK(keys.publicKey), kid: 'test', alg: 'RS256' }
 const origin = 'https://read.example'
 const email = 'reader@example.org'
 const creator = { id: 8, role: 'creator', email }
+const randomToken = () => randomBytes(32).toString('base64url')
 const subject = randomToken()
 const checkout = '/checkout/3?returnTo=%2Fkb-note%2F7'
 const googleSecret = randomToken()
@@ -162,7 +163,8 @@ describe('Google and Apple authorization code flows', () => {
     if (provider === 'google') {
       expect(url).toBe('https://oauth2.googleapis.com/token')
       expect(params.get('code_challenge_method')).toBe('S256')
-      expect(params.get('code_challenge')).toBe(await digest(body.get('code_verifier')!))
+      const challenge = createHash('sha256').update(body.get('code_verifier')!).digest('base64url')
+      expect(params.get('code_challenge')).toBe(challenge)
       expect(body.get('client_secret')).toBe(googleSecret)
     } else {
       expect(url).toBe('https://appleid.apple.com/auth/token')

@@ -25,7 +25,7 @@
 | `RESEND_API_KEY` | Resend 发信密钥，限服务端使用 |
 | `OKB_EMAIL_FROM` | 已验证域名下的纯邮箱地址，例如 `notify@example.com`，不带显示名 |
 
-[发信服务](../src/packages/verification/channels.ts)通过 Fetch 调用 [Resend 发信接口](https://resend.com/docs/api-reference/emails/send-email)。邮件包含操作用途、验证码和有效期。超时为 8 秒，不自动重试。接口返回邮件编号只表示受理。上线前还需获得授权，用受控地址验证实际送达、退信、垃圾邮件分类和 Apple 隐藏邮箱转发。核对服务商处理数据的地区、保留期限及限额。
+[发信服务](../src/packages/verification/lib/delivery.ts)通过 Fetch 调用 [Resend 发信接口](https://resend.com/docs/api-reference/emails/send-email)。邮件包含操作用途、验证码和有效期。超时为 8 秒，不自动重试。接口返回邮件编号只表示受理。上线前还需获得授权，用受控地址验证实际送达、退信、垃圾邮件分类和 Apple 隐藏邮箱转发。核对服务商处理数据的地区、保留期限及限额。
 
 缺少配置、服务异常或无法读写验证记录时，暂停需要邮件验证的操作。已有密码仍可登录。不要记录密钥、请求正文、收件地址、验证码、会话或服务商原始错误。
 

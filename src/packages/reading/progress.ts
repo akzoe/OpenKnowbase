@@ -2,7 +2,7 @@
 
 import { viewer } from '@/packages/identity/session'
 import { database } from '@/packages/storage/server'
-import { opening } from '@/packages/reading/note'
+import { opening } from './lib/access'
 
 export async function recordOpening(noteId: number) {
   if (!Number.isSafeInteger(noteId) || noteId <= 0 || !(await viewer())) return false

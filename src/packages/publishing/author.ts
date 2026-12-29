@@ -1,75 +1,15 @@
-import { limits } from './draft'
+import { check, nextTimestamp, noteFields, productFields, text, type NoteDraft, type ProductDraft } from './lib/fields'
 import { snapshot, approvedPrice } from '@/packages/publishing/lib/transitions'
-import { priceInFen } from './price'
 import { legalVersion } from '@/packages/legal/version'
 import { requireRole, requireUser } from '@/packages/identity/session'
 import { cms, database } from '@/packages/storage/server'
 import { isUsernameAvailableFormat } from '@/packages/identity/addresses'
-import type { KnowledgeBase, Note, ProductVersion } from '@/payload-types'
+import type { KnowledgeBase, ProductVersion } from '@/payload-types'
 
-export type ProductDraft = Pick<KnowledgeBase, 'title' | 'description' | 'category' | 'price30' | 'price365'>
-export type NoteDraft = Pick<Note, 'title' | 'summary' | 'body' | 'position' | 'audience'>
-
-export class CreatorError extends Error {}
-
-function check(ok: unknown, message: string): asserts ok {
-  if (!ok) throw new CreatorError(message)
-}
-
-// Preserve the timestamp from the rendered form through the conditional write.
-// Changes in a different tab must not be overwritten by a stale submit.
-function nextTimestamp(current: string, expected: string | null) {
-  check(current === expected, 'This content changed elsewhere. Copy any unsaved changes, then refresh.')
-  return new Date(Math.max(Date.now(), Date.parse(current) + 1)).toISOString()
-}
+export { CreatorError, noteDraft, productDraft, yuanToFen, type ProductDraft } from './lib/fields'
 
 export function relationID(value: number | { id: number }) {
   return typeof value === 'number' ? value : value.id
-}
-
-function text(value: string, name: string, limit: number) {
-  check(typeof value === 'string' && value.trim(), `${name} is required.`)
-  check(value.trim().length <= limit, `${name} must be at most ${limit} characters.`)
-  return value.trim()
-}
-
-export function yuanToFen(input: string) {
-  const result = priceInFen(input)
-  check(result !== null, 'Enter a nonnegative price with up to two decimal places.')
-  return result
-}
-
-function productFields(input: ProductDraft): ProductDraft {
-  const { price30, price365 } = input
-  check([price30, price365].every(p => Number.isSafeInteger(p) && p >= 0), 'Check the subscription price.')
-  return {
-    title: text(input.title, 'Name', limits.title),
-    description: text(input.description, 'Description', limits.description),
-    category: text(input.category, 'Category', limits.category),
-    price30,
-    price365,
-  }
-}
-
-export function productDraft(base: KnowledgeBase) {
-  return productFields((base.draft as ProductDraft) ?? base)
-}
-
-function noteFields(input: NoteDraft): NoteDraft {
-  const { audience, position } = input
-  check(audience === 'public' || audience === 'members', 'Select who can read this note.')
-  check(Number.isSafeInteger(position) && position >= 0, 'Enter a nonnegative integer for display order.')
-  return {
-    title: text(input.title, 'Note title', limits.noteTitle),
-    summary: text(input.summary, 'Summary', limits.summary),
-    body: text(input.body, 'Note text', limits.body),
-    audience,
-    position,
-  }
-}
-
-export function noteDraft(note: Note) {
-  return noteFields((note.draft as NoteDraft) ?? note)
 }
 
 // Run immediately after a conditional write in the same D1 batch. A losing

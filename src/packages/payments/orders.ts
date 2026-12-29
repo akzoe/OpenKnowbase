@@ -102,7 +102,7 @@ export async function createOrder(input: Checkout) {
   return reference
 }
 
-export type Receipt = Pick<Order, 'reference' | 'title' | 'termDays' | 'amount' | 'status' | 'provider'> & {
+type Receipt = Pick<Order, 'reference' | 'title' | 'termDays' | 'amount' | 'status' | 'provider'> & {
   baseId: number
   startsAt: string | null
   endsAt: string | null
@@ -144,7 +144,7 @@ export async function cancelOrder(reference: string) {
   if (!buyerId) throw new OrderError('订单当前无法取消。')
   const provider = (await buyerReceipt(reference))?.provider
   if (buyer && provider === 'airwallex') {
-    const { cancelCheckout } = await import('@/packages/payments/process')
+    const { cancelCheckout } = await import('./lib/checkout')
     return cancelCheckout(reference)
   }
   if (provider !== 'sandbox') throw new OrderError('订单当前无法取消。')

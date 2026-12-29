@@ -1,6 +1,7 @@
 import { v1Response } from '@/packages/http/responses'
 import { viewer } from '@/packages/identity/session'
-import { loadAvatar, replaceAvatar, removeAvatar } from './server'
+import { removeAvatar } from './server'
+import { loadAvatar, replaceAvatar } from './lib/objects'
 import { sameOrigin } from '@/packages/http/origin'
 
 function failure(request: Request, status: number, message: string) {

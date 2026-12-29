@@ -1,16 +1,7 @@
-import { signIn, signOut } from '@/packages/identity/login'
+import { signIn } from './login'
+import { signOut } from './lib/account'
 import { sameOrigin } from '@/packages/http/origin'
-
-export { sameOrigin }
-
-export async function readBody(request: Request): Promise<Record<string, unknown> | null> {
-  if (request.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !== 'application/json') {
-    return null
-  }
-  const body = await request.json().catch(() => null)
-  if (!body || typeof body !== 'object' || Array.isArray(body)) return null
-  return Object.fromEntries(Object.entries(body))
-}
+import { readBody } from './lib/body'
 
 export async function authResponse(request: Request, action: 'login' | 'logout') {
   const headers = { 'Cache-Control': 'private, no-store' }

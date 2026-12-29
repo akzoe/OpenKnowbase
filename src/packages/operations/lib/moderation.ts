@@ -3,8 +3,7 @@ import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { orderResponse as respond } from '@/packages/http/responses'
 import { database } from '@/packages/storage/server'
-import { actorCheck, audit, reviewStatements, status } from './lib/review'
-import { references, countReferences } from '@/packages/topics/references'
+import { actorCheck, audit, reviewStatements, status } from './review'
 
 type Row = Record<string, string | number | null>
 const isRead = (request: Request) => request.method === 'GET' || request.method === 'HEAD'
@@ -29,6 +28,11 @@ const patchCategory = categoryFields.partial().extend({ id: z.uuid(), reason: re
     const keys = Object.keys(fields)
     return keys.length > 0 && (!!reason || keys.every((key) => key === 'sortOrder'))
   })
+
+// Match topics/categoryKey using SQLite ASCII case folding, including archived bases.
+const matching = 'FROM knowledge_bases WHERE categories.name = knowledge_bases.category COLLATE NOCASE'
+const references = `SELECT 1 ${matching}`
+const countReferences = `SELECT COUNT(*) ${matching}`
 
 const categories = `SELECT id, name, slug, description, icon, color, sort_order AS sortOrder,
   is_active AS isActive, created_at AS createdAt, updated_at AS updatedAt, 0 AS postCount,

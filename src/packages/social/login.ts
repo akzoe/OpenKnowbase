@@ -7,7 +7,7 @@ import { database } from '@/packages/storage/server'
 import { normalizeEmail, safeReturnTo } from '@/packages/identity/addresses'
 import { sameOrigin, siteOrigin } from '@/packages/http/origin'
 import { acceptIdentity } from '@/packages/social/accounts'
-import { authorizationURL, digest, exchangeCode, randomToken, socialConfig } from '@/packages/social/provider'
+import { authorizationURL, digest, exchangeCode, randomToken, socialConfig } from './lib/provider'
 
 const browserCookie = '__Host-okb-social-browser'
 const callbackCookie = '__Host-okb-social-callback'
@@ -138,9 +138,9 @@ export async function completeSocial() {
   }
 }
 
-export type { Provider } from './provider'
+export type { Provider } from './lib/provider'
 
-export function signInMethods(linked?: import('./provider').Provider[]) {
+export function signInMethods(linked?: import('./lib/provider').Provider[]) {
   const providers = ['google', 'apple'] as const
   const available = providers.filter(provider => socialConfig(provider) && !linked?.includes(provider))
   const unavailable = providers.filter(provider => !linked?.includes(provider) && !available.includes(provider))

@@ -19,16 +19,16 @@
 | 环节 | 本版核对到的处理 | 仍要补齐 |
 | --- | --- | --- |
 | 访问与存储 | Cloudflare Workers 处理请求，D1 存业务记录，R2 存媒体与头像。发现页用 `sessionStorage` 存随机标识。事件表不记搜索词，不代表网址和访问日志没有搜索词。 | 边缘节点、日志、缓存、备份、运维访问地点。检查发现页统计和续读功能的必要性、合法依据、告知时点、可选开关和拒绝效果。 |
-| 邮箱和登录 | [验证码](../src/packages/verification/lib/codes.ts)有效 5 分钟，限频用邮箱和来源 IP 摘要。[Resend](../src/packages/verification/channels.ts)接收邮箱和含验证码的正文。[Google 与 Apple](../src/packages/social/provider.ts)提供经验证的邮箱和标识，平台保存关联摘要。原手机号仅兼容旧用户及本地演示。 | 核实登录 Cookie、临时授权记录、邮件日志、第三方撤销授权与站内解绑。验证旧账户绑定、Apple 转发邮箱和第三方账户无本地密码时的找回、注销及替代渠道。 |
+| 邮箱和登录 | [验证码](../src/packages/verification/lib/codes.ts)有效 5 分钟，限频用邮箱和来源 IP 摘要。[Resend](../src/packages/verification/lib/delivery.ts)接收邮箱和含验证码的正文。[Google 与 Apple](../src/packages/social/lib/provider.ts)提供经验证的邮箱和标识，平台保存关联摘要。原手机号仅兼容旧用户及本地演示。 | 核实登录 Cookie、临时授权记录、邮件日志、第三方撤销授权与站内解绑。验证旧账户绑定、Apple 转发邮箱和第三方账户无本地密码时的找回、注销及替代渠道。 |
 | 交易及创作 | [Airwallex](../src/packages/airwallex/index.ts)接收订单号、知识库名称、金额、币种和返回地址，退款涉及支付流水。创作者收益明细显示对应订单号、名称、渠道、时间、金额和分成。 | 核对标题是否可能揭示敏感兴趣，是否可用通用名称和更少的交易标识。核实支付机构直接收集的资料、历史订单、财务和创作者站外签约资料，另行提供必要的隐私告知。 |
-| 注销与维权 | [读者注销](../src/packages/identity/login.ts)清除资料、头像、原登录信息及会话，[数据库触发器](../src/migrations/20261218_020000_social.ts)移除第三方关联。账户编号、订单、阅读、工单、回复、审计仍可保留。 | 按字段列明依据、开始时间、最短必要期限、到期删除或匿名化方式、备份和争议保留例外。特别复核阅读记录和工单自由文本。注销不能视为已匿名化。给创作者及已注销者提供行权渠道。 |
+| 注销与维权 | [读者注销](../src/packages/identity/lib/account.ts)清除资料、头像、原登录信息及会话，[数据库触发器](../src/migrations/20261218_020000_social.ts)移除第三方关联。账户编号、订单、阅读、工单、回复、审计仍可保留。 | 按字段列明依据、开始时间、最短必要期限、到期删除或匿名化方式、备份和争议保留例外。特别复核阅读记录和工单自由文本。注销不能视为已匿名化。给创作者及已注销者提供行权渠道。 |
 
 每个服务商和接收方都要列明签约实体、联系方法、受托或独立处理角色、数据种类、方式、目的、地点、期限和权利请求程序。核对合同、再委托、境外访问和实际数据流。依法完成影响评估及所需的单独告知和同意。逐项判断数据本地化、出境安全评估、标准合同、认证及豁免。某项手续豁免不能直接推定其他义务消失。无法确认时暂停涉及该数据流的正式业务。
 
 ## 浏览器存储核对
 
 - [会话](../src/packages/identity/login.ts)沿用 Payload 的登录期限，当前默认 2 小时。更新依赖后复核。[第三方授权](../src/packages/social/login.ts)分别使用 10 分钟、60 秒和 45 秒的浏览器标识、中转信息和反馈提示。
-- [付款回跳](../src/packages/payments/start.ts)保存笔记路径 1 天。[模拟支付凭证](../src/packages/guest-orders/proof.ts)对游客订单分别设置 1 小时和 400 天。阅读还要检查授权状态。
+- [付款回跳](../src/packages/payments/lib/payment.ts)保存笔记路径 1 天。[模拟支付凭证](../src/packages/guest-orders/proof.ts)对游客订单分别设置 1 小时和 400 天。阅读还要检查授权状态。
 - [发现页](../src/app/(frontend)/_discovery/events.tsx)用会话存储关联统计事件。[续读记录](../src/app/(frontend)/kb-note/[id]/actions.ts)按账户和知识库保存，优先保留会员笔记。[推荐排序](../src/packages/discovery/search.ts)按知识库汇总读者数。
 
 ## 注册、签约和付款提示

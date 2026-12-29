@@ -3,7 +3,7 @@ import { getPlatformProxy } from 'wrangler'
 import { renderToStaticMarkup } from 'react-dom/server'
 import SupportQueue from '@/app/(frontend)/admin/support/page'
 import SupportPage from '@/app/(frontend)/support/page'
-import { reportsRequest } from '@/packages/operations/moderation'
+import { adminRequest } from '@/packages/operations/http'
 import { adminSupport, parseSupportTarget, readerSupport, replyToSupport, submitSupport } from '@/packages/operations/support'
 import { up as site } from '@/migrations/20261214_101500_site_apis'
 import { up } from '@/migrations/20261217_040000_support'
@@ -127,14 +127,18 @@ describe('售后与举报', () => {
     ])
   })
 
-  it('keeps internal review notes private while using the same report and status', async () => {
+  it('keeps internal review notes private while using the same report and status', async ({ onTestFinished }) => {
     expect(await submitSupport(form(report))).toBe('submitted')
     expect(await submitSupport(form(report))).toBe('unchanged')
     user = admin
     const { id } = (await adminSupport({ ...queue, q: '7' })).docs[0]
-    const result = await reportsRequest(new Request('https://example.test', {
-      method: 'PATCH', body: JSON.stringify({ id, status: 'REVIEWED', reviewNote: '仅内部可见' }),
-    }), admin.id)
+    const origin = 'https://example.test'
+    vi.stubEnv('OKB_SITE_URL', origin)
+    onTestFinished(() => { vi.unstubAllEnvs() })
+    const result = await adminRequest(new Request(origin, {
+      method: 'PATCH', headers: { origin },
+      body: JSON.stringify({ id, status: 'REVIEWED', reviewNote: '仅内部可见' }),
+    }), 'reports')
     expect(result.status).toBe(200)
     const feedback = { ...reply, kind: 'note', id, command: 'DISMISSED', expected: 'REVIEWED', reason: '现有材料不足' }
     expect(await replyToSupport(form(feedback))).toBe('saved')

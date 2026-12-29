@@ -78,7 +78,7 @@ if (sample) console.log(await fetch('/api/v2/notes/' + sample.id).then(r => r.js
 | GET /notes、/audit | page、q。笔记可传 restricted=1 |
 | POST /governance | id、reason 和[固定 command](../src/packages/operations/governance.ts)，用于申请审核、停启账户、停售和阅读限制 |
 | GET /reviews、POST /reviews/:id | 列表按 page、q、status 取商品版本。审核传 decision=approved 或 rejected，退回必填 reason |
-| GET、POST、PATCH、DELETE /categories | 分类字段、标识和操作原因见[管理字段定义](../src/packages/operations/moderation.ts) |
+| GET、POST、PATCH、DELETE /categories | 分类字段、标识和操作原因见[管理字段定义](../src/packages/operations/lib/moderation.ts) |
 | GET、PATCH /reports | 处理举报传 id、status，可传 reviewNote、takedown |
 | GET /support、POST /support/:id/reply | 列表可传 page、view、q。回复传 kind、expected、command、reason，见[工单状态](../src/packages/operations/support.ts) |
 | GET /orders/queue、/orders/:reference | 核对队列、交易事件、授权和退款请求编号 |
@@ -114,7 +114,7 @@ if (sample) console.log(await fetch('/api/v2/notes/' + sample.id).then(r => r.js
 
 `GET /public/subsites/:slug` 读取已发布快照。`POST /public/subsites/:slug/views` 传 path 和可选 pageId。登录后从 `GET /subsites` 进入管理列表。创建、成员、配置、页面、导航、展示位、分析、版本、订单归属及发布命令见[字段定义](../src/packages/subsites/lib/schemas.ts)与[发布契约测试](../tests/int/subsite-domain.int.spec.ts)。修改命令按约定传 revision，可传 idempotencyKey。重试须沿用原用户、版本号、键与参数。发生 409 先核对最新版本。恢复快照后须重新发布才对外可见。
 
-服务端脚本用 `x-api-key` 调用 `GET /write?noteId=…` 或 `POST /write`。字段见[写入定义](../src/packages/ingest/server.ts)。会员笔记传 `audience: "members"`，并提供可公开的 `summary`，否则会截取正文开头作为摘要。密钥只在受信任的服务端使用。脚本评论查询包含隐藏记录。
+服务端脚本用 `x-api-key` 调用 `GET /write?noteId=…` 或 `POST /write`。字段见[写入定义](../src/packages/ingest/lib/input.ts)。会员笔记传 `audience: "members"`，并提供可公开的 `summary`，否则会截取正文开头作为摘要。密钥只在受信任的服务端使用。脚本评论查询包含隐藏记录。
 
 ## 验证
 

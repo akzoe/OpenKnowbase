@@ -1,5 +1,5 @@
 import { publicCategories, categoryKey } from '@/packages/topics/public'
-import { viewer } from '@/packages/identity/session'
+import { cardBadges } from './lib/badges'
 import { listBases, relationId } from '@/packages/reading/catalog'
 import { database } from '@/packages/storage/server'
 import type { KnowledgeBase } from '@/payload-types'
@@ -32,10 +32,6 @@ export function catalogLink({ q, category, sort, page }: DiscoveryOptions) {
   return params.size ? `/?${params}` : '/'
 }
 
-export function creatorId(base: KnowledgeBase) {
-  return relationId(base.creator)
-}
-
 export function coverPath(value?: string | null) {
   return value && /^\/covers\/[a-z0-9_-]+\.(svg|png|webp|jpe?g)$/i.test(value) ? value : null
 }
@@ -52,46 +48,9 @@ export function price(fen: number) {
   return `¥${(fen / 100).toFixed(fen % 100 ? 2 : 0)}`
 }
 
-// These badges are a display hint only. The reader checks access independently.
-type Badge = {
-  id: number
-  username: string | null
-  displayName: string | null
-  subscribed: number
-  noteCount: number
-  sampleId: number | null
-  sampleTitle: string | null
-}
-
-// Bind the whole page once to stay below D1's parameter limit, including on long feeds.
 export async function cardsFor(bases: KnowledgeBase[]) {
   if (bases.length === 0) return []
-  const [reader, db] = await Promise.all([viewer(), database()])
-  const now = new Date().toISOString()
-  const { results } = await db.prepare(`
-    SELECT b.id, u.username, u.display_name AS displayName, EXISTS (
-      SELECT 1 FROM grants g JOIN orders o ON o.id = g.order_id
-      WHERE g.base_id = b.id AND g.buyer_id = ? AND g.starts_at <= ? AND g.ends_at > ?
-        AND (g.revoked_at IS NULL OR g.revoked_at > ?) AND o.status = 'paid'
-        AND o.paid_at IS NOT NULL AND o.buyer_id = g.buyer_id AND o.base_id = g.base_id
-    ) AS subscribed, (
-      SELECT COUNT(*) FROM notes n WHERE n.base_id = b.id AND n.status = 'published' AND n.restricted = 0
-    ) AS noteCount, sample.id AS sampleId, sample.title AS sampleTitle
-    FROM knowledge_bases b JOIN users u ON b.creator_id = u.id
-    LEFT JOIN notes sample ON sample.id = (
-      SELECT n.id FROM notes n
-      WHERE n.base_id = b.id AND n.status = 'published' AND n.audience = 'public' AND n.restricted = 0
-        AND u.username <> '' AND EXISTS (
-          SELECT 1 FROM product_versions v WHERE v.id = b.effective_version_id AND v.base_id = b.id
-            AND v.status = 'approved' AND (v.price30 > 0 OR v.price365 > 0)
-        )
-      ORDER BY n.position, n.id LIMIT 1
-    )
-    WHERE u.role = 'creator' AND u.disabled = 0 AND b.restricted = 0 AND b.sale_blocked = 0
-      AND b.sale_status = 'active' AND b.effective_version_id IS NOT NULL
-      AND b.id IN (SELECT value FROM json_each(?))
-  `).bind(reader?.id ?? null, now, now, now, JSON.stringify(bases.map((base) => base.id))).all<Badge>()
-  const badges = new Map(results.map((badge) => [badge.id, badge]))
+  const { badges, readerId } = await cardBadges(bases.map((base) => base.id))
   return bases.filter((base) => badges.has(base.id)).map((base) => {
     const badge = badges.get(base.id)!
     const terms = termsFor(base).sort((a, b) => a.priceMinorUnits - b.priceMinorUnits)
@@ -109,7 +68,7 @@ export async function cardsFor(bases: KnowledgeBase[]) {
       } : null,
       purchaseHint: terms[0] ?? null,
       readerGrantCurrent: !!badge.subscribed,
-      viewerOwnsKnowledgeBase: reader?.id === creatorId(base),
+      viewerOwnsKnowledgeBase: readerId === relationId(base.creator),
     }
   })
 }

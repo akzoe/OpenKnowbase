@@ -11,3 +11,5 @@
 - 付款退款：读 [收款与退款操作手册](docs/payments.md)。
 - 对账：读 [对账步骤](docs/reconciliation.md#开始前)。
 - 上线资源和配置：读 [上线资源清单](docs/launch.md)。
+
+新增或引用包前，先读[深模块约定](./src/packages/README.md)。

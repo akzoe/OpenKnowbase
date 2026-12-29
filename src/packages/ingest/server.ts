@@ -1,5 +1,6 @@
 import { createHash, timingSafeEqual } from 'node:crypto'
 import { z } from 'zod'
+import { id, input, type WriteInput } from './lib/input'
 import { cms, database } from '@/packages/storage/server'
 import { normalizePhone, phoneEmail } from '@/packages/identity/addresses'
 
@@ -20,34 +21,6 @@ function denied(request: Request) {
 const reply = (body: unknown, status = 200) =>
   Response.json(body, { status, headers: { 'cache-control': 'private, no-store' } })
 const fail = (status: number, error: string) => reply({ ok: false, error }, status)
-
-const id = z.union([z.int().positive(), z.string().regex(/^[1-9]\d{0,9}$/)]).transform(Number)
-
-const input = z.discriminatedUnion('type', [
-  z.strictObject({
-    type: z.literal('user'),
-    phone: z.string().trim().max(32),
-    password: z.string().min(8).max(72),
-    displayName: z.string().trim().min(1).max(60).optional(),
-  }),
-  z.strictObject({
-    type: z.literal('note'),
-    knowledgeBaseId: id,
-    title: z.string().trim().min(1).max(200),
-    summary: z.string().trim().min(1).max(500).optional(),
-    body: z.string().trim().min(1).max(200_000),
-    audience: z.enum(['public', 'members']).default('public'),
-  }),
-  z.strictObject({
-    type: z.literal('comment'),
-    noteId: id,
-    body: z.string().trim().min(1).max(5_000),
-    authorId: id.optional(),
-    authorName: z.string().trim().min(1).max(60).optional(),
-  }),
-])
-
-type WriteInput = z.infer<typeof input>
 
 async function createUser(data: Extract<WriteInput, { type: 'user' }>) {
   const phone = normalizePhone(data.phone)

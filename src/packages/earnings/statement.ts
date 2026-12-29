@@ -3,8 +3,8 @@ import 'server-only'
 import { requireRole, requireUser } from '@/packages/identity/session'
 import { database } from '@/packages/storage/server'
 
-export type Terms = { id: number; bps: number; at: string }
-export type StatementItem = {
+type Terms = { id: number; bps: number; at: string }
+type StatementItem = {
   id: number; reference: string; provider: string; title: string; at: string; bps: number
   gross: number; creatorAmount: number; platformAmount: number; kind: 'sale' | 'refund'
 }

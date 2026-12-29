@@ -1,7 +1,8 @@
 import { viewer } from '@/packages/identity/session'
 import { safeReturnTo } from '@/packages/identity/addresses'
 import { termsFor, type Query } from '@/packages/discovery/search'
-import { getBase, getCreator, listNotes, readerGrant, relationId } from './catalog'
+import { getBase, getCreator, listNotes, relationId } from './catalog'
+import { readerGrant } from './lib/grants'
 
 export async function knowledgeBaseDetail(id: number, query: Query = {}) {
   const base = await getBase(id)

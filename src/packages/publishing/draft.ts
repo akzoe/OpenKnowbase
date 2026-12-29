@@ -1,6 +1,5 @@
 import { z } from 'zod'
-
-export const limits = { title: 120, description: 3000, category: 40, noteTitle: 160, summary: 500, body: 100_000 } as const
+import { limits } from './lib/fields'
 
 export const product = z.strictObject({
   title: z.string().trim().min(1).max(limits.title), description: z.string().trim().min(1).max(limits.description),

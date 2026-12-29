@@ -2,16 +2,9 @@ import 'server-only'
 import { cms } from '@/packages/storage/server'
 import { resolveGuestBuyer } from '@/packages/guest-orders/buyer'
 import { phoneEmail } from '@/packages/identity/addresses'
-import { siteOrigin } from '@/packages/http/origin'
+import { sandboxPhone, sandboxRecoveryEnabled } from './lib/local'
 
-export const sandboxPhone = '+8613800000099'
-export function sandboxRecoveryEnabled() {
-  const origin = siteOrigin()
-  return (!process.env.OKB_ENV || process.env.OKB_ENV === 'local') &&
-    process.env.OKB_LOCAL === '1' && process.env.OKB_SANDBOX === '1' &&
-    !!process.versions?.node && !process.versions?.workerd && globalThis.navigator?.userAgent !== 'Cloudflare-Workers' &&
-    !!origin && ['localhost', '127.0.0.1', '[::1]'].includes(new URL(origin).hostname)
-}
+export { sandboxPhone }
 
 // One disposable local reader, one pending challenge. The Payload reset token
 // stays on this process and disappears on restart, expiry or an attempted use.

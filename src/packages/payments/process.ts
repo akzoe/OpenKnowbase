@@ -8,7 +8,7 @@ import { syncPayment, type Notification } from './lib/checkout'
 import { syncRefund } from './lib/refunds'
 import * as airwallex from '@/packages/airwallex'
 
-export { startCheckout, syncBuyerPayment, cancelCheckout } from './lib/checkout'
+export { startCheckout, syncBuyerPayment } from './lib/checkout'
 export { requestRefund, reviewRefund } from './lib/refunds'
 
 export async function reconcileDuePayments() {

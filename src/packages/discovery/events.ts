@@ -1,7 +1,10 @@
 import { database } from '@/packages/storage/server'
 import { sameOrigin } from '@/packages/http/origin'
+import type { Event } from './contract'
 
-import {names} from './contract'
+const names = new Set<string>([
+  'discovery_impression', 'discovery_click', 'discovery_search_submit', 'discovery_no_results',
+] satisfies Event['eventName'][])
 const uuid = /^[\da-f]{8}-[\da-f]{4}-[1-8][\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/i
 const headers = { 'Cache-Control': 'private, no-store' }
 

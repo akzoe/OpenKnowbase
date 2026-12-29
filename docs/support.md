@@ -21,7 +21,7 @@
 ## 权限与记录
 
 - [读者页](../src/app/(frontend)/support/page.tsx)和[运营页](../src/app/(frontend)/admin/support/page.tsx)通过[售后服务](../src/packages/operations/support.ts)核对身份。读者查询按登录账户筛选，订单还要核对当前买家。笔记沿用阅读权限判断，记录页不回查私密正文或当前标题。
-- 笔记举报沿用 `reports`。订单工单存入 `order_support`。面向读者的回复单独存入 `support_replies`。两类工单共用[处理服务](../src/packages/operations/moderation.ts)。状态依次为 `PENDING`、`REVIEWED`、`RESOLVED` 或 `DISMISSED`，后两种均为终态。
+- 笔记举报沿用 `reports`。订单工单存入 `order_support`。面向读者的回复单独存入 `support_replies`。两类工单共用[处理服务](../src/packages/operations/lib/review.ts)。状态依次为 `PENDING`、`REVIEWED`、`RESOLVED` 或 `DISMISSED`，后两种均为终态。
 - 创建和处理与 `audit_events` 在同一批 D1 操作中写入。按 `report:<工单号>` 或 `order_support:<工单号>` 核对操作人、时间和动作。创建时另记分类。新页面不把说明或回复正文复制到审计中。异常时先查原工单和审计，再决定是否重试。
 - 自助注销后，工单、回复和审计仍会保留，用户在说明中写入的个人信息也可能保留。**保留期限待确定**。试运营负责人需核对保存依据、删除或匿名化流程、备份清理和争议留存要求，并同步隐私说明和生效日期。
 

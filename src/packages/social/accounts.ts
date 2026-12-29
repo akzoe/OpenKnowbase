@@ -3,7 +3,7 @@ import { legalVersion } from '@/packages/legal/version'
 import { cms, database } from '@/packages/storage/server'
 import { normalizeEmail } from '@/packages/identity/addresses'
 import { signInVerifiedUser } from '@/packages/identity/login'
-import { randomToken, type Provider } from '@/packages/social/provider'
+import { randomToken, type Provider } from './lib/provider'
 
 type Identity = { email: string; subjectHash: string }
 

@@ -1,12 +1,14 @@
 import { reply, body, missing, failure } from './lib/responses'
-import { publicRoute } from './public'
+import { publicRoute } from './lib/public'
 import { z } from 'zod'
 import { v1Response } from '@/packages/http/responses'
 import { viewer } from '@/packages/identity/session'
 import { sameOrigin } from '@/packages/http/origin'
-import { createApiSubsiteService } from '@/packages/subsites/create'
+import { createApiSubsiteService } from './lib/runtime'
 import type { Actor, ServiceResult, SubsiteService } from '@/packages/subsites/lib/service'
 import { commands, create, identity, pagination, platformId, uuid } from '@/packages/subsites/lib/schemas'
+
+export const managementRoutes = Array.from(commands.keys())
 
 async function read(request: Request, service: SubsiteService, actor: Actor, parts: string[]) {
   const [site, resource = '', id] = parts
